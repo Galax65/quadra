@@ -108,7 +108,7 @@ const attr = (a: Aggancio): string => (a.id ? ` id="${esc(a.id)}"` : '') + (a.at
 
 function codiceHtml(c: CellaCodice): string {
   const testo = c.codice
-    ? `<span class="ehb-gr-cod${c.tono ? ' is-' + c.tono : ''}"${c.titolo ? ` title="${esc(c.titolo)}"` : ''}>${esc(c.codice)}</span>`
+    ? `<span class="ehb-gr-cod${c.tono ? ' is-' + c.tono : ''}"${c.titolo ? ` title="${esc(c.titolo)}"` : ''}>${esc(c.codice).replace(/([./_-])/g, "$1<wbr>")}</span>`
     : `<span class="ehb-gr-cod is-${c.tono || 'libera'}"${c.titolo ? ` title="${esc(c.titolo)}"` : ''}>${esc(c.senza || '—')}</span>`
   return (c.prima || '') + testo + (c.etichetta ? `<span class="ehb-gr-etic">${esc(c.etichetta)}</span>` : '')
 }

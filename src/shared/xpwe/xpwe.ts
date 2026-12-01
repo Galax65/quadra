@@ -56,6 +56,25 @@ export interface XpweEp {
   /** Voce della sicurezza (Flags = 134217728 nell'XPWE). */
   sicurezza: boolean
   capitolo: string[]
+  /** L'ANALISI del prezzo, se il file la porta (blocco PweEPAnalisi con le sue righe). */
+  analisi?: XpweAnalisi
+}
+
+/** Una riga di analisi: libera, o collegata a un altro articolo dell'elenco (manodopera, nolo…). */
+export interface XpweRigaAnalisi {
+  descrizione: string
+  um: string
+  quantita: number
+  prezzo: number
+  /** Codice dell'articolo collegato, se la riga ne riprende uno. */
+  codice?: string
+  /** Incidenza della manodopera dell'articolo collegato (100 = è manodopera). */
+  incMdo?: number
+}
+export interface XpweAnalisi {
+  righe: XpweRigaAnalisi[]
+  speseGeneraliPct: number
+  utileImpresaPct: number
 }
 
 export interface XpweRiga {
@@ -202,6 +221,7 @@ export function parseXpwe(xml: string): XpweDoc {
   const mis = pwe['PweMisurazioni'] as XmlNode | undefined
   const epById = new Map<string, XpweEp>()
   const elencoPrezzi: XpweEp[] = []
+  const righeAnalisi = new Map<string, XmlNode[]>()
   for (const el of toArray((mis?.['PweElencoPrezzi'] as XmlNode | undefined)?.['EPItem'] as XmlNode | XmlNode[] | undefined)) {
     const ep: XpweEp = {
       id: attr(el, 'ID'),
@@ -218,6 +238,26 @@ export function parseXpwe(xml: string): XpweDoc {
     }
     epById.set(ep.id, ep)
     elencoPrezzi.push(ep)
+    righeAnalisi.set(ep.id, toArray(((el['PweEPAnalisi'] as XmlNode | undefined)?.['PweEPAR'] as XmlNode | undefined)?.['EPARItem'] as XmlNode | XmlNode[] | undefined))
+  }
+  // le ANALISI: le righe libere (Tipo 0) e quelle che riprendono un altro articolo (Tipo 1, IDEP);
+  // spese generali e utile sono del documento (PweDGAnalisi)
+  const dga = ((dg?.['PweDGModuli'] as XmlNode | undefined)?.['PweDGAnalisi'] ?? dg?.['PweDGAnalisi']) as XmlNode | undefined
+  const sgPct = num(text(dga ?? {}, 'SpeseGenerali')), utPct = num(text(dga ?? {}, 'UtiliImpresa'))
+  for (const ep of elencoPrezzi) {
+    const ar = righeAnalisi.get(ep.id) || []
+    if (!ar.length) continue
+    const righe: XpweRigaAnalisi[] = ar.map((r) => {
+      const coll = text(r, 'Tipo') === '1' ? epById.get(text(r, 'IDEP')) : undefined
+      return {
+        descrizione: text(r, 'Descrizione') || (coll ? (coll.desRidotta || coll.desBreve || coll.desEstesa || coll.tariffa) : ''),
+        um: text(r, 'Misura') || coll?.um || '',
+        quantita: num(text(r, 'Qt')),
+        prezzo: num(text(r, 'Prezzo')),
+        ...(coll ? { codice: coll.tariffa, incMdo: coll.incMdo } : {}),
+      }
+    })
+    ep.analisi = { righe, speseGeneraliPct: Number.isFinite(sgPct) ? sgPct : 0, utileImpresaPct: Number.isFinite(utPct) ? utPct : 0 }
   }
 
   // prima passata: righe e quantità; la seconda risolve i «vedi voce» (IDVV)
@@ -323,6 +363,8 @@ export interface VoceComputo {
   codiceOrig?: string
   /** Prezzo determinato con analisi. */
   analisiPrezzi?: boolean
+  /** L'analisi stessa, se il file la porta: diventa un'analisi prezzi del lavoro. */
+  analisi?: XpweAnalisi
   /** Lavoro A CORPO (D.Lgs. 36/2023): prezzo complessivo fisso, contabilizzato a quote %. */
   corpo?: boolean
   /** Prezzo unitario OFFERTO dall'aggiudicatario (offerta a prezzi unitari). */
@@ -348,6 +390,7 @@ export function xpweToVoci(doc: XpweDoc): VoceComputo[] {
     sicurezza: v.ep.sicurezza || undefined,
     incMdo: v.ep.incMdo > 0 ? v.ep.incMdo : undefined,
     dataMis: v.dataMis || undefined,
+    ...(v.ep.analisi ? { analisiPrezzi: true, analisi: v.ep.analisi } : {}),
     misurazioni: v.righe.map(r => ({
       descrizione: r.descrizione || undefined,
       n: r.partiUguali, l1: r.lunghezza, l2: r.larghezza, h: r.hPeso,

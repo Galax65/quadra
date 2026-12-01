@@ -5,7 +5,7 @@
 import { leggiNumeroTesto } from '../../shared/campo-numero'
 import { aggiornaRigheDaListino } from '../../shared/compositore/analisi-prezzi'
 import { leggiCampo } from '../../shared/compositore/misure-edit'
-import { type AnalisiPrezzi, type AnalisiRiga, type Articolo, aggiungiArticolo, aggiungiRigaAnalisi, analisiDi, applicaAnalisi, duplicaAnalisi, modificaAnalisi, modificaArticolo, modificaRigaAnalisi, nuovaAnalisi, rendiNuovoPrezzo, sigla, togliAnalisi, togliArticolo, togliRigaAnalisi } from '../../shared/lavoro'
+import { type AnalisiPrezzi, type AnalisiRiga, type Articolo, aggiungiArticolo, aggiungiRigaAnalisi, analisiDaArticolo, analisiDi, applicaAnalisi, duplicaAnalisi, modificaAnalisi, modificaArticolo, modificaRigaAnalisi, nuovaAnalisi, rendiNuovoPrezzo, sigla, togliAnalisi, togliArticolo, togliRigaAnalisi } from '../../shared/lavoro'
 import { apriMenuContestuale } from '../../shared/ui/components/menu'
 import { openModal } from '../../shared/ui/components/modal'
 import { analisiPrezziHTML, fascicoloAnalisiHTML } from '../computo/engine/analisi-prezzi-report'
@@ -88,6 +88,14 @@ export function lvElPannello(revId: string): void { apri(revId); lvPzApri('prezz
  * pagina con il cursore sulla descrizione. Niente finestra prima: codice,
  * descrizione e unità si scrivono nella pagina, insieme a tutto il resto.
  */
+/** Σ su un articolo senza analisi: l'analisi nasce da lui (codice, descrizione, unità) e si apre. */
+export function lvElAnalisi(revId: string, artId: string): void {
+  let id = ''
+  aggiorna((l) => { const x = analisiDaArticolo(l, revId, artId); id = x.id; return x.lavoro }, 'Analisi creata dall\'articolo: il prezzo in elenco resta quello scritto finché non lo porti dall\'analisi')
+  if (!id) return
+  apri(`pagina:analisi:${id}`); lvPzApri('prezzario')
+}
+
 export function lvApNuova(): void {
   let id = ''
   aggiorna((l) => { const a = nuovaAnalisi(l, { descrizioneBreve: '' }); id = a.id; return a.lavoro })

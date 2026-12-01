@@ -116,6 +116,44 @@ async function esegui(win) {
     const pos=voci.findIndex(t=>/D\\.01\\.010/.test(t));
     return { ok: pos===voci.length-2 && /S\\.01/.test(voci[voci.length-1]), dettaglio: 'la voce D.01.010 è la n. '+(pos+1)+' di '+voci.length }`)
 
+  await passo('viste per categorie: i rami si chiudono e si riaprono', `
+    const vociAperte=D.querySelectorAll('.ehb-gr tr.ehb-gr-voce').length;
+    W.lvGruppiTutti(false); await w(300);
+    const chiuse=D.querySelectorAll('.ehb-gr tr.ehb-gr-voce').length, rami=D.querySelectorAll('.ehb-gr tr.ehb-gr-gruppo').length;
+    const primo=D.querySelector('.ehb-gr tr.ehb-gr-gruppo [onclick^="lvGruppo"]'); primo&&primo.click(); await w(300);
+    const unoAperto=D.querySelectorAll('.ehb-gr tr.ehb-gr-voce').length;
+    W.lvGruppiTutti(true); await w(300);
+    const riaperte=D.querySelectorAll('.ehb-gr tr.ehb-gr-voce').length;
+    return { ok: vociAperte>0 && chiuse===0 && rami>0 && unoAperto>0 && unoAperto<vociAperte && riaperte===vociAperte, dettaglio: vociAperte+' voci → chiusi '+rami+' rami → '+unoAperto+' con un ramo aperto → '+riaperte }`)
+
+  await passo('larghezze a misura: colonna del codice ed elenco prezzi', `
+    const trascina=async(m,dx)=>{ const r=m.getBoundingClientRect(); const x=r.left+r.width/2, y=r.top+r.height/2;
+      m.dispatchEvent(new W.MouseEvent('mousedown',{bubbles:true,button:0,clientX:x,clientY:y}));
+      D.dispatchEvent(new W.MouseEvent('mousemove',{bubbles:true,clientX:x+dx,clientY:y}));
+      D.dispatchEvent(new W.MouseEvent('mouseup',{bubbles:true,clientX:x+dx,clientY:y})); await w(150) };
+    const th=D.querySelector('.ehb-gr th.ehb-gr-h--codice'); const w0=th.getBoundingClientRect().width;
+    await trascina(th.querySelector('[data-ridimensiona]'),60);
+    const w1=D.querySelector('.ehb-gr th.ehb-gr-h--codice').getBoundingClientRect().width;
+    W.lvPzAlterna(); await w(300);
+    const pz=D.getElementById('lv-prezzi'); const p0=pz.getBoundingClientRect().width;
+    await trascina(pz.querySelector('[data-ridimensiona]'),-80);
+    const p1=D.getElementById('lv-prezzi').getBoundingClientRect().width;
+    // si ricorda: un ridisegno non la perde
+    W.lvCerca(''); await w(200);
+    const w2=D.querySelector('.ehb-gr th.ehb-gr-h--codice').getBoundingClientRect().width;
+    // doppio clic: si torna alla larghezza di partenza
+    D.querySelector('.ehb-gr th.ehb-gr-h--codice [data-ridimensiona]').dispatchEvent(new W.MouseEvent('dblclick',{bubbles:true})); await w(150);
+    const w3=D.querySelector('.ehb-gr th.ehb-gr-h--codice').getBoundingClientRect().width;
+    W.lvPzAlterna(); await w(200);
+    return { ok: Math.abs(w1-w0-60)<3 && Math.abs(p1-p0-80)<3 && Math.abs(w2-w1)<1 && Math.abs(w3-w0)<1, dettaglio: 'codice '+Math.round(w0)+'→'+Math.round(w1)+' px (resta '+Math.round(w2)+', doppio clic '+Math.round(w3)+'); prezzi '+Math.round(p0)+'→'+Math.round(p1)+' px' }`)
+
+  // E2E_FOTO=cartella: un'immagine della schermata (vista per categorie, un ramo aperto, elenco prezzi aperto), da guardare
+  if (process.env.E2E_FOTO) {
+    await js(`W.lvGruppiTutti(false); await w(200); const b=D.querySelector('.ehb-gr tr.ehb-gr-gruppo [onclick^="lvGruppo"]'); b&&b.click(); await w(200); W.lvPzAlterna(); await w(500);`)
+    fs.writeFileSync(path.join(process.env.E2E_FOTO, 'categorie-e-prezzi.png'), (await win.capturePage()).toPNG())
+    await js(`W.lvPzAlterna(); W.lvGruppiTutti(true); await w(200);`)
+  }
+
   await passo('intestazioni delle colonne sempre visibili', `
     const body=D.getElementById('lv-body'); body.scrollTop=500; await w(300);
     const th=D.querySelector('.ehb-gr thead th'); const barra=D.querySelector('.ehb-barra');

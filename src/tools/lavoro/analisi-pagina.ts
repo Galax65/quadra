@@ -79,7 +79,7 @@ export function paginaAnalisi(l: Lavoro, a: AnalisiPrezzi, aperta: Revisione | n
         <h3>Dove è applicata</h3>
         ${doveUsata}
         <div class="lv-righe">
-          ${aperta ? `<button class="ehb-btn ehb-btn--sm ehb-btn--accent-soft" onclick="lvApApplica(${q(id)})" title="Un articolo «da analisi» nell'elenco prezzi della revisione aperta, a questo prezzo">→ Nell'elenco prezzi di ${esc(sigla(aperta.numero))}</button>` : '<span class="lv-nota">Per applicarla serve una revisione aperta (un computo in lavorazione o una perizia in bozza).</span>'}
+          ${aperta ? `<button class="ehb-btn ehb-btn--sm ehb-btn--accent-soft" onclick="lvApApplica(${q(id)})" title="Porta il prezzo dell'analisi nell'articolo collegato dell'elenco della revisione aperta (o lo crea, se non c'è)">→ Porta il prezzo nell'elenco di ${esc(sigla(aperta.numero))}</button>` : '<span class="lv-nota">Per applicarla serve una revisione aperta (un computo in lavorazione o una perizia in bozza).</span>'}
           <button class="ehb-btn ehb-btn--sm ehb-btn--ghost" onclick="lvApDuplica(${q(id)})">⧉ Duplica</button>
           <button class="ehb-btn ehb-btn--sm ehb-btn--ghost" onclick="lvLibSalvaAnalisi(${q(id)})" title="Da riusare in altri lavori">★ Nella libreria</button>
           <button class="ehb-btn ehb-btn--sm ehb-btn--ghost" onclick="lvApTogli(${q(id)})">✕ Elimina</button>

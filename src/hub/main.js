@@ -16,6 +16,7 @@ import { initAnalytics } from '../shared/analytics'
 import { UNSIGNED_NOTICE } from '../shared/edition'
 import { bindGuideShortcut } from '../shared/ui/components/index'
 import { registerGuide } from '../shared/ui/guide'
+import { abilitaRidimensionamento } from '../shared/ui/ridimensiona'
 import { HUB_GUIDE } from './data/guida'
 import { LAVORO_GUIDE } from '../shared/guida/lavoro'
 import { applyDensity, applyFont, applyMotion, applyShadow, applyTextSize, nudgeUiScale, setDensity, setFont, setMotion, setShadow, setTextSize, setUiScale, setUiScalePct } from './ui/aspetto.js'
@@ -33,6 +34,8 @@ initAnalytics()
 /* Manuale unico: la home mostra la guida dell'hub (indice a capitoli). */
 registerGuide({ ...HUB_GUIDE, onTour: () => startHubTour() });
 registerGuide(LAVORO_GUIDE);
+// barra laterale a misura: la larghezza salvata, e la maniglia viva
+abilitaRidimensionamento();
 bindGuideShortcut('hub');
 
 document.addEventListener('DOMContentLoaded', () => {

@@ -135,7 +135,8 @@ describe('le celle: lo strumento dice che cosa, la griglia dice come', () => {
   })
   it('codice e designazione escono sempre protetti, con le loro etichette', () => {
     expect(contenutoCella({ tipo: 'codice', codice: 'NP.01', tono: 'np', etichetta: 'NP' }))
-      .toBe('<span class="ehb-gr-cod is-np">NP.01</span><span class="ehb-gr-etic">NP</span>')
+      .toBe('<span class="ehb-gr-cod is-np">NP.<wbr>01</span><span class="ehb-gr-etic">NP</span>') // può andare a capo dopo il punto, non si tronca
+    expect(contenutoCella({ tipo: 'codice', codice: 'A<b>.1' })).toContain('A&lt;b&gt;.<wbr>1')
     const d = contenutoCella({ tipo: 'designazione', testo: 'Scavo <b>a sezione</b>', nota: 'a misura', meta: ['<i>chip</i>'] })
     expect(d).toContain('Scavo &lt;b&gt;a sezione&lt;/b&gt;')
     expect(d).toContain('<div class="ehb-gr-meta"><span class="ehb-gr-meta__nota">a misura</span><i>chip</i></div>')

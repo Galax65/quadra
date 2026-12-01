@@ -12,6 +12,7 @@
  *
  * Modulo PURO: riceve lo stato e restituisce HTML; i comandi `lvPz…` li espone main.ts.
  */
+import { manigliaHtml } from '../../shared/ui/ridimensiona'
 import { elencoArticoli, sigla, type Lavoro, type Revisione } from '../../shared/lavoro'
 import type { PrezzarioDisponibile } from '../../shared/prezzari/archivio'
 import type { PriceRow } from '../computo/engine/types'
@@ -64,7 +65,7 @@ const riga = (o: { codice: string; descrizione: string; estesa?: string; um: str
   <div class="lv-pz-riga${o.aggiungi ? ' is-prendibile' : ''}"${o.aggiungi ? ` ondblclick="${esc(o.aggiungi)}"` : ''} title="${esc(o.estesa || o.descrizione)}"
     data-codice="${esc(o.codice)}" data-descrizione="${esc(o.descrizione)}" oncontextmenu="lvPzMenu(event,this)">
     <div class="lv-pz-riga__su">
-      <span class="lv-pz-cod">${esc(o.codice || '—')}${o.np ? ' <span class="lv-pz-tag">NP</span>' : ''}${o.sic ? ' <span class="lv-pz-tag is-sic">sic.</span>' : ''}</span>
+      <span class="lv-pz-cod">${esc(o.codice || '—').replace(/([./_-])/g, '$1<wbr>')}${o.np ? ' <span class="lv-pz-tag">NP</span>' : ''}${o.sic ? ' <span class="lv-pz-tag is-sic">sic.</span>' : ''}</span>
       <span class="lv-pz-um">${esc(o.um)}</span>
       <span class="lv-pz-prezzo">${o.prezzo != null ? '€ ' + fmt(o.prezzo) : '—'}</span>
       ${o.usi != null ? `<span class="lv-pz-usi" title="Voci che lo usano">×${o.usi}</span>` : ''}
@@ -157,7 +158,7 @@ export function pannelloPrezziHtml(r: Revisione | null, p: Pannello, o: OpzioniP
   const schede: [SchedaPrezzi, string][] = [['progetto', nomePrimaScheda(r)], ['prezzario', 'Prezzario'], ['altro', 'Altro progetto']]
   const corpo = p.scheda === 'prezzario' ? schedaPrezzario(r, p, o) : p.scheda === 'altro' ? schedaAltro(r, p, o) : schedaProgetto(r, p, o)
   const scrive = o.scrive ?? (!!r && r.stato === 'aperta')
-  return `<aside class="lv-prezzi" id="lv-prezzi" aria-label="Elenco prezzi">
+  return `<aside class="lv-prezzi" id="lv-prezzi" aria-label="Elenco prezzi">${manigliaHtml('--pz-w', { lato: 'sinistra', min: 220, max: 720 })}
     <div class="lv-pz-hd">
       <div class="lv-pz-t">Elenco prezzi<span>${o.perAnalisi ? '＋: la voce entra come riga dell\'analisi' : o.inSal ? (scrive ? '＋: la voce entra nel libretto' : 'il SAL è emesso: si consulta') : scrive ? 'doppio clic o ＋: la voce entra nella tappa aperta' : 'in sola lettura'}</span></div>
       <button class="ehb-icon-btn" onclick="lvPzChiudi()" title="Chiudi il pannello (si riapre da «≡ Prezzi» nella barra)">✕</button>

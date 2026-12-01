@@ -19,6 +19,7 @@
  *  - `td.ehb-gr-c--confronto`          la colonna con cui si confronta
  *  - `tr.ehb-gr-gruppo` / `-sezione` / `-totale` / `-dett`   righe di servizio
  */
+import { manigliaHtml } from '../ui/ridimensiona'
 import { COLONNE_MISURA, COLONNE_NUMERICHE, type IdColonna, type StrutturaFase } from './fase'
 import { campoMisuraHtml, TASTI_MISURE, type AzioniMisure } from '../compositore/misure-tabella'
 import { sommaMisurazioni, type MisurazioneRiga } from '../compositore/misurazioni'
@@ -240,8 +241,9 @@ function rigaHtml(o: OpzioniGriglia, r: RigaGriglia): string {
 export function grigliaHtml(o: OpzioniGriglia): string {
   const f = o.fase
   const s = !!o.selezione
+  // ogni colonna si allarga trascinandone il bordo destro, tranne la designazione, che prende il resto
   const th = (id: IdColonna, titolo: string, aiuto?: string): string =>
-    `<th class="ehb-gr-h ehb-gr-h--${id}${COLONNE_NUMERICHE.has(id) ? ' ehb-gr-num' : ''}${f.scrive === id ? ' ehb-gr-h--scrive' : ''}"${aiuto ? ` title="${esc(aiuto)}"` : ''}>${esc(titolo)}</th>`
+    `<th class="ehb-gr-h ehb-gr-h--${id}${COLONNE_NUMERICHE.has(id) ? ' ehb-gr-num' : ''}${f.scrive === id ? ' ehb-gr-h--scrive' : ''}"${aiuto ? ` title="${esc(aiuto)}"` : ''}>${esc(titolo)}${id === 'designazione' ? '' : manigliaHtml(`--gr-w-${id}`, { min: 40, max: 360 })}</th>`
   const testa = (s ? `<th class="ehb-gr-h ehb-gr-h--sel">${o.selezione?.tutte ? `<input type="checkbox" class="ehb-gr-selbox" onchange="${esc(o.selezione.tutte)}" title="Seleziona tutte le voci a schermo">` : ''}</th>` : '')
     + f.colonne.map((c) => th(c.id, c.titolo, c.aiuto)).join('')
   const corpo = o.righe.length

@@ -3,7 +3,7 @@
  * (Diviso da main.ts: vedi l'intestazione di main.ts.)
  */
 import { CAMPI_DATI_GENERALI, normalizzaDatiGenerali } from '../../shared/dati-generali'
-import { type MisuraDatata, caricaVoci, confrontaConXpwe, contratto, giornoDi, importaMisureSal, importaPerizia, impostaDati, modificabile, nuovoSal, proponiGruppi, salDaXpwe, sigla, statoFinaleDaXpwe, vigente } from '../../shared/lavoro'
+import { type MisuraDatata, caricaVoci, confrontaConXpwe, contratto, giornoDi, importaMisureSal, importaPerizia, impostaDati, modificabile, nuovoSal, proponiGruppi, salDaXpwe, sigla, statoFinaleDaXpwe, vigente, importaAnalisi, type AnalisiImportata } from '../../shared/lavoro'
 import { openModal } from '../../shared/ui/components/modal'
 import { type VoceComputo, parseXpwe, xpweToVoci } from '../../shared/xpwe/xpwe'
 import { lvNuovoComputo } from './comandi-revisioni'
@@ -262,11 +262,14 @@ export async function fileXpwe(input: HTMLInputElement): Promise<void> {
     const doc = parseXpwe(await f.text())
     const voci = xpweToVoci(doc)
     if (!voci.length) { toast('Il file non contiene voci di computo'); return }
+    // le analisi del file (una per articolo) diventano analisi prezzi del lavoro, collegate
+    const perCodice = new Map<string, AnalisiImportata>()
+    for (const v of voci) if (v.analisi && v.codice && !perCodice.has(v.codice)) perCodice.set(v.codice, { codice: v.codice, descrizione: (v.desc_short || v.declaratoria || '').trim(), ...(v.declaratoria && v.declaratoria !== v.desc_short ? { estesa: v.declaratoria } : {}), um: v.um || '', ...v.analisi })
     aggiorna((l) => {
       let x = caricaVoci(l, r.id, voci.map(daXpwe))
       const dg = (doc as { datiGenerali?: unknown }).datiGenerali
       if (dg && !l.dati.oggetto) x = impostaDati(x, normalizzaDatiGenerali(dg))
-      return x
-    }, `${voci.length} voci importate da ${f.name} in ${sigla(r.numero)}`)
+      return importaAnalisi(x, r.id, [...perCodice.values()]).lavoro
+    }, `${voci.length} voci importate da ${f.name} in ${sigla(r.numero)}${perCodice.size ? ` · ${perCodice.size} con la loro analisi prezzi` : ''}`)
   } catch (e) { toast('File XPWE non leggibile: ' + ((e as Error).message || e)) }
 }

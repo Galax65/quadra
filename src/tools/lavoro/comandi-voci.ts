@@ -12,7 +12,7 @@ import { azioniTappa } from './azioni'
 import { lvConfrontaCodice, lvLibSalvaVoce, lvRendiNP } from './comandi-prezzi'
 import { campo, finestra, scelta, spunta } from './finestre'
 import { menuDaAzioni } from './main'
-import { type Vista, fmt, misureAVista, titoloAvanzamento } from './schermata'
+import { type Vista, fmt, misureAVista, percorsoGruppo, titoloAvanzamento, vociVisibili } from './schermata'
 import { L, aggiorna, apriMisure, av, corrente, esc, impostaFuocoDopo, pz, render, rev, revDiAv, toast, vista } from './stato'
 import { scelteStruttura } from './struttura-pagina'
 
@@ -297,6 +297,20 @@ export function lvEspandiTutte(): void {
   render()
 }
 export function lvCerca(testo: string): void { vista.q = testo; render() }
+/** Apre o chiude un ramo della vista per categorie o WBS. */
+export function lvGruppo(chiave: string): void {
+  const s = vista.gruppiChiusi ?? (vista.gruppiChiusi = new Set())
+  if (s.has(chiave)) s.delete(chiave); else s.add(chiave)
+  render()
+}
+/** Apre tutti i rami, o li chiude tutti (resta aperto solo il primo livello). */
+export function lvGruppiTutti(apri: boolean): void {
+  const r = rev(); if (!r) return
+  const s = vista.gruppiChiusi ?? (vista.gruppiChiusi = new Set())
+  s.clear()
+  if (!apri) for (const x of vociVisibili(r, vista)) { const p = percorsoGruppo(r, x.voce, vista.ordine); s.add(p[0].chiave) }
+  render()
+}
 export function lvOrdine(m: string): void { vista.ordine = (['manuale', 'categorie', 'wbs'].includes(m) ? m : 'manuale') as Vista['ordine']; render() }
 
 /* ── Il tasto destro su una voce ──────────────────────────────────────── */
@@ -387,6 +401,9 @@ export function lvMenuVoce(ev: MouseEvent, voceId: string): void {
     { etichetta: '★ Salva nella libreria', titolo: 'La descrizione della voce, da riusare in altri lavori', azione: () => lvLibSalvaVoce(voceId) },
     ...(scrive && ar.origine !== 'np' && r.tipo !== 'contratto' ? [{ etichetta: '◆ Rendi nuovo prezzo (NP)', titolo: 'L\'articolo diventa NP.nn e conserva il codice da cui nasce', azione: () => lvRendiNP(voceId) }] : []),
     ...(ar.codice ? [{ etichetta: '⇄ Confronta nei prezzari', azione: () => void lvConfrontaCodice(ar.codice) }] : []),
+    ...(ar.sicurezza ? [] : [ar.analisi
+      ? { etichetta: 'Σ Apri l\'analisi del prezzo', azione: () => (window as unknown as { lvApri: (id: string) => void }).lvApri(`pagina:analisi:${ar.analisi}`) }
+      : { etichetta: 'Σ Componi il prezzo con un\'analisi…', titolo: 'L\'analisi nasce con codice, descrizione e unità della voce; il prezzo cambia solo quando lo porti dall\'analisi', azione: () => (window as unknown as { lvElAnalisi: (r: string, a: string) => void }).lvElAnalisi(r.id, ar.id) }]),
     ...(v.misure.length ? [{ etichetta: '⧉ Copia le misure', titolo: 'Negli appunti, da incollare in Excel o in un\'altra voce', azione: () => lvMisCopia(voceId) }] : []),
     'sep',
     { etichetta: "≡ Mostra nell'elenco prezzi", azione: () => mostraNelPannello(ar.codice) },

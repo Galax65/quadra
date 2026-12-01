@@ -25,6 +25,7 @@ export const LAVORO_GUIDE: GuideSection = {
         <li><b>La barra</b> in cima alla pagina serve a lavorare sulla pagina aperta: cercare, ordinare per categorie o WBS, «☰ Solo voci», «≡ Prezzi».</li>
         <li><b>«≡ Prezzi»</b> apre e chiude la colonna a destra (acceso quando è aperta; la ✕ sul pannello la chiude). C'è in computo, contratto, perizia, SAL, stato finale e CRE, e nelle analisi prezzi. Le pagine di dati (Dati del lavoro, Contratto, Documenti…) occupano tutta la larghezza e non ce l'hanno.</li>
         <li><b>Il tasto destro</b> funziona ovunque: sulle tappe dell'albero, sulla pagina, sulle voci, sulle righe di misura, sull'elenco prezzi.</li>
+        <li><b>Larghezze a misura</b>: la barra laterale, l'elenco prezzi e ogni colonna della griglia (tranne la designazione, che prende il resto) si stringono o si allargano trascinandone il bordo; la larghezza si ricorda, e il doppio clic sul bordo torna a quella di partenza. I codici lunghi vanno a capo, non si tagliano.</li>
         <li><b>Il colore</b> dice la fase: verde il progetto, porpora contratto e contabilità.</li>
       </ul>`,
     },
@@ -56,7 +57,10 @@ export const LAVORO_GUIDE: GuideSection = {
         <li><b>I prezzari</b> non sono nel programma: si importano dall'elenco prezzi, scheda <b>Prezzario</b> → «⇩ Importa un prezzario…» (XML o .xlsx regionale, XPWE, listino di un fornitore, CSV del Cratere) e restano nell'archivio, per tutti i lavori. «≣ Prezzari del programma…» li apre a tutta pagina.</li>
         <li><b>La ricerca</b> trova anche le parole simili e le abbreviazioni: «cordolo in cls» trova «cordonata in calcestruzzo».</li>
         <li><b>L'elenco prezzi del lavoro</b> contiene solo gli articoli usati. Schede <i>Progetto</i>, <i>Prezzario</i>, <i>Altro progetto</i>: «＋» o doppio clic porta la voce nella pagina aperta.</li>
-        <li><b>Analisi prezzi</b>: «＋ Nuova analisi…» nell'albero; righe di manodopera, noli, materiali e trasporti, anche pescate dal prezzario con «≡ Prezzi», spese generali e utile. Il prezzo ottenuto diventa un articolo dell'elenco.</li>
+        <li><b>L'origine</b> di ogni articolo, nell'elenco prezzi: <i>prezzario</i> (dall'archivio dei prezzari), <i>importato</i> (da un file XPWE, senza analisi), <i>scritto a mano</i>, <i>analisi</i> (composto con un'analisi prezzi), <i>NP</i> (nuovo prezzo).</li>
+        <li><b>Analisi prezzi</b>: «＋ Nuova analisi…» nell'albero; righe di manodopera, noli, materiali e varie, anche pescate dal prezzario con «≡ Prezzi», spese generali e utile. «→ Porta il prezzo nell'elenco di …» mette il prezzo dell'analisi nell'articolo.</li>
+        <li><b>Da una voce scritta a mano alla sua analisi</b>: si scrive la voce con descrizione e prezzo, e quando serve si compone: <b>Σ</b> nell'elenco prezzi, o «Σ Componi il prezzo con un'analisi…» con il tasto destro sulla voce. L'analisi nasce con codice, descrizione e unità della voce; il prezzo in elenco resta quello scritto finché non lo porti dall'analisi, e la pagina dell'analisi dice se i due sono diversi. Su un articolo che ha già l'analisi, Σ la apre.</li>
+        <li><b>Le analisi dei file XPWE</b> arrivano con il computo: righe, articoli ripresi (la manodopera), spese generali e utile, collegate al loro articolo.</li>
         <li><b>Libreria dello studio</b>: «★ Salva nella libreria» e «★ Dalla libreria» per le voci che si riusano da un lavoro all'altro.</li>
       </ul>`,
     },
@@ -66,7 +70,7 @@ export const LAVORO_GUIDE: GuideSection = {
       bodyHtml: `<ul>
         <li>«＋ Nuovo computo…» (fase PFTE, definitivo o esecutivo) oppure «⇩ Importa un computo XPWE…».</li>
         <li><b>Le voci</b> si aggiungono dall'elenco prezzi a destra o con «＋ Voce libera». Sotto ogni voce ci sono le sue <b>misure</b>, come nel foglio di computo: Par.ug. · Lung. · Larg. · H/peso, e la riga <b>SOMMANO</b> con quantità, prezzo e importo.</li>
-        <li><b>Categorie e WBS</b> (albero, DATI DEL LAVORO): supercategorie, categorie e sottocategorie; la vista e le stampe seguono l'ordine della struttura.</li>
+        <li><b>Categorie e WBS</b> (albero, DATI DEL LAVORO): supercategorie, categorie e sottocategorie; la vista e le stampe seguono l'ordine della struttura. Ordinando per <b>Categorie</b> o <b>WBS</b>, ogni ramo dice quante voci contiene e il loro importo, e si apre o si chiude con ▾/▸; «▸ Chiudi i rami» li chiude tutti, per aprire solo quello che serve, e «▾ Apri i rami» li riapre.</li>
         <li>Dal menu della pagina (tasto destro): «⌸ Quadro economico…», «⌸ Offerte e gara…», «％ Varia i prezzi…», «⟳ Prezzi dal prezzario…».</li>
         <li><b>«✓ Consegna il progetto…»</b> consegna gli elaborati (non i lavori: la consegna dei lavori si scrive nei tempi). Da lì la revisione si legge e non si modifica; per cambiarla si fa «＋ Nuova revisione…».</li>
       </ul>`,

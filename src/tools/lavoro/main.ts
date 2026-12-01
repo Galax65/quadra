@@ -37,6 +37,7 @@ import { impostaStileStampaPdf, impostaStudioStampe } from '../../shared/stampa/
 import { leggiPreferenzeStampa } from '../../shared/stampe/preferenze'
 import { type RigaMenu, apriMenuContestuale } from '../../shared/ui/components/menu'
 import { bindGuideShortcut } from '../../shared/ui/components/guide'
+import { abilitaRidimensionamento } from '../../shared/ui/ridimensiona'
 import { registerGuide } from '../../shared/ui/guide'
 import { LAVORO_GUIDE } from '../../shared/guida/lavoro'
 
@@ -46,7 +47,7 @@ import { lvDocAtto, lvDocPerizia, lvPz } from './comandi-documenti'
 import { paginaEconomie, paginaGiornale, paginaRegistroAtti, paginaRiserve, paginaScadenze, paginaVerbali } from './cantiere'
 import { lvAtto, lvAttoNuovo, lvAttoStampa, lvAttoTogli, lvEco, lvEcoNuova, lvEcoRiga, lvEcoRigaNuova, lvEcoRigaTogli, lvEcoStampa, lvEcoTogli, lvGio, lvGioNuovo, lvGioStampa, lvGioTogli, lvRis, lvRisNuova, lvRisStampa, lvRisTogli, lvScadStampa, stampaPagina } from './comandi-cantiere'
 import { _verifiche, lvAq, lvAqApp, lvAqMax, lvAqNuovo, lvAqTogli, lvContabilitaLibera, lvContabilitaXpwe, lvCt, lvCtCF, lvFatt, lvFattNuova, lvFattStampa, lvFattTogli, lvImportoPattuito, lvProroga, lvProrogaNuova, lvProrogaTogli, lvRegistroAttiStampa, lvSosp, lvSospNuova, lvSospTogli, prospettoRevisione, verificaImpronte } from './comandi-contabilita'
-import { _el, lvAp, lvApAggiorna, lvApApplica, lvApDuplica, lvApFascicolo, lvApNuova, lvApRiga, lvApRigaNuova, lvApRigaTogli, lvApStampa, lvApTogli, lvElCerca, lvElFiltro, lvElModifica, lvElNP, lvElNuovo, lvElPannello, lvElRev, lvElSet, lvElTogli, lvMenuAnalisi } from './comandi-elenco-analisi'
+import { _el, lvAp, lvApAggiorna, lvApApplica, lvApDuplica, lvApFascicolo, lvApNuova, lvApRiga, lvApRigaNuova, lvApRigaTogli, lvApStampa, lvApTogli, lvElCerca, lvElFiltro, lvElModifica, lvElNP, lvElNuovo, lvElPannello, lvElRev, lvElSet, lvElTogli, lvMenuAnalisi, lvElAnalisi } from './comandi-elenco-analisi'
 import { lvListaDaCompilare, lvOff, lvOffContratto, lvOffDaFile, lvOffNuova, lvOffPrezzi, lvOffTogli, lvQE, lvQENuova, lvQESic, lvQETogli, lvStampaRev } from './comandi-offerte'
 import { _pp, aggiornaPrezzari, destinazionePrezzario, fileAltro, filePrezzario, lvPpAltre, lvPpApri, lvPpCerca, lvPpCopia, lvPpFiltro, lvPpNuova, lvPpPrendi, lvPpScegli, lvPpSet, lvPpTogli, lvPpTogliPrezzario, lvPpVoce, lvPzAlterna, lvPzApri, lvPzApriAltro, lvPzCerca, lvPzChiudi, lvPzDaAltro, lvPzDaPrezzario, lvPzFiltro, lvPzImportaXpwe, lvPzModificaArticolo, lvPzRevAltro, lvPzScegli, lvPzScheda, lvPzSoloNp, lvPzVoceDaArticolo } from './comandi-pannello'
 import { lvConfrontaCodice, lvLibInserisci, lvLibSalvaAnalisi, lvLibSalvaVoce, lvPrezziDaPrezzario, lvRendiNP, lvVariaPrezzi } from './comandi-prezzi'
@@ -54,7 +55,7 @@ import { lvConsegna, lvDescrivi, lvNuovaDaQuesta, lvNuovoComputo, lvRiapri } fro
 import { lvCre, lvDatiSal, lvEmetti, lvMostra, lvNuovaPerizia, lvNuovoSal, lvPrezziUnitari, lvPromuovi, lvRibasso, lvRibassoNp, lvSalFinale, lvSalQta, lvSalQuota, lvSc, lvScEseg, lvScNuova, lvScTogli, lvSetOfferto } from './comandi-sal'
 import { lvAiuto, lvFormatoAperto, lvStampa, stampaDocumento, vociPerStampa } from './comandi-stampe'
 import { lvModApplica, lvModSalva, lvStrElimina, lvStrNuova, lvStrRinomina, lvStrSposta, lvWbsCodice, lvWbsDescr, lvWbsElimina, lvWbsNuovo, modelliStruttura } from './comandi-struttura'
-import { lvCerca, lvDragFine, lvDragSopra, lvDragVoce, lvDropVoce, lvDuplica, lvElimina, lvEspandiTutte, lvMenuAltro, lvMenuPagina, lvMenuVoce, lvMisAggiungi, lvMisCopia, lvMisDaVoce, lvMisDuplica, lvMisElimina, lvMisIncolla, lvMisIncollaTutte, lvMisMenu, lvMisSet, lvMisSposta, lvMisTasti, lvMisVediVoce, lvModificaVoce, lvOrdine, lvPzMenu, lvSetPrezzo, lvSetQta, lvToggleMisure, lvVoceLibera, lvVoceSposta } from './comandi-voci'
+import { lvCerca, lvDragFine, lvDragSopra, lvDragVoce, lvDropVoce, lvDuplica, lvElimina, lvEspandiTutte, lvMenuAltro, lvMenuPagina, lvMenuVoce, lvMisAggiungi, lvMisCopia, lvMisDaVoce, lvMisDuplica, lvMisElimina, lvMisIncolla, lvMisIncollaTutte, lvMisMenu, lvMisSet, lvMisSposta, lvMisTasti, lvMisVediVoce, lvModificaVoce, lvOrdine, lvPzMenu, lvSetPrezzo, lvSetQta, lvToggleMisure, lvVoceLibera, lvVoceSposta, lvGruppo, lvGruppiTutti } from './comandi-voci'
 import { fileXpwe, importSalPossibile, lvApriDati, lvConfrontaXpwe, lvDato, lvImportaXpwe, lvImportaXpwePerizia, lvImportaXpweSal } from './comandi-xpwe'
 import { paginaContabilita } from './contabilita'
 import { paginaDati } from './dati-pagina'
@@ -95,11 +96,17 @@ function ritrovaFuoco(k: string | null): void {
   if (el instanceof HTMLInputElement) { el.focus(); el.select?.() }
 }
 
+/** La pagina che si sta guardando: la tappa o la pagina di dati aperta. */
+const chiavePagina = (): string => `${corrente ?? ''}|${av()?.id ?? rev()?.id ?? ''}`
+let paginaDisegnata = ''
+
 function disegna(): void {
   annullaRidisegno()
   const host = $('lv-app'); if (!host) return
   const fuoco = prendiFuocoDopo() ?? chiaveFuoco(document.activeElement)
-  const scroll = $('lv-body')?.scrollTop ?? 0
+  // la posizione di lettura resta dov'era: in ogni pagina (griglie e pagine di dati), finché si resta sulla stessa
+  const corpoPrima = host.querySelector<HTMLElement>('.lv-body')
+  const scroll = paginaDisegnata === chiavePagina() ? (corpoPrima?.scrollTop ?? 0) : 0
   const scrollPz = $('lv-pz-body')?.scrollTop ?? 0
   vista.prezziAperti = pz.aperto
   const r = rev(), a = av()
@@ -125,7 +132,8 @@ function disegna(): void {
     : apAperta() ? pannelloPrezziHtml(revAperta(), pz, { perAnalisi: true })
     // le pagine di dati (dati, prezzari, elenco, contabilità…) occupano tutta la larghezza: niente colonna vuota
     : r ? pannelloPrezziHtml(r, pz) : '')
-  const body = $('lv-body'); if (body) body.scrollTop = scroll
+  const body = host.querySelector<HTMLElement>('.lv-body'); if (body) body.scrollTop = scroll
+  paginaDisegnata = chiavePagina()
   const bpz = $('lv-pz-body'); if (bpz) bpz.scrollTop = scrollPz
   ritrovaFuoco(fuoco)
 }
@@ -295,6 +303,8 @@ onHubMessage((hm) => {
 // la guida di Lavoro: F1 da dentro lo strumento apre la sua sezione (il «?» della barra fa lo stesso)
 registerGuide(LAVORO_GUIDE)
 bindGuideShortcut('lavoro')
+// colonne ed elenco prezzi a misura: le larghezze salvate, e le maniglie vive
+abilitaRidimensionamento()
 
 Object.assign(window, {
   lvNuovoComputo, lvNuovaDaQuesta, lvDescrivi, lvConsegna, lvRiapri, lvVoceLibera, lvModificaVoce, lvSetQta, lvSetPrezzo,
@@ -306,7 +316,7 @@ Object.assign(window, {
   lvPpScegli, lvPpCerca, lvPpFiltro, lvPpAltre, lvPpSet, lvPpNuova, lvPpTogli, lvPpVoce, lvPpPrendi, lvPpCopia, lvPpTogliPrezzario,
   lvElRev, lvElFiltro, lvElCerca, lvElSet, lvElModifica, lvElNP, lvElTogli, lvElNuovo, lvElPannello,
   lvApNuova, lvAp, lvApRigaNuova, lvApRiga, lvApRigaTogli, lvApApplica, lvApDuplica, lvApTogli, lvApAggiorna, lvApStampa, lvApFascicolo, lvMenuAnalisi,
-  lvDocAtto, lvDocPerizia, lvPz,
+  lvDocAtto, lvDocPerizia, lvPz, lvGruppo, lvGruppiTutti, lvElAnalisi,
   lvGioNuovo, lvGio, lvGioTogli, lvGioStampa, lvAttoNuovo, lvAtto, lvAttoTogli, lvAttoStampa, lvRisNuova, lvRis, lvRisTogli, lvRisStampa,
   lvEcoNuova, lvEco, lvEcoTogli, lvEcoRigaNuova, lvEcoRiga, lvEcoRigaTogli, lvEcoStampa, lvScadStampa, lvCt, lvSospNuova, lvSosp, lvSospTogli, lvProrogaNuova, lvProroga, lvProrogaTogli, lvApri: (id: string) => apri(id), lvOffDaFile, lvListaDaCompilare, lvSalQta, lvSalQuota, lvMostra, lvApriDati, lvDato, lvImportaXpwe, lvStampa, lvAiuto,
   lvFileXpwe: fileXpwe,

@@ -43,6 +43,28 @@ export interface Vista {
   prezziAperti?: boolean
   /** Nel SAL: solo le voci misurate, quelle oltre il contratto, o tutto. In perizia: solo le variate, o tutto. */
   mostra?: 'misurate' | 'eccedenti' | 'variate' | 'tutte'
+  /** Nelle viste per categorie o WBS: i rami chiusi (chiave «ordine|percorso»). */
+  gruppiChiusi?: Set<string>
+}
+
+/**
+ * Il percorso di una voce nella vista raggruppata: supercategoria › categoria ›
+ * sottocategoria, o i livelli del codice WBS (01 › 01.02 › 01.02.03). Ogni livello
+ * è un ramo che si apre e si chiude.
+ */
+export function percorsoGruppo(r: Revisione, v: Voce, ordine: Vista['ordine']): { chiave: string; titolo: string }[] {
+  if (ordine === 'wbs') {
+    if (!v.wbs) return [{ chiave: 'wbs|—', titolo: 'Senza WBS' }]
+    const parti = v.wbs.split('.')
+    const nodi = strutturaDi(r).wbsNodi
+    return parti.map((_, i) => {
+      const cod = parti.slice(0, i + 1).join('.')
+      return { chiave: `wbs|${cod}`, titolo: `WBS ${cod}${nodi[cod] ? ` — ${nodi[cod]}` : ''}` }
+    }).filter((x, i, arr) => i === arr.length - 1 || nodi[x.chiave.slice(4)])
+  }
+  if (!v.categoria) return [{ chiave: 'cat|—', titolo: 'Senza categoria' }]
+  const parti = v.categoria.split(CAT_SEP)
+  return parti.map((t, i) => ({ chiave: `cat|${parti.slice(0, i + 1).join(CAT_SEP)}`, titolo: t }))
 }
 
 /** Le misure di una voce sono a vista? Nel foglio sì, salvo le chiuse; con «solo voci» no, salvo le riaperte. */
@@ -206,15 +228,39 @@ export function grigliaRevisione(r: Revisione, vista: Vista, cfr?: ImportiPerizi
   const soloVariate = !!cfr && vista.mostra === 'variate'
   const vis = vociVisibili(r, vista).filter((x) => !soloVariate || cfr!.perVoce.has(x.voce.id) || (!!vista.soloVoci && vista.aperte.has(x.voce.id)))
   const righe: RigaGriglia[] = []
-  let gruppo: string | null = null
-  for (const x of vis) {
-    if (vista.ordine !== 'manuale') {
-      const g = vista.ordine === 'wbs'
-        ? (x.voce.wbs ? `WBS ${x.voce.wbs}${strutturaDi(r).wbsNodi[x.voce.wbs] ? ` — ${strutturaDi(r).wbsNodi[x.voce.wbs]}` : ''}` : 'Senza WBS')
-        : (x.voce.categoria ? x.voce.categoria.split(CAT_SEP).join(' › ') : 'Senza categoria')
-      if (g !== gruppo) { gruppo = g; righe.push({ tipo: 'gruppo', titolo: g }) }
+  if (vista.ordine === 'manuale') {
+    for (const x of vis) righe.push(rigaVoce(r, x.voce, x.articolo, vista, x.n, cfr, offerta, c))
+  } else {
+    // i rami: ognuno con il numero delle voci e il loro importo, e si apre e si chiude
+    // (durante una ricerca restano tutti aperti: si vede dove sta quello che si cerca)
+    const percorsi = new Map(vis.map((x) => [x.voce.id, percorsoGruppo(r, x.voce, vista.ordine)]))
+    const somma = new Map<string, { n: number; importo: number }>()
+    for (const x of vis) for (const g of percorsi.get(x.voce.id)!) {
+      const s = somma.get(g.chiave) ?? { n: 0, importo: 0 }
+      s.n++; s.importo += importoQta(quantitaVoce(x.voce), prezzoIn(r, x.articolo), x.articolo.um)
+      somma.set(g.chiave, s)
     }
-    righe.push(rigaVoce(r, x.voce, x.articolo, vista, x.n, cfr, offerta, c))
+    const chiusi = vista.q.trim() ? new Set<string>() : (vista.gruppiChiusi ?? new Set<string>())
+    let aperti: string[] = []
+    for (const x of vis) {
+      const p = percorsi.get(x.voce.id)!
+      p.forEach((g, liv) => {
+        if (aperti[liv] === g.chiave) return
+        aperti = [...aperti.slice(0, liv), g.chiave]
+        // un ramo dentro un ramo chiuso non si mostra
+        if (p.slice(0, liv).some((s) => chiusi.has(s.chiave))) return
+        const chiuso = chiusi.has(g.chiave)
+        const s = somma.get(g.chiave)!
+        righe.push({
+          tipo: 'gruppo', titolo: g.titolo, livello: Math.min(liv, 2),
+          nota: ` · ${s.n} voc${s.n === 1 ? 'e' : 'i'} · € ${fmt(Math.round(s.importo * 100) / 100)}`,
+          prima: `<button class="lv-piega" onclick="lvGruppo(${q(g.chiave)})" title="${chiuso ? 'Apri' : 'Chiudi'} il ramo" aria-expanded="${!chiuso}">${chiuso ? '▸' : '▾'}</button> `,
+          attributi: `data-gruppo="${esc(g.chiave)}"`,
+        })
+      })
+      if (p.some((g) => chiusi.has(g.chiave))) continue
+      righe.push(rigaVoce(r, x.voce, x.articolo, vista, x.n, cfr, offerta, c))
+    }
   }
   return grigliaHtml({
     fase: FASE_PROGETTO, righe, selezione: {}, idCorpo: 'lv-corpo',
@@ -276,6 +322,10 @@ export function paginaRevisione(l: Lavoro, r: Revisione, vista: Vista): string {
     espandi: { tutteAperte: !vista.soloVoci, onclick: 'lvEspandiTutte()' },
     aggiungi: [
       { etichetta: '≡ Prezzi', attiva: !!vista.prezziAperti, titolo: vista.prezziAperti ? "Chiudi la colonna dei prezzi a destra" : "Apri a destra i prezzi da cui pescare: elenco del progetto, prezzario, altro progetto", onclick: 'lvPzAlterna()' },
+      // nelle viste raggruppate, un tasto solo: chiude tutti i rami (si apre poi solo quello che serve) o li riapre
+      ...(vista.ordine !== 'manuale' && !perizia ? [vista.gruppiChiusi?.size
+        ? { etichetta: '▾ Apri i rami', titolo: 'Apre tutte le categorie (o le WBS)', onclick: 'lvGruppiTutti(true)' }
+        : { etichetta: '▸ Chiudi i rami', titolo: 'Chiude tutte le categorie (o le WBS): poi si apre solo quella che serve', onclick: 'lvGruppiTutti(false)' }] : []),
       ...(scrive ? [{ etichetta: '＋ Voce libera', titolo: 'Una voce nuova: codice, descrizione e prezzo si scrivono con ✎', onclick: 'lvVoceLibera()' }, { etichetta: '★ Dalla libreria', titolo: 'Una voce salvata nella libreria dello studio', onclick: "lvLibInserisci('voci')" }] : []),
     ],
     dati: scrive && (r.tipo === 'computo' || perizia) ? [{ etichetta: '⇩ XPWE', titolo: perizia ? 'Importa la perizia preparata con un altro programma (XPWE): i prezzi di contratto restano, gli articoli nuovi sono NP' : 'Importa un computo XPWE (da un altro programma) in questa revisione', onclick: 'lvImportaXpwe()', stile: 'ghost' }] : [],

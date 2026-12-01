@@ -75,6 +75,60 @@ export const togliRigaAnalisi = (l: Lavoro, id: string, i: number): Lavoro =>
   conAnalisi(l, (x) => x.map((a) => (a.id === id ? { ...a, righe: a.righe.filter((_, j) => j !== i) } : a)))
 
 /** Il tipo di una riga pescata dal prezzario: dall'unità di misura (ore = manodopera, salvo noli). */
+/** Una riga d'analisi come arriva da un altro programma (XPWE): libera, o ripresa da un articolo. */
+export interface RigaAnalisiImportata { descrizione: string; um: string; quantita: number; prezzo: number; codice?: string; incMdo?: number }
+export interface AnalisiImportata { codice: string; descrizione: string; estesa?: string; um: string; righe: RigaAnalisiImportata[]; speseGeneraliPct: number; utileImpresaPct: number }
+
+/**
+ * Le ANALISI che arrivano con un computo XPWE: ognuna diventa un'analisi del lavoro,
+ * collegata al suo articolo nella revisione (origine «analisi»). Il prezzo
+ * dell'articolo resta quello del file: se l'analisi dà un prezzo diverso, la
+ * pagina dell'analisi lo dice. Un'analisi con lo stesso codice c'è già? Si collega quella.
+ */
+export function importaAnalisi(l: Lavoro, revId: string, dati: AnalisiImportata[]): { lavoro: Lavoro; n: number } {
+  let x = l, n = 0
+  for (const d of dati) {
+    const r = revisione(x, revId)
+    const art = r.articoli.find((a) => a.codice.trim() === d.codice.trim() && !a.analisi)
+    if (!art) continue
+    let id = analisiDi(x).find((a) => a.codice.trim() === d.codice.trim())?.id
+    if (!id) {
+      id = nuovoId('ap')
+      const nuova: AnalisiPrezzi = {
+        id, codice: d.codice.trim(), descrizioneBreve: d.descrizione.trim() || d.codice, ...(d.estesa ? { descrizioneEstesa: d.estesa } : {}), um: d.um,
+        righe: d.righe.map((rg) => ({
+          tipo: (rg.incMdo ?? 0) >= 99 ? 'manodopera' as const : tipoDaVoce(rg), descrizione: rg.descrizione || rg.codice || '', um: rg.um,
+          quantita: rg.quantita, prezzoUnitario: rg.prezzo,
+        })),
+        speseGeneraliPct: d.speseGeneraliPct, utileImpresaPct: d.utileImpresaPct, quantitaRiferimento: 1,
+      }
+      x = conAnalisi(x, (a) => [...a, nuova])
+      n++
+    }
+    // un nuovo prezzo resta NP (la sua numerazione e il suo ribasso contano): l'analisi gli si collega soltanto
+    x = modificaArticolo(x, revId, art.id, { analisi: id, ...(art.origine === 'np' ? {} : { origine: 'analisi' as const }) })
+  }
+  return { lavoro: x, n }
+}
+
+/**
+ * Da una voce scritta a mano alla sua ANALISI: l'analisi nasce con codice,
+ * descrizione e unità dell'articolo, collegata. Il prezzo in elenco resta quello
+ * scritto finché non si decide di portarci quello dell'analisi (dalla sua pagina).
+ */
+export function analisiDaArticolo(l: Lavoro, revId: string, artId: string): { lavoro: Lavoro; id: string; nuova: boolean } {
+  const r = revisione(l, revId)
+  const a = r.articoli.find((x) => x.id === artId)
+  if (!a) throw new Error('Articolo non trovato')
+  if (a.analisi && analisiDi(l).some((x) => x.id === a.analisi)) return { lavoro: l, id: a.analisi, nuova: false }
+  const n = nuovaAnalisi(l, { codice: a.codice || undefined, descrizioneBreve: a.descrizione || undefined, um: a.um || undefined })
+  let x = n.lavoro
+  if (a.estesa) x = modificaAnalisi(x, n.id, { descrizioneEstesa: a.estesa })
+  // il collegamento si scrive solo nella revisione aperta; in una chiusa l'analisi nasce e si applica dopo
+  if (r.stato === 'aperta') x = modificaArticolo(x, revId, artId, { analisi: n.id })
+  return { lavoro: x, id: n.id, nuova: true }
+}
+
 export function tipoDaVoce(v: { um?: string; descrizione?: string }): AnalisiRiga['tipo'] {
   const um = (v.um || '').toLowerCase().replace(/\s|\./g, '')
   const d = (v.descrizione || '').toLowerCase()
@@ -99,7 +153,8 @@ export function applicaAnalisi(l: Lavoro, id: string, revId: string): { lavoro: 
   if (c) {
     // in perizia il prezzo di un articolo di contratto non cambia: l'analisi vale per i nuovi prezzi
     if (r.tipo === 'perizia' && c.origine !== 'np' && c.origine !== 'analisi') throw new Error(`${c.codice} è un prezzo di contratto: in perizia l'analisi fa un nuovo prezzo, con un codice nuovo`)
-    return { lavoro: modificaArticolo(l, revId, c.id, { ...dati, origine: 'analisi' }), articolo: c.id, nuovo: false }
+    // un nuovo prezzo resta NP: l'analisi gli dà il prezzo, non gli toglie la sua natura
+    return { lavoro: modificaArticolo(l, revId, c.id, { ...dati, origine: c.origine === 'np' ? 'np' : 'analisi' }), articolo: c.id, nuovo: false }
   }
   const n = aggiungiArticolo(l, revId, { ...dati, origine: 'analisi' })
   return { lavoro: n.lavoro, articolo: n.id, nuovo: true }

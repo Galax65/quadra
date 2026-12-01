@@ -33,7 +33,21 @@ export interface StatoElenco {
 
 export const nuovoStatoElenco = (): StatoElenco => ({ q: '', filtro: 'tutti' })
 
-const ORIGINE: Record<Articolo['origine'], string> = { prezzario: 'prezzario', np: 'NP', analisi: 'analisi', manuale: 'manuale' }
+/**
+ * Da dove viene il prezzo di un articolo, detto in chiaro: da un prezzario
+ * dell'archivio, da un file importato (XPWE), scritto a mano, composto con
+ * un'analisi, o nuovo prezzo (NP, che può avere anche la sua analisi).
+ */
+export function origineArticolo(a: Pick<Articolo, 'origine' | 'prezzario' | 'analisi'>): { testo: string; titolo: string } {
+  switch (a.origine) {
+    case 'prezzario': return a.prezzario
+      ? { testo: 'prezzario', titolo: 'Preso da un prezzario dell\'archivio' }
+      : { testo: 'importato', titolo: 'Arrivato da un file (XPWE o altro programma) senza analisi: il prezzo è quello del file' }
+    case 'analisi': return { testo: 'analisi', titolo: 'Il prezzo è composto con un\'analisi prezzi del lavoro (Σ per aprirla)' }
+    case 'np': return { testo: a.analisi ? 'NP · analisi' : 'NP', titolo: a.analisi ? 'Nuovo prezzo, composto con un\'analisi (Σ per aprirla)' : 'Nuovo prezzo (NP)' }
+    default: return { testo: 'scritto a mano', titolo: 'Scritto a mano: con Σ lo si compone con un\'analisi prezzi' }
+  }
+}
 
 /** Il testo in cui si cerca: codice, descrizione breve ed estesa, unità di misura, in minuscolo. */
 export const testoRicerca = (a: Pick<Articolo, 'codice' | 'descrizione' | 'estesa' | 'um'>): string =>
@@ -95,6 +109,10 @@ export function paginaElencoPrezzi(l: Lavoro, r: Revisione, st: StatoElenco): st
       : `<span${prezzoFisso && scrive ? ' title="In perizia il prezzo di contratto non cambia: un prezzo diverso è un nuovo prezzo (NP)"' : storico ? ` title="${esc(storico)}"` : ''}>${a.prezzo != null ? fmt(a.prezzo) : '—'}</span>`
     const az = [
       `<button class="ehb-icon-btn" onclick="lvElModifica(${q(r.id)},${q(a.id)})" title="${scrive ? 'Tutto l\'articolo: anche la descrizione estesa, il ribasso, lo storico del prezzo' : 'Vedi l\'articolo per intero'}">${scrive ? '✎' : '⌕'}</button>`,
+      // Σ: il prezzo e la sua analisi — si apre quella che c'è, o se ne compone una nuova da questo articolo
+      a.sicurezza ? '' : a.analisi
+        ? `<button class="ehb-icon-btn" onclick="lvApri('pagina:analisi:${esc(a.analisi)}')" title="Apri l'analisi che compone questo prezzo">Σ</button>`
+        : `<button class="ehb-icon-btn" onclick="lvElAnalisi(${q(r.id)},${q(a.id)})" title="Componi questo prezzo con un'analisi: nasce con codice, descrizione e unità dell'articolo; il prezzo in elenco cambia solo quando lo decidi tu">Σ</button>`,
       scrive && perizia && a.origine !== 'np' ? `<button class="ehb-icon-btn" onclick="lvElNP(${q(r.id)},${q(a.id)})" title="Rendilo un nuovo prezzo (NP): poi il prezzo si può concordare">NP</button>` : '',
       scrive && a.usi === 0 ? `<button class="ehb-icon-btn is-pericolo" onclick="lvElTogli(${q(r.id)},${q(a.id)})" title="Togli l'articolo dall'elenco: nessuna voce lo usa">✕</button>` : '',
     ].join('')
@@ -105,7 +123,7 @@ export function paginaElencoPrezzi(l: Lavoro, r: Revisione, st: StatoElenco): st
       ${cella(a.id, 'um', scrive ? input(a, 'um') : esc(a.um), 'lv-el-um')}
       ${cella(a.id, 'prezzo', prezzo, 'lv-el-pr')}
       ${offerti ? `<td class="lv-el-pr">${offerti[a.id] != null ? fmt(offerti[a.id]) : '—'}</td>` : ''}
-      <td class="lv-el-or"><span class="ehb-pastiglia">${esc(ORIGINE[a.origine])}</span></td>
+      <td class="lv-el-or"><span class="ehb-pastiglia" title="${esc(origineArticolo(a).titolo)}">${esc(origineArticolo(a).testo)}</span></td>
       ${cella(a.id, 'sicurezza', `<input type="checkbox"${a.sicurezza ? ' checked' : ''}${scrive ? ` onchange="lvElSet(${q(r.id)},${q(a.id)},'sicurezza',this.checked)"` : ' disabled'} title="Oneri della sicurezza: non soggetti a ribasso">`, 'lv-el-sic')}
       <td class="lv-ct-n">${a.usi || '—'}</td>
       <td class="lv-ct-n">${a.importo ? eur(a.importo) : '—'}</td>
@@ -121,6 +139,7 @@ export function paginaElencoPrezzi(l: Lavoro, r: Revisione, st: StatoElenco): st
   const nota = percheSolaLettura(r)
     ?? (perizia ? 'In perizia si scrivono i nuovi prezzi: il prezzo degli articoli di contratto resta quello («NP» per farne un nuovo prezzo).'
       : 'Codice, descrizione, unità e prezzo sono dell\'articolo: la modifica vale per tutte le voci che lo usano. Un prezzo cambiato resta nello storico (passa il mouse sul prezzo).')
+    + ' Origine: «prezzario» dall\'archivio dei prezzari, «importato» da un file XPWE, «scritto a mano», «analisi» composto con un\'analisi prezzi (Σ la apre, o la crea per un prezzo scritto a mano), «NP» nuovo prezzo.'
 
   return `<section class="lv-page lv-dati">
     ${testataHtml({

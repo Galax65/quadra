@@ -65,7 +65,7 @@ tr.lv-voce:hover .lv-voce-az, tr.lv-voce:focus-within .lv-voce-az { visibility: 
    Una colonna, non una finestra: progetto/contratto, prezzario, altro
    progetto. Mai più di un terzo dello schermo; la riga va su due piani —
    codice, unità, prezzo e comandi sopra, la descrizione sotto. */
-.lv-prezzi { flex: 0 0 clamp(240px, 21vw, 320px); min-width: 0; display: flex; flex-direction: column; border-left: 1px solid var(--line2); background: var(--panel); }
+.lv-prezzi { position: relative; flex: 0 0 var(--pz-w, clamp(240px, 21vw, 320px)); min-width: 0; display: flex; flex-direction: column; border-left: 1px solid var(--line2); background: var(--panel); }
 .lv-pz-hd { display: flex; align-items: center; gap: 8px; padding: 10px 12px; border-bottom: 1px solid var(--line); }
 .lv-pz-t { flex: 1; min-width: 0; font: 650 var(--fs-sm)/1.25 var(--sans); color: var(--text); }
 .lv-pz-t > span { display: block; font-weight: 400; font-size: var(--fs-xs); color: var(--muted); }
@@ -85,7 +85,7 @@ tr.lv-voce:hover .lv-voce-az, tr.lv-voce:focus-within .lv-voce-az { visibility: 
 .lv-pz-riga.is-prendibile { cursor: copy; }
 .lv-pz-riga:hover { background: var(--panel2); }
 .lv-pz-riga__su { display: flex; align-items: center; gap: 6px; }
-.lv-pz-cod { flex: 1 1 auto; min-width: 0; font-family: var(--mono); font-size: var(--fs-xs); color: var(--accent-text, var(--accent)); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.lv-pz-cod { flex: 1 1 auto; min-width: 0; font-family: var(--mono); font-size: var(--fs-xs); color: var(--accent-text, var(--accent)); overflow-wrap: anywhere; }
 .lv-pz-um { font-family: var(--mono); font-size: var(--fs-2xs, 10px); color: var(--muted); }
 .lv-pz-prezzo { font-family: var(--mono); font-size: var(--fs-xs); color: var(--text); white-space: nowrap; }
 .lv-pz-usi { font-family: var(--mono); font-size: var(--fs-2xs, 10px); color: var(--muted); }

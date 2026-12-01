@@ -650,3 +650,10 @@ img.co-logo{max-height:34px;width:auto;object-fit:contain;}
 .lv-sez__n { margin-left: auto; font-size: var(--fs-2xs, 10px); font-weight: 600; letter-spacing: 0; color: var(--muted); }
 .lv-doc-tw { border: 0; background: none; padding: 0; color: inherit; cursor: pointer; font-size: inherit; line-height: 1; }
 .lv-lucchetto { margin-left: auto; font-size: 10px; opacity: .7; flex: none; }
+
+/* barra laterale a misura (ridimensiona.ts): la maniglia sul bordo destro; chiusa, non c'è */
+#sidebar{position:relative;}
+#sidebar > .ehb-ridim--destra{right:0;}
+#sidebar.collapsed > .ehb-ridim{display:none;}
+body.is-ridimensiona #sidebar{transition:none;}
+@media (max-width:640px){ #sidebar > .ehb-ridim{display:none;} }
