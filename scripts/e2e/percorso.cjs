@@ -16,6 +16,8 @@ const ROOT = path.resolve(__dirname, '../..')
 const FASE = process.env.E2E_FASE || 'lavoro'
 const DATI = process.env.E2E_DATI
 const GRANDE = process.env.E2E_GRANDE
+// le voci del computo di carico: quelle che ha generato esegui.mjs (E2E_VOCI, 2.000 se non si dice)
+const NVOCI = Number(process.env.E2E_VOCI) || 2000
 if (!DATI) { console.error('E2E_DATI mancante'); process.exit(2) }
 app.setPath('userData', DATI)
 app.commandLine.appendSwitch('disable-renderer-backgrounding')
@@ -180,15 +182,15 @@ async function esegui(win) {
 
   if (GRANDE && fs.existsSync(GRANDE)) {
     const grande = fs.readFileSync(GRANDE, 'utf8')
-    await passo('carico: computo da 2.000 voci, import e schermata', `
+    await passo(`carico: computo da ${NVOCI.toLocaleString('it-IT')} voci, import e schermata`, `
       W.lvNuovoComputo(); await w(500); campo('da',''); await premi(/^Crea$/);
       const t0=performance.now(); apri(${JSON.stringify(grande)},'grande.xpwe'); W.lvImportaXpwe();
-      for(let i=0;i<120 && D.querySelectorAll('.ehb-gr tr.ehb-gr-voce').length<2000;i++) await w(250);
+      for(let i=0;i<120 && D.querySelectorAll('.ehb-gr tr.ehb-gr-voce').length<${NVOCI};i++) await w(250);
       const tImport=Math.round(performance.now()-t0);
       const t1=performance.now(); await premi(/^Categorie$/); const tVista=Math.round(performance.now()-t1-600);
       const voci=D.querySelectorAll('.ehb-gr tr.ehb-gr-voce').length;
-      return { ok: voci===2000 && tImport<20000, dettaglio: voci+' voci; import e schermata '+tImport+' ms; vista per categorie '+tVista+' ms' }`)
-    await passo('carico: stampa del computo da 2.000 voci', `
+      return { ok: voci===${NVOCI} && tImport<20000, dettaglio: voci+' voci; import e schermata '+tImport+' ms; vista per categorie '+tVista+' ms' }`)
+    await passo(`carico: stampa del computo da ${NVOCI.toLocaleString('it-IT')} voci`, `
       const t0=performance.now(); await premi(/Stampa/); await premi(/^Continua$/);
       for(let i=0;i<240 && !D.querySelector('.ehb-anteprima__pagina');i++) await w(250);
       const t=Math.round(performance.now()-t0); const nota=(D.querySelector('#ehb-anteprima small')||{}).textContent||'';
