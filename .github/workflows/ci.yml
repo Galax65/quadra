@@ -65,7 +65,7 @@ jobs:
 
       - name: Schermata della prova
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: quadra-windows-schermata
           path: ${{ runner.temp }}/*.png
