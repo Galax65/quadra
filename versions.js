@@ -6,7 +6,7 @@
   var V = {
     "app": {
       "name": "Quadra",
-      "version": "0.27.1"
+      "version": "0.28.0"
     },
     "developer": {
       "name": "Galax65",
