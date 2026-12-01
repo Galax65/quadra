@@ -17,6 +17,7 @@ import { UNSIGNED_NOTICE } from '../shared/edition'
 import { bindGuideShortcut } from '../shared/ui/components/index'
 import { registerGuide } from '../shared/ui/guide'
 import { HUB_GUIDE } from './data/guida'
+import { LAVORO_GUIDE } from '../shared/guida/lavoro'
 import { applyDensity, applyFont, applyMotion, applyShadow, applyTextSize, nudgeUiScale, setDensity, setFont, setMotion, setShadow, setTextSize, setUiScale, setUiScalePct } from './ui/aspetto.js'
 import { ascoltaAzienda, enabledApps, initAuth } from './ui/auth.js'
 import { backupEsporta, backupImporta, closeBackup, openBackup } from './ui/backup.js'
@@ -31,6 +32,7 @@ initAnalytics()
 
 /* Manuale unico: la home mostra la guida dell'hub (indice a capitoli). */
 registerGuide({ ...HUB_GUIDE, onTour: () => startHubTour() });
+registerGuide(LAVORO_GUIDE);
 bindGuideShortcut('hub');
 
 document.addEventListener('DOMContentLoaded', () => {

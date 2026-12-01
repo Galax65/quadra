@@ -1,0 +1,181 @@
+/**
+ * La GUIDA di «Lavoro», lo strumento in cui si fa tutto: dal computo alla
+ * chiusura. Un capitolo per ogni passaggio del flusso, con i nomi dei comandi
+ * così come compaiono sullo schermo. Sta nel layer condiviso perché la apre sia
+ * Lavoro (il pulsante «?» della barra) sia l'hub (F1, il manuale completo).
+ *
+ * Quando cambia un comando o una pagina, si aggiorna qui e si sposta `updatedAt`:
+ * il visore mostra la data, e una guida vecchia si riconosce a colpo d'occhio.
+ */
+import type { GuideSection } from '../ui/guide/types'
+
+export const LAVORO_GUIDE: GuideSection = {
+  id: 'lavoro',
+  title: 'Lavoro — dal computo alla chiusura',
+  tool: 'lavoro',
+  order: 10,
+  updatedAt: '2026-12-01',
+  chapters: [
+    {
+      id: 'schermata',
+      title: 'Com\'è fatta la schermata',
+      bodyHtml: `<p class="ehb-guide__lead">Un lavoro intero sta in una finestra: a sinistra il suo <b>albero</b>, al centro la pagina aperta, a destra, quando serve, l'<b>elenco prezzi</b>.</p>
+      <ul>
+        <li><b>L'albero</b> segue l'ordine in cui il lavoro accade: <b>DATI DEL LAVORO</b>, <b>ANALISI PREZZI</b>, <b>ELENCO PREZZI</b>, <b>COMPUTO</b>, <b>CONTRATTO</b>, <b>CONTABILITÀ</b> (SAL e perizie, nell'ordine dei fatti) e, dal contratto in poi, <b>CANTIERE</b>. Sotto ogni tappa ci sono le sue stampe.</li>
+        <li><b>La barra</b> in cima alla pagina serve a lavorare sulla pagina aperta: cercare, ordinare per categorie o WBS, «☰ Solo voci», «≡ Prezzi».</li>
+        <li><b>«≡ Prezzi»</b> apre e chiude la colonna a destra (acceso quando è aperta; la ✕ sul pannello la chiude). C'è in computo, contratto, perizia, SAL, stato finale e CRE, e nelle analisi prezzi. Le pagine di dati (Dati del lavoro, Contratto, Documenti…) occupano tutta la larghezza e non ce l'hanno.</li>
+        <li><b>Il tasto destro</b> funziona ovunque: sulle tappe dell'albero, sulla pagina, sulle voci, sulle righe di misura, sull'elenco prezzi.</li>
+        <li><b>Il colore</b> dice la fase: verde il progetto, porpora contratto e contabilità.</li>
+      </ul>`,
+    },
+    {
+      id: 'pubblico-privato',
+      title: 'Opera pubblica o privata',
+      bodyHtml: `<p>È la prima scelta, in cima ai <b>Dati del lavoro</b>, e decide il resto.</p>
+      <ul>
+        <li><b>Opera pubblica</b>: si applica il Codice dei contratti (D.Lgs. 36/2023 e Allegato II.14). RUP, CUP e CIG, registro e sommario, certificati di pagamento con la ritenuta dello 0,50%, perizie con l'atto di sottomissione, riserve, scadenziario di legge, revisione dei prezzi (art. 60), conto finale, relazione e CRE.</li>
+        <li><b>Opera privata</b>: il Codice non si applica. Restano gli atti che servono fra committente, impresa e direttore dei lavori — libretto, SAL e certificato, varianti, verbali di cantiere, conto finale e CRE — senza RUP, CUP, CIG, riserve, scadenze di legge, DURC né atto di sottomissione. Chi firma per il committente è il committente; la ritenuta è quella del contratto.</li>
+      </ul>
+      <p>La scelta si può cambiare quando si vuole: schermate, albero e stampe si adeguano subito.</p>`,
+    },
+    {
+      id: 'dati',
+      title: 'Dove si scrivono i dati',
+      bodyHtml: `<p>Ogni dato si scrive <b>una volta sola</b>, e da lì va in tutte le stampe.</p>
+      <ul>
+        <li><b>Dati del lavoro</b>: oggetto, luogo, CUP e CIG, committente, RUP e suo ufficio, progettista, direttore dei lavori, coordinatore della sicurezza, impresa con sede, codice fiscale e rappresentante, atti di approvazione del progetto e di aggiudicazione, prezzario di riferimento.</li>
+        <li><b>Contratto, tempi e pagamenti</b>: numero e data del contratto, importo offerto «come da contratto»; consegna, inizio (se diverso), giorni utili, sospensioni con il loro motivo, proroghe, ultimazione; anticipazione, ritenuta, penale, IVA, arrotondamento del certificato; revisione dei prezzi; conto finale, DURC e le <b>dichiarazioni di chiusura</b> (infortuni, danni, cessioni di credito, avvisi ai creditori).</li>
+        <li><b>Documenti del lavoro</b>: solo quello che serve a un singolo verbale (stato dei lavori e cautele di una sospensione, atto di una proroga, motivazione di una perizia).</li>
+      </ul>
+      <p>Niente è obbligatorio: un dato che manca resta sull'atto come spazio <i>da completare</i>, e l'atto dice dove si scrive.</p>`,
+    },
+    {
+      id: 'prezzi',
+      title: 'Prezzari, elenco prezzi e analisi',
+      bodyHtml: `<ul>
+        <li><b>I prezzari</b> non sono nel programma: si importano dall'elenco prezzi, scheda <b>Prezzario</b> → «⇩ Importa un prezzario…» (XML o .xlsx regionale, XPWE, listino di un fornitore, CSV del Cratere) e restano nell'archivio, per tutti i lavori. «≣ Prezzari del programma…» li apre a tutta pagina.</li>
+        <li><b>La ricerca</b> trova anche le parole simili e le abbreviazioni: «cordolo in cls» trova «cordonata in calcestruzzo».</li>
+        <li><b>L'elenco prezzi del lavoro</b> contiene solo gli articoli usati. Schede <i>Progetto</i>, <i>Prezzario</i>, <i>Altro progetto</i>: «＋» o doppio clic porta la voce nella pagina aperta.</li>
+        <li><b>Analisi prezzi</b>: «＋ Nuova analisi…» nell'albero; righe di manodopera, noli, materiali e trasporti, anche pescate dal prezzario con «≡ Prezzi», spese generali e utile. Il prezzo ottenuto diventa un articolo dell'elenco.</li>
+        <li><b>Libreria dello studio</b>: «★ Salva nella libreria» e «★ Dalla libreria» per le voci che si riusano da un lavoro all'altro.</li>
+      </ul>`,
+    },
+    {
+      id: 'computo',
+      title: 'Il computo',
+      bodyHtml: `<ul>
+        <li>«＋ Nuovo computo…» (fase PFTE, definitivo o esecutivo) oppure «⇩ Importa un computo XPWE…».</li>
+        <li><b>Le voci</b> si aggiungono dall'elenco prezzi a destra o con «＋ Voce libera». Sotto ogni voce ci sono le sue <b>misure</b>, come nel foglio di computo: Par.ug. · Lung. · Larg. · H/peso, e la riga <b>SOMMANO</b> con quantità, prezzo e importo.</li>
+        <li><b>Categorie e WBS</b> (albero, DATI DEL LAVORO): supercategorie, categorie e sottocategorie; la vista e le stampe seguono l'ordine della struttura.</li>
+        <li>Dal menu della pagina (tasto destro): «⌸ Quadro economico…», «⌸ Offerte e gara…», «％ Varia i prezzi…», «⟳ Prezzi dal prezzario…».</li>
+        <li><b>«✓ Consegna il progetto…»</b> consegna gli elaborati (non i lavori: la consegna dei lavori si scrive nei tempi). Da lì la revisione si legge e non si modifica; per cambiarla si fa «＋ Nuova revisione…».</li>
+      </ul>`,
+    },
+    {
+      id: 'misure',
+      title: 'Scrivere le misure',
+      bodyHtml: `<ul>
+        <li><b>Tab</b> cella accanto · <b>Invio</b> riga sotto (dall'ultima ne apre una nuova) · <b>↑ ↓</b> stessa colonna · <b>Esc</b> annulla la cella.</li>
+        <li><b>Alt + ↑ ↓</b> sposta la riga · <b>Cmd/Ctrl + Backspace</b> toglie la riga.</li>
+        <li>Si scrivono anche formule: <code>2x3,5</code>, <code>12+250+65</code>. Una <b>detrazione</b> è una riga con le parti uguali negative.</li>
+        <li>«☰ Solo voci» mostra una riga per voce; «▾ Apri tutte le sezioni» e «▸ Chiudi le altre» aprono e chiudono i gruppi.</li>
+      </ul>`,
+    },
+    {
+      id: 'gara',
+      title: 'Gara e preventivi',
+      bodyHtml: `<ul>
+        <li><b>Lista delle lavorazioni da compilare</b>: il computo in Excel senza prezzi, da mandare alle imprese. Si scarica dalle stampe del computo o con «⭳ Lista da compilare (Excel)» in «⌸ Offerte e gara…», e il file compilato rientra con «⇩ Preventivo da file…».</li>
+        <li><b>«⌸ Offerte e gara…»</b>: le offerte delle imprese, a mano o da file («⇩ Preventivo da file…»), abbinate alle voci per codice o per somiglianza; il <b>confronto voce per voce</b> evidenzia il prezzo più basso, con importi, ribasso e graduatoria.</li>
+      </ul>`,
+    },
+    {
+      id: 'contratto',
+      title: 'Il contratto',
+      bodyHtml: `<ul>
+        <li>«→ Contratto…» su un computo consegnato: con il <b>ribasso d'asta</b> («% Ribasso…») oppure a <b>prezzi unitari</b> («€ Prezzi unitari…», il prezzo offerto di ogni articolo).</li>
+        <li>Se il contratto scrive un importo dei lavori diverso dal calcolato (di solito per un centesimo), lo si scrive in «Contratto, tempi e pagamenti»: gli atti citano quello.</li>
+        <li>Il contratto nasce già in vigore e si apre il SAL n. 1. L'offerta si corregge finché nessun SAL è emesso; un contratto riaperto torna in vigore con «✓ In vigore…».</li>
+        <li>Lavori privati senza computo: «＋ Contabilità senza computo…» (l'elenco prezzi cresce misurando) o «⇩ Contabilità da un file XPWE…».</li>
+      </ul>`,
+    },
+    {
+      id: 'sal',
+      title: 'I SAL',
+      bodyHtml: `<ul>
+        <li>Nella stessa griglia si scrive l'eseguito <b>a tutto il SAL</b>: misure, quantità o quota % dei lavori a corpo (anche dal loro sotto-computo). Ogni SAL riparte dalle misure del precedente; le misure nuove formano una nuova <b>partita</b> del libretto, con il suo importo.</li>
+        <li>«≡ Prezzi» a destra è l'elenco del contratto: «＋» porta la voce nel libretto. «Oltre il contratto» mostra le voci che lo superano.</li>
+        <li>«✎ Dati del SAL…»: detrazioni, note e, se c'è la revisione dei prezzi, l'indice del periodo.</li>
+        <li>«✓ Emetti…» chiude il SAL e ne fissa l'impronta: certificato di pagamento, registro e sommario sono pronti; il successivo si apre dall’albero con «＋ SAL n.», che porta già il numero giusto.</li>
+        <li><b>XPWE</b>: «⇩ Importa una contabilità XPWE…» (il file è «a tutto il SAL» o con le misure datate), «⇄ Confronta con un XPWE…» per verificare i totali; dalle stampe del SAL, «Contabilità a tutto il SAL in XPWE» la esporta partita per partita.</li>
+      </ul>`,
+    },
+    {
+      id: 'perizia',
+      title: 'Le perizie di variante',
+      bodyHtml: `<ul>
+        <li>«＋ Perizia di variante…» (o «⇩ Importa una perizia XPWE…»): una revisione nuova del contratto. I nuovi prezzi sono <b>NP</b>, con il ribasso o senza («% Ribasso NP…»).</li>
+        <li>Il piede confronta con il contratto vigente e con l'originario, e avvisa oltre il <b>quinto d'obbligo</b> (opera pubblica).</li>
+        <li>«✓ Approva…» la rende vigente: i SAL successivi ne portano prezzi e numero. Le perizie possono essere più d'una.</li>
+        <li>Gli atti — relazione, quadro comparativo, verbale ed elenco dei nuovi prezzi, atto di sottomissione — citano gli <b>importi contrattuali netti</b>; il quadro comparativo è a prezzi di elenco, e lo dice.</li>
+      </ul>`,
+    },
+    {
+      id: 'chiusura',
+      title: 'Stato finale, conto finale e CRE',
+      bodyHtml: `<ul>
+        <li>«⚑ SAL finale…»: lo <b>stato finale</b> dei lavori. Non ha certificato di pagamento e non si arrotonda: il saldo si liquida con il CRE.</li>
+        <li><b>Conto finale</b> (dalle stampe del SAL finale): riepilogo, stato finale, acconti, tempi, penale, svincolo della ritenuta, firme.</li>
+        <li>«＋ CRE…»: il <b>certificato di regolare esecuzione</b> e, nell'opera pubblica, la <b>relazione sul conto finale</b>. Il saldo comprende le ritenute trattenute sui certificati, ed è lo stesso in stato finale, conto finale, relazione e CRE.</li>
+        <li>Le <b>dichiarazioni di chiusura</b> (infortuni, danni, cessioni di credito, avvisi ai creditori) si scrivono una volta in «Contratto, tempi e pagamenti» e valgono per CRE e relazione.</li>
+      </ul>`,
+    },
+    {
+      id: 'documenti',
+      title: 'I documenti del lavoro',
+      bodyHtml: `<p><b>Documenti del lavoro</b> (albero, CANTIERE) raccoglie gli atti che si preparano da sé con i dati del lavoro. <b>Sono tutti facoltativi</b>: si preparano solo quando li chiedi, con <b>⎙ Anteprima</b> (stampa o PDF) o <b>W Word</b>, da ritoccare.</p>
+      <ul>
+        <li><b>Tempi</b>: verbale di consegna (e inizio, se nello stesso giorno), verbale di inizio se diverso, ogni sospensione e ripresa, ogni proroga, certificato di ultimazione. Le premesse ripercorrono la cronologia fino al giorno dell'atto, con i termini che ne risultano (giorni residui, nuovo termine, ultimazione in tempo utile o in ritardo).</li>
+        <li><b>Perizie</b>: per ciascuna, motivazione e atto di approvazione, poi relazione, quadro comparativo, verbale dei nuovi prezzi e (opera pubblica) atto di sottomissione.</li>
+        <li><b>Altri atti</b>: ordini di servizio, verbali di accertamento, relazioni al RUP.</li>
+      </ul>`,
+    },
+    {
+      id: 'cantiere',
+      title: 'Il cantiere',
+      bodyHtml: `<ul>
+        <li><b>Giornale dei lavori</b>: un giorno per riga; la stampa richiama da sé SAL, verbali e riserve di quel giorno.</li>
+        <li><b>Riserve</b> (opera pubblica): iscrizione, esplicitazione entro 15 giorni, esito, conferma al conto finale.</li>
+        <li><b>Liste in economia</b>: operai, mezzi e provviste, che entrano nel SAL di competenza.</li>
+        <li><b>Scadenziario</b> (opera pubblica): certificati e pagamenti dei SAL, anticipazione, riserve, conto finale e collaudo, con i termini di legge.</li>
+        <li><b>Registro degli atti</b>: gli atti prodotti, con la loro impronta; se un SAL emesso viene cambiato, si vede.</li>
+      </ul>`,
+    },
+    {
+      id: 'stampe',
+      title: 'Le stampe',
+      bodyHtml: `<ul>
+        <li>Stanno sotto ogni tappa, nell'albero, e in «⎙ Stampa…» in testata. Un atto di una tappa non ancora chiusa esce segnato <b>BOZZA</b>.</li>
+        <li>Nell'anteprima, «Aa Opzioni» cambia foglio, margini, carattere e contenuto (descrizioni intere o accorciate, misure o solo quantità, raggruppamenti, riepiloghi, copertina, luogo, data e firme): il documento si rifà subito.</li>
+        <li>I PDF sono in PDF/A. Gli atti si salvano anche in <b>Word</b> o <b>OpenDocument</b>; SAL, registro e sommario anche in Excel.</li>
+      </ul>`,
+    },
+    {
+      id: 'salvare',
+      title: 'Salvare e non perdere niente',
+      bodyHtml: `<ul>
+        <li>Il lavoro si salva in un file <code>.quadra</code> («Salva progetto», «Salva con nome…»): dentro c'è tutto, compreso l'elenco prezzi con le sole voci usate.</li>
+        <li>Mentre ci sono modifiche non salvate, ogni minuto Quadra scrive una <b>copia di recupero</b>: se il programma si chiude male, al riavvio chiede se ripristinarla.</li>
+        <li>Libreria delle voci, analisi, categorie e modelli di struttura sono dello <b>studio</b>, non del lavoro: si portano su un altro computer da <b>Impostazioni → Backup dati</b>.</li>
+      </ul>`,
+    },
+    {
+      id: 'domande',
+      title: 'Domande frequenti',
+      bodyHtml: `<details><summary>Ho scritto un dato e in una stampa non c'è.</summary><div>Ogni atto usa solo i dati che lo riguardano, e alcuni (RUP, CUP, CIG, riserve, DURC) solo nell'opera pubblica. Se un dato che serve manca, l'atto scrive «da completare» o «non indicato» e dice dove si scrive.</div></details>
+      <details><summary>Perché il SAL finale non ha il certificato di pagamento?</summary><div>Perché il saldo dei lavori, ritenute comprese, si liquida con il CRE (o il collaudo), non con una rata.</div></details>
+      <details><summary>I documenti del lavoro vanno compilati tutti?</summary><div>No. Sono facoltativi: Quadra li prepara solo se li chiedi, e nessuno blocca il resto del lavoro.</div></details>
+      <details><summary>Posso continuare in Quadra un lavoro iniziato con un altro programma?</summary><div>Sì: si importano il computo, la perizia e la contabilità in XPWE, ognuno nella sua tappa, e si confrontano i totali con «⇄ Confronta con un XPWE…».</div></details>`,
+    },
+  ],
+}

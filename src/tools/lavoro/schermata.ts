@@ -288,7 +288,7 @@ export function paginaRevisione(l: Lavoro, r: Revisione, vista: Vista): string {
     ] : [],
     extra,
     altro: { onclick: 'lvMenuAltro(event)', titolo: 'Tutte le azioni della revisione: elenco prezzi, struttura, quadro economico, varia i prezzi… (anche col tasto destro)' },
-    aiuto: { onclick: 'lvAiuto()', titolo: 'Come si lavora in questa schermata' },
+    aiuto: { onclick: 'lvAiuto()', titolo: 'La guida di Lavoro (F1)' },
   })
   const ic = r.tipo === 'contratto' ? importiContratto(r) : null
   // la perizia si consegna a prezzi di progetto e NP, LORDI; il ribasso si scrive a parte
@@ -472,7 +472,7 @@ export function paginaAvanzamento(l: Lavoro, a: Avanzamento, vista: Vista): stri
     ],
     extra,
     altro: { onclick: 'lvMenuAltro(event)', titolo: 'Tutte le azioni di questo avanzamento: stampe, dati, confronto XPWE, riapri… (anche col tasto destro)' },
-    aiuto: { onclick: 'lvAiuto()', titolo: 'Come si lavora in questa schermata' },
+    aiuto: { onclick: 'lvAiuto()', titolo: 'La guida di Lavoro (F1)' },
   })
   const righe: RigaGriglia[] = vis.map((x) => rigaSal(a, r, x.v, x.ar, vista, x.n, contratto(l)))
   const griglia = grigliaHtml({

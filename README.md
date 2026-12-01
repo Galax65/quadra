@@ -71,9 +71,9 @@ un'azienda), quindi il sistema chiede una conferma la prima volta.
 Nella cartella [`esempi/`](esempi/) ci sono un **computo** e una **contabilità** dimostrativi
 (dati inventati) in formato XPWE.
 
-1. Apri **Lavoro** e, nella colonna a sinistra, scegli **⇩ Importa un computo XPWE…** →
-   `Computo-dimostrativo.xpwe`.
-2. **✓ Consegna…** il computo, poi **→ Contratto…** con un ribasso (per esempio 12,35%).
+1. Quadra si apre su **Lavoro**: nella colonna a sinistra scegli **⇩ Importa un computo XPWE…**
+   → `Computo-dimostrativo.xpwe`.
+2. **✓ Consegna il progetto…**, poi **→ Contratto…** con un ribasso (per esempio 12,35%).
 3. Sotto CONTABILITÀ, **⇩ Importa una contabilità XPWE…** → `Contabilita-dimostrativa.xpwe`:
    le misure datate diventano i SAL.
 4. **⎙ Stampa…** su un SAL: libretto, registro, sommario, stato d'avanzamento, certificato
@@ -87,7 +87,18 @@ Nella cartella [`esempi/`](esempi/) ci sono un **computo** e una **contabilità*
 
 Un lavoro è **un albero** (a sinistra) e **una griglia** (al centro): ogni tappa si apre nella
 stessa pagina, con lo stesso elenco prezzi a destra, lo stesso tasto destro e la stessa
-finestra di stampa. Le tappe chiuse restano leggibili ma non si modificano più.
+finestra di stampa. Le tappe chiuse restano leggibili ma non si modificano più. La **guida**
+completa è dentro il programma: il pulsante **?** nella barra di Lavoro, o **F1**.
+
+**Opera pubblica o privata**
+- È la prima scelta nei *Dati del lavoro*, e decide il resto. Nell'opera **pubblica** valgono
+  il D.Lgs. 36/2023 e l'Allegato II.14: RUP, CUP e CIG, registro e sommario, ritenuta dello
+  0,50%, atto di sottomissione, riserve, scadenziario di legge, revisione dei prezzi, CRE.
+  Nell'opera **privata** restano solo gli atti che servono fra committente, impresa e direttore
+  dei lavori, senza RUP, CUP, CIG, riserve né scadenze di legge: firma il committente, la
+  ritenuta è quella del contratto.
+- Ogni dato si scrive **una volta sola** e va in tutte le stampe; niente è obbligatorio, e un
+  dato che manca resta sull'atto come spazio da completare.
 
 **Prezzi**
 - Prezzari regionali in **XML, fogli di calcolo (.xlsx) e CSV**: Quadra non ne distribuisce nessuno, li scarichi
@@ -115,22 +126,21 @@ finestra di stampa. Le tappe chiuse restano leggibili ma non si modificano più.
 **Contratto e contabilità**
 - Il contratto nasce da un computo consegnato, **a ribasso** o **a prezzi unitari**, ed è
   subito in vigore. Si può anche aprire una **contabilità senza computo**.
-- **Lavori privati**: con «Committente privato» il Codice non si applica — niente ritenuta di
-  legge (vale quella del contratto), niente RUP né DURC, certificato firmato dal direttore dei
-  lavori, solo gli atti che servono (libretto, SAL, certificato, consuntivo, conto finale).
 - **SAL** con l'eseguito a tutto il SAL; le voci che superano la quantità di contratto si
   vedono in blu. Importi in calce **lordi**, il ribasso a parte.
 - **Perizie di variante** con il confronto sul contratto vigente e su quello originario, il
   **quinto d'obbligo**, i nuovi prezzi ribassati o no voce per voce, l'atto di sottomissione.
 - **SAL finale**, stato finale, conto finale e **certificato di regolare esecuzione** con i
-  contenuti dell'art. 28 All. II.14 e il controllo dei tre mesi dall'ultimazione.
+  contenuti dell'art. 28 All. II.14 e il controllo dei tre mesi dall'ultimazione. Lo stato
+  finale non ha certificato di pagamento: il saldo, ritenute comprese, è lo stesso in stato
+  finale, conto finale, relazione e CRE, verificato al centesimo su un lavoro reale.
 - **Revisione dei prezzi** (art. 60 e All. II.2-bis): indice del mese di aggiudicazione e
   indice di ogni SAL, soglia del 3% e 90% dell'eccedenza, **SAL revisionale** in stampa e
   compensazione nel certificato di pagamento.
 - Dati della contabilità: consegna, sospensioni e proroghe con il termine vigente,
   anticipazione, ritenute, penali, pagamenti.
-- Cantiere: giornale dei lavori, riserve, lavori in economia, scadenziario e registro degli
-  atti. Firma dei SAL con l'**impronta** del documento.
+- Cantiere: giornale dei lavori, lavori in economia e registro degli atti; nell'opera pubblica
+  anche riserve e scadenziario di legge. Firma dei SAL con l'**impronta** del documento.
 - **Documenti del lavoro**, tutti facoltativi, in anteprima o in Word da ritoccare: verbale di
   consegna e inizio, sospensioni e riprese, proroghe, certificato di ultimazione, ordini di
   servizio; per ogni perizia relazione, quadro comparativo, nuovi prezzi e atto di
@@ -163,9 +173,9 @@ finestra di stampa. Le tappe chiuse restano leggibili ma non si modificano più.
 
 | | |
 |---|---|
-| ✅ Fatto | Computo, contratto, SAL, perizie, stato finale e CRE nella stessa schermata; tutte le stampe contabili con i riferimenti dell'art. 12 All. II.14; revisione prezzi (art. 60); lavori privati; preventivi da file e confronto voce per voce; XPWE in lettura e scrittura; PDF/A; Mac, Windows e Linux. |
-| 🔜 Prossimo | Versione per **iPad** e per il browser (uso offline); revisione dell'interfaccia. |
-| 🎯 Verso la 1.0 | ✅ importi verificati al centesimo contro gli atti di un lavoro pubblico già chiuso; da fare: un'opera reale condotta per intero in Quadra, prova completa su Windows, firma del codice su macOS. |
+| ✅ Fatto | Computo, contratto, SAL, perizie, stato finale e CRE nella stessa schermata; opera pubblica o privata; tutte le stampe contabili con i riferimenti dell'art. 12 All. II.14; documenti del lavoro (verbali e atti di perizia) anche in Word; revisione prezzi (art. 60); preventivi da file e confronto voce per voce; XPWE in lettura e scrittura; PDF/A; guida nel programma; Mac, Windows e Linux. |
+| 🔜 Prossimo | Un'opera reale condotta per intero in Quadra; giro completo XPWE senza perdite; prova completa su Windows; revisione dell'interfaccia. |
+| 🎯 Verso la 1.0 | ✅ importi verificati al centesimo contro gli atti di un lavoro pubblico già chiuso; da fare: firma del codice su macOS, poi la 0.9 (solo uso reale e correzioni). |
 | 🌱 Dopo la 1.0 | Computo dal modello **IFC**, proposta assistita delle voci di prezzario, misure da PDF e DXF. |
 
 Il dettaglio è nella [roadmap](ROADMAP.md); le novità di ogni versione nel

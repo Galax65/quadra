@@ -123,12 +123,13 @@ async function esegui(win) {
     return { ok: d<1.5 && barra.parentElement.classList.contains('lv-page'), dettaglio: 'scarto '+d.toFixed(1)+' px' }`)
 
   await passo('anteprima di stampa del computo (pdf.js)', `
-    await premi(/Stampa/); await premi(/^Continua$/); await w(4000);
-    const pag=[...D.querySelectorAll('.ehb-anteprima__pagina')];
-    let scuri=0; if(pag[0]){const c=pag[0].getContext('2d').getImageData(0,0,pag[0].width,pag[0].height).data; for(let i=0;i<c.length;i+=16) if(c[i]<128) scuri++}
+    await premi(/Stampa/); await premi(/^Continua$/);
+    // pdf.js disegna le pagine con i suoi tempi: si ricontrolla finché la prima è disegnata (al massimo 15 s)
+    let pag=[], scuri=0;
+    for(let k=0;k<60 && scuri<=100;k++){ await w(250); pag=[...D.querySelectorAll('.ehb-anteprima__pagina')]; scuri=0; if(pag[0]&&pag[0].width){const c=pag[0].getContext('2d').getImageData(0,0,pag[0].width,pag[0].height).data; for(let i=0;i<c.length;i+=16) if(c[i]<128) scuri++} }
     const nota=D.querySelector('#ehb-anteprima small').textContent;
     D.querySelector('#ehb-anteprima [data-az="chiudi"]').click(); await w(300);
-    return { ok: pag.length>0 && scuri>100, dettaglio: pag.length+' pagine disegnate ('+nota+')' }`)
+    return { ok: pag.length>0 && scuri>100, dettaglio: pag.length+' pagine disegnate ('+nota+') · '+scuri+' pixel scuri, '+(pag[0]?pag[0].width+'x'+pag[0].height:'') }`)
 
   await passo('XPWE: esporto e reimporto, stessi importi', `
     W.__salvati.length=0;
@@ -178,6 +179,13 @@ async function esegui(win) {
     const b=W.__salvati.pop();
     const ok=!!b && b.size>2000 && t.includes('documenti del lavoro') && t.includes('verbale di consegna dei lavori') && t.includes('si scrivono una volta nei dati del lavoro');
     return { ok, dettaglio: (b ? Math.round(b.size/1024)+' kB in Word' : 'nessun file Word')+' · '+((t.match(/\\d+ document[oi]/)||['pagina non aperta'])[0]) }`)
+
+  await passo('guida: il «?» di Lavoro apre la sua sezione', `
+    W.lvAiuto(); await w(500);
+    const g=D.querySelector('.ehb-guide'); const t=g?g.innerText:'';
+    const capitoli=g?g.querySelectorAll('.ehb-guide__nav a, .ehb-guide__nav button').length:0;
+    if(g){ D.dispatchEvent(new W.KeyboardEvent('keydown',{key:'Escape',bubbles:true})); await w(200); }
+    return { ok: !!g && /Opera pubblica o privata/i.test(t) && /Documenti del lavoro/i.test(t), dettaglio: g ? capitoli+' voci nell’indice' : 'la guida non si apre' }`)
 
   // la copia di recupero, poi un «crash»: si esce senza salvare
   const copia = await win.webContents.executeJavaScript('window.__quadraCopiaRecupero()')

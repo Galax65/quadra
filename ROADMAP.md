@@ -30,10 +30,10 @@ Computo con misure, categorie, WBS, lavori a corpo e oneri della sicurezza; offe
 - [ ] **Lettura IFC** (primo passo verso il modello BIM, vedi «Dopo la 1.0»).
 - [ ] **Firma del codice** per macOS: installazione senza passaggi manuali.
 - [ ] Libretto dei ferri.
-- [ ] Giornale dei lavori collegato alla contabilità.
-- [ ] Lavori a corpo con percentuale di avanzamento per sottocomputo (aliquote dei corpi d'opera).
+- [x] Giornale dei lavori collegato alla contabilità: la stampa richiama da sé SAL, verbali e riserve di ogni giorno.
+- [x] Lavori a corpo con percentuale di avanzamento per sottocomputo (aliquote dei corpi d'opera).
 - [ ] Cronoprogramma.
-- [ ] Versione **iPad** via web (Safari / PWA): comandi touch, uso offline.
+- [ ] Versione **iPad** via web (Safari / PWA): comandi touch, uso offline. *In pausa: si riprende più avanti.*
 
 ### 0.9 — release candidate
 - [ ] Nessuna funzione nuova: solo uso reale e correzione degli errori.

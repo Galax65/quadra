@@ -36,6 +36,9 @@ import { type AnalisiPrezzi, type Lavoro, type Revisione, alberoLavoro, analisiD
 import { impostaStileStampaPdf, impostaStudioStampe } from '../../shared/stampa/registro-pdf'
 import { leggiPreferenzeStampa } from '../../shared/stampe/preferenze'
 import { type RigaMenu, apriMenuContestuale } from '../../shared/ui/components/menu'
+import { bindGuideShortcut } from '../../shared/ui/components/guide'
+import { registerGuide } from '../../shared/ui/guide'
+import { LAVORO_GUIDE } from '../../shared/guida/lavoro'
 
 import { paginaAnalisi } from './analisi-pagina'
 import { type AzioneTappa, azioniTappa, chiaveNodo } from './azioni'
@@ -288,6 +291,10 @@ onHubMessage((hm) => {
     else if (c === 'cre') void lvCre()
   }
 })
+
+// la guida di Lavoro: F1 da dentro lo strumento apre la sua sezione (il «?» della barra fa lo stesso)
+registerGuide(LAVORO_GUIDE)
+bindGuideShortcut('lavoro')
 
 Object.assign(window, {
   lvNuovoComputo, lvNuovaDaQuesta, lvDescrivi, lvConsegna, lvRiapri, lvVoceLibera, lvModificaVoce, lvSetQta, lvSetPrezzo,

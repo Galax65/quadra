@@ -16,7 +16,9 @@ import { elencoPrezziPdf, incidenzaManodoperaPdf, incidenzaSicurezzaPdf, listaLa
 import { type Chiusura, type Copertina, conElaborato } from '../../shared/stampa/registro-pdf'
 import { leggiPreferenzeStampa } from '../../shared/stampe/preferenze'
 import { anteprimaHTML, anteprimaPdf } from '../../shared/ui/anteprima-pdf'
-import { openModal } from '../../shared/ui/components/modal'
+import { toggleGuide } from '../../shared/ui/components/guide'
+import { registerGuide } from '../../shared/ui/guide'
+import { LAVORO_GUIDE } from '../../shared/guida/lavoro'
 import { salvaFile } from '../../shared/ui/scarica'
 import { loadJSZip, loadXLSX } from '../../shared/vendor'
 import { type VoceComputo, buildXpwe } from '../../shared/xpwe/xpwe'
@@ -443,6 +445,8 @@ export async function lvStampa(): Promise<void> {
   if (v) await stampaDocumento(v.tipo, v.formato || 'anteprima')
 }
 
+/** Il «?» della barra: la guida di Lavoro, nel visore comune (lo stesso del manuale completo, F1). */
 export function lvAiuto(): void {
-  void openModal({ title: 'Come si lavora qui', message: 'Ogni tappa del lavoro si apre in questa schermata, dalla sidebar. Le voci si aggiungono con «＋ Voce libera» o importando un XPWE; sotto ogni voce ci sono le sue misure, come nel foglio di computo: si scrivono cella per cella (par.ug., lung., larg., H/peso; Tab = cella accanto, Invio = riga sotto, segno meno = detrazione, anche formule come 2x3,5) e la riga SOMMANO porta quantità, prezzo e importo. «☰ Solo voci» nella barra nasconde le misure. Il tasto destro su una voce apre i suoi comandi. Quando la revisione è pronta si consegna: da lì si legge e non si modifica; per cambiarla si fa una revisione nuova.', actions: [{ label: 'Chiudi', variant: 'accent', value: true }] })
+  registerGuide(LAVORO_GUIDE)
+  toggleGuide('lavoro')
 }

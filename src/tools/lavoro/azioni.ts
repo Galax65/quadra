@@ -37,7 +37,7 @@ export function azioniTappa(L: Lavoro, id: string): AzioneTappa[] {
       ...(r.tipo !== 'contratto' ? [t('struttura', '⌸ Struttura: categorie e WBS…')] : []),
       ...(r.tipo === 'computo' ? [t('qe', '⌸ Quadro economico…'), t('offerte', '⌸ Offerte e gara…'), 'sep' as const] : []),
       ...(r.tipo === 'computo' ? (aperta
-        ? [t('voce', '＋ Voce libera…'), t('xpwe', '⇩ Importa un computo XPWE…'), t('varia-prezzi', '％ Varia i prezzi…'), t('prezzi-prezzario', '⟳ Prezzi dal prezzario…'), t('consegna', '✓ Consegna…', 'Chiude la revisione: da qui si legge e non si modifica')]
+        ? [t('voce', '＋ Voce libera…'), t('xpwe', '⇩ Importa un computo XPWE…'), t('varia-prezzi', '％ Varia i prezzi…'), t('prezzi-prezzario', '⟳ Prezzi dal prezzario…'), t('consegna', '✓ Consegna il progetto…', 'Consegna degli elaborati di progetto (non dei lavori): chiude la revisione, da qui si legge e non si modifica')]
         : [...(!c ? [t('promuovi', '→ Contratto…', 'Questo computo consegnato diventa contratto'), t('nuova-da', '＋ Nuova revisione da questa…')] : [])]) : []),
       ...(r.tipo === 'contratto' ? [
         ...(offertaModificabile(L) ? [t('ribasso', '% Ribasso…'), ...(r.contratto?.prezziOfferti ? [] : [t('prezzi-unitari', '€ Prezzi unitari…')])] : []),
