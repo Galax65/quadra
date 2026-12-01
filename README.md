@@ -107,7 +107,12 @@ completa è dentro il programma: il pulsante **?** nella barra di Lavoro, o **F1
   i prezzari nei formati regionali più comuni e gli elenchi prezzi in XPWE.
 - Ricerca a parole e per codice, elenco prezzi del lavoro, **nuovi prezzi**, **analisi
   prezzi** (manodopera, materiali, noli, spese generali e utile), libreria personale di voci
-  e analisi da riusare, variazioni e aggiornamento dei prezzi da un prezzario nuovo.
+  e analisi da riusare, variazioni in percentuale.
+- **Aggiornamento al prezzario nuovo** (il comune chiede il computo ai prezzi del prezzario
+  regionale appena uscito): gli articoli si abbinano per codice e prima di cambiare qualcosa
+  si vede che cosa cambia, che cosa il prezzario nuovo non ha più e dove cambia l'unità di
+  misura. Il prezzo di prima resta nello storico dell'articolo; un computo già consegnato
+  non si tocca, si aggiorna la revisione nuova.
 
 **Computo**
 - Misure: parti uguali × lunghezza × larghezza × altezza/peso, detrazioni, **formule** nei
@@ -115,6 +120,12 @@ completa è dentro il programma: il pulsante **?** nella barra di Lavoro, o **F1
 - Supercategorie, categorie e subcategorie, **WBS**, modelli di struttura riusabili: l'ordine
   della struttura è quello del computo a schermo e in stampa. Lavori a misura, a corpo e oneri
   della sicurezza.
+- **Più voci insieme**: si selezionano col clic sul numero (⇧ per un tratto, ⌘/Ctrl una per
+  una) e in un gesto si assegnano categoria e WBS, si spostano, si tolgono.
+- **Voci copiate con le misure**: da un computo all'altro, anche da una revisione consegnata
+  o da un altro lavoro (⌘/Ctrl+C, ⌘/Ctrl+V), per esempio per riprendere voci intere del
+  computo esecutivo in una perizia. Un computo nuovo può partire da uno che c'è già: di questo
+  lavoro, di un altro file Quadra o da un XPWE.
 - **Revisioni**: PFTE, definitivo, esecutivo, ciascuna congelata alla consegna, con il quadro
   comparativo tra una e l'altra. Quadro economico.
 - **Offerte e preventivi**: la **lista delle lavorazioni da compilare in Excel** (senza prezzi)
@@ -175,7 +186,7 @@ completa è dentro il programma: il pulsante **?** nella barra di Lavoro, o **F1
 
 | | |
 |---|---|
-| ✅ Fatto | Computo, contratto, SAL, perizie, stato finale e CRE nella stessa schermata; opera pubblica o privata; tutte le stampe contabili con i riferimenti dell'art. 12 All. II.14; documenti del lavoro (verbali e atti di perizia) anche in Word; revisione prezzi (art. 60); preventivi da file e confronto voce per voce; XPWE in lettura e scrittura; PDF/A; guida nel programma; Mac, Windows e Linux. |
+| ✅ Fatto | Computo, contratto, SAL, perizie, stato finale e CRE nella stessa schermata; opera pubblica o privata; tutte le stampe contabili con i riferimenti dell'art. 12 All. II.14; documenti del lavoro (verbali e atti di perizia) anche in Word; revisione prezzi (art. 60); preventivi da file e confronto voce per voce; voci in gruppo e copiate con le misure, aggiornamento al prezzario nuovo; XPWE in lettura e scrittura; PDF/A; guida nel programma; Mac, Windows e Linux. |
 | 🔜 Prossimo | Un'opera reale condotta per intero in Quadra; prova dell'installatore su Windows (la prova dell'app vera ci gira già in automatico); backup e ripristino su un altro computer; revisione dell'interfaccia. |
 | 🎯 Verso la 1.0 | ✅ importi verificati al centesimo contro gli atti di un lavoro pubblico già chiuso; da fare: firma del codice su macOS, poi la 0.9 (solo uso reale e correzioni). |
 | 🌱 Dopo la 1.0 | Computo dal modello **IFC**, proposta assistita delle voci di prezzario, misure da PDF e DXF. |
