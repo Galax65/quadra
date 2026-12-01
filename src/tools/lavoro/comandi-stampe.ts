@@ -37,6 +37,7 @@ import { motoreOAvviso, stampaHtml } from './comandi-cantiere'
 import { stampaRegistroBianco } from './comandi-contabilita'
 import { lvListaDaCompilare } from './comandi-offerte'
 import { vociConsuntivo } from './consuntivo'
+import { opzioniXpwe, versoXpwe } from './xpwe'
 import { finestra, scelta } from './finestre'
 import { contabilitaMotore } from './motore-contabilita'
 import { titoloAvanzamento } from './schermata'
@@ -395,7 +396,8 @@ export async function salvaFileRevisione(tipo: string): Promise<void> {
   const xlsx = async (): Promise<{ utils: { book_new: () => unknown; aoa_to_sheet: (a: unknown[][]) => Record<string, unknown>; book_append_sheet: (wb: unknown, ws: unknown, n: string) => void }; write: (wb: unknown, o: Record<string, unknown>) => ArrayBuffer }> => { await loadXLSX(); return (window as unknown as { XLSX: never }).XLSX }
   try {
     if (tipo === 'computo-xpwe') {
-      salvaFile(`computo-${sigla(r.numero)}.xpwe`, buildXpwe(voci, { datiGenerali: normalizzaDatiGenerali(L.dati) as never, sorgente: 'Quadra' }), 'application/xml')
+      // il computo intero, nel suo ordine, con analisi, struttura e sotto-computi: si rilegge senza perdite
+      salvaFile(`computo-${sigla(r.numero)}.xpwe`, buildXpwe(versoXpwe(L, r), { datiGenerali: normalizzaDatiGenerali(L.dati) as never, sorgente: 'Quadra', ...opzioniXpwe(r) }), 'application/xml')
     } else if (tipo === 'lista-excel') {
       await lvListaDaCompilare(r.id); return
     } else if (tipo === 'computo-excel') {

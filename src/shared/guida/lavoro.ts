@@ -72,6 +72,7 @@ export const LAVORO_GUIDE: GuideSection = {
         <li><b>Le voci</b> si aggiungono dall'elenco prezzi a destra o con «＋ Voce libera». Sotto ogni voce ci sono le sue <b>misure</b>, come nel foglio di computo: Par.ug. · Lung. · Larg. · H/peso, e la riga <b>SOMMANO</b> con quantità, prezzo e importo.</li>
         <li><b>Categorie e WBS</b> (albero, DATI DEL LAVORO): supercategorie, categorie e sottocategorie; la vista e le stampe seguono l'ordine della struttura. Ordinando per <b>Categorie</b> o <b>WBS</b>, ogni ramo dice quante voci contiene e il loro importo, e si apre o si chiude con ▾/▸; «▸ Chiudi i rami» li chiude tutti, per aprire solo quello che serve, e «▾ Apri i rami» li riapre.</li>
         <li>Dal menu della pagina (tasto destro): «⌸ Quadro economico…», «⌸ Offerte e gara…», «％ Varia i prezzi…», «⟳ Prezzi dal prezzario…».</li>
+        <li><b>XPWE</b>: dalle stampe, «Computo in XPWE» esporta il computo intero — voci nel loro ordine, misure con formule e detrazioni, categorie e WBS con i nomi, lavori a corpo con il sotto-computo, sicurezza, nuovi prezzi, analisi — e lo stesso file si rilegge senza perdite. Gli altri programmi ne leggono anche le analisi.</li>
         <li><b>«✓ Consegna il progetto…»</b> consegna gli elaborati (non i lavori: la consegna dei lavori si scrive nei tempi). Da lì la revisione si legge e non si modifica; per cambiarla si fa «＋ Nuova revisione…».</li>
       </ul>`,
     },

@@ -76,8 +76,8 @@ export const togliRigaAnalisi = (l: Lavoro, id: string, i: number): Lavoro =>
 
 /** Il tipo di una riga pescata dal prezzario: dall'unità di misura (ore = manodopera, salvo noli). */
 /** Una riga d'analisi come arriva da un altro programma (XPWE): libera, o ripresa da un articolo. */
-export interface RigaAnalisiImportata { descrizione: string; um: string; quantita: number; prezzo: number; codice?: string; incMdo?: number }
-export interface AnalisiImportata { codice: string; descrizione: string; estesa?: string; um: string; righe: RigaAnalisiImportata[]; speseGeneraliPct: number; utileImpresaPct: number }
+export interface RigaAnalisiImportata { descrizione: string; um: string; quantita: number; prezzo: number; codice?: string; incMdo?: number; tipo?: AnalisiRiga['tipo'] }
+export interface AnalisiImportata { codice: string; descrizione: string; estesa?: string; um: string; righe: RigaAnalisiImportata[]; speseGeneraliPct: number; utileImpresaPct: number; quantitaRiferimento?: number; arrotondamento?: number }
 
 /**
  * Le ANALISI che arrivano con un computo XPWE: ognuna diventa un'analisi del lavoro,
@@ -90,17 +90,19 @@ export function importaAnalisi(l: Lavoro, revId: string, dati: AnalisiImportata[
   for (const d of dati) {
     const r = revisione(x, revId)
     const art = r.articoli.find((a) => a.codice.trim() === d.codice.trim() && !a.analisi)
-    if (!art) continue
+    // in perizia un prezzo di contratto non cambia: l'analisi vale solo per i nuovi prezzi
+    if (!art || (r.tipo === 'perizia' && art.origine !== 'np')) continue
     let id = analisiDi(x).find((a) => a.codice.trim() === d.codice.trim())?.id
     if (!id) {
       id = nuovoId('ap')
       const nuova: AnalisiPrezzi = {
         id, codice: d.codice.trim(), descrizioneBreve: d.descrizione.trim() || d.codice, ...(d.estesa ? { descrizioneEstesa: d.estesa } : {}), um: d.um,
         righe: d.righe.map((rg) => ({
-          tipo: (rg.incMdo ?? 0) >= 99 ? 'manodopera' as const : tipoDaVoce(rg), descrizione: rg.descrizione || rg.codice || '', um: rg.um,
+          tipo: rg.tipo ?? ((rg.incMdo ?? 0) >= 99 ? 'manodopera' as const : tipoDaVoce(rg)), descrizione: rg.descrizione || rg.codice || '', um: rg.um,
           quantita: rg.quantita, prezzoUnitario: rg.prezzo,
         })),
-        speseGeneraliPct: d.speseGeneraliPct, utileImpresaPct: d.utileImpresaPct, quantitaRiferimento: 1,
+        speseGeneraliPct: d.speseGeneraliPct, utileImpresaPct: d.utileImpresaPct, quantitaRiferimento: d.quantitaRiferimento && d.quantitaRiferimento > 0 ? d.quantitaRiferimento : 1,
+        ...(d.arrotondamento ? { arrotondamento: d.arrotondamento } : {}),
       }
       x = conAnalisi(x, (a) => [...a, nuova])
       n++

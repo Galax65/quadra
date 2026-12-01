@@ -3,7 +3,7 @@
  * (Diviso da main.ts: vedi l'intestazione di main.ts.)
  */
 import { CAMPI_DATI_GENERALI, normalizzaDatiGenerali } from '../../shared/dati-generali'
-import { type MisuraDatata, caricaVoci, confrontaConXpwe, contratto, giornoDi, importaMisureSal, importaPerizia, impostaDati, modificabile, nuovoSal, proponiGruppi, salDaXpwe, sigla, statoFinaleDaXpwe, vigente, importaAnalisi, type AnalisiImportata } from '../../shared/lavoro'
+import { type MisuraDatata, confrontaConXpwe, contratto, giornoDi, importaAnalisi, importaMisureSal, importaPerizia, impostaDati, modificabile, nuovoSal, proponiGruppi, salDaXpwe, sigla, statoFinaleDaXpwe, vigente } from '../../shared/lavoro'
 import { openModal } from '../../shared/ui/components/modal'
 import { type VoceComputo, parseXpwe, xpweToVoci } from '../../shared/xpwe/xpwe'
 import { lvNuovoComputo } from './comandi-revisioni'
@@ -12,7 +12,7 @@ import { campo, finestra, scelta } from './finestre'
 import { apri } from './main'
 import { fmt, titoloAvanzamento } from './schermata'
 import { $, L, aggiorna, av, esc, oggi, render, rev, toast, vista } from './stato'
-import { daXpwe } from './xpwe'
+import { analisiDelleVoci, computoDaXpwe, daXpwe } from './xpwe'
 
 /* ── I dati del lavoro ────────────────────────────────────────────────── */
 
@@ -121,7 +121,8 @@ export async function importaFilePerizia(nome: string, voci: VoceComputo[]): Pro
     <p class="lv-nota">Le voci abbinate restano le stesse (i SAL le ritrovano). Una voce già contabilizzata in un SAL emesso non si toglie, anche se il file non la ha.</p>`, 'Importa')
   if (!v) return
   let esito: ReturnType<typeof importaPerizia> | null = null
-  const ok = aggiorna((l) => { esito = importaPerizia(l, p.id, voci.map(daXpwe), v.modo === 'aggiungi' ? 'aggiungi' : 'sostituisci'); return esito.lavoro })
+  // i nuovi prezzi con la loro analisi: l'analisi entra nel lavoro, collegata, e il NP resta NP
+  const ok = aggiorna((l) => { esito = importaPerizia(l, p.id, voci.map(daXpwe), v.modo === 'aggiungi' ? 'aggiungi' : 'sostituisci'); return importaAnalisi(esito.lavoro, p.id, analisiDelleVoci(voci)).lavoro })
   if (!ok || !esito) return
   const e = esito as ReturnType<typeof importaPerizia>
   vista.mostra = 'variate'; render()
@@ -262,14 +263,13 @@ export async function fileXpwe(input: HTMLInputElement): Promise<void> {
     const doc = parseXpwe(await f.text())
     const voci = xpweToVoci(doc)
     if (!voci.length) { toast('Il file non contiene voci di computo'); return }
-    // le analisi del file (una per articolo) diventano analisi prezzi del lavoro, collegate
-    const perCodice = new Map<string, AnalisiImportata>()
-    for (const v of voci) if (v.analisi && v.codice && !perCodice.has(v.codice)) perCodice.set(v.codice, { codice: v.codice, descrizione: (v.desc_short || v.declaratoria || '').trim(), ...(v.declaratoria && v.declaratoria !== v.desc_short ? { estesa: v.declaratoria } : {}), um: v.um || '', ...v.analisi })
+    let nAnalisi = 0
     aggiorna((l) => {
-      let x = caricaVoci(l, r.id, voci.map(daXpwe))
+      const x = computoDaXpwe(l, r.id, doc)
+      nAnalisi = x.analisi
       const dg = (doc as { datiGenerali?: unknown }).datiGenerali
-      if (dg && !l.dati.oggetto) x = impostaDati(x, normalizzaDatiGenerali(dg))
-      return importaAnalisi(x, r.id, [...perCodice.values()]).lavoro
-    }, `${voci.length} voci importate da ${f.name} in ${sigla(r.numero)}${perCodice.size ? ` · ${perCodice.size} con la loro analisi prezzi` : ''}`)
+      return dg && !l.dati.oggetto ? impostaDati(x.lavoro, normalizzaDatiGenerali(dg)) : x.lavoro
+    }, `${voci.length} voci importate da ${f.name} in ${sigla(r.numero)}`)
+    if (nAnalisi) toast(`${voci.length} voci importate · ${nAnalisi} con la loro analisi prezzi`)
   } catch (e) { toast('File XPWE non leggibile: ' + ((e as Error).message || e)) }
 }

@@ -21,9 +21,9 @@ Computo con misure, categorie, WBS, lavori a corpo e oneri della sicurezza; offe
 
 ### 0.4 — interoperabilità e Windows
 - [x] Contabilità in **XPWE**: lettura di un SAL «a tutto il SAL» e scrittura delle misure del SAL, partita per partita.
-- [ ] Giro completo del formato di interscambio **XPWE**: esportazione da Quadra e rilettura senza perdite (misure, categorie, WBS, sicurezza, lavori a corpo, nuovi prezzi).
+- [x] Giro completo del formato di interscambio **XPWE**: esportazione da Quadra e rilettura senza perdite (misure con formule e detrazioni, categorie con l'ordine dei rami, WBS con i nomi, sicurezza, lavori a corpo con il sotto-computo, nuovi prezzi, analisi prezzi, prezzi con tutti i decimali). Provato con un test automatico e su un computo reale di 125 voci: identico dopo andata e ritorno. Le analisi dei file degli altri programmi si leggono, con le loro righe, spese generali e utile.
 - [ ] Backup e ripristino di un progetto completo su un altro computer.
-- [ ] Prova completa su **Windows**: installazione, apertura e salvataggio dei progetti, stampe PDF.
+- [ ] Prova completa su **Windows**: installazione, apertura e salvataggio dei progetti, stampe PDF. *La prova end-to-end dell'app vera gira ora in automatico su Windows a ogni pubblicazione (GitHub Actions); resta la prova dell'installatore.*
 - [ ] Correzioni emerse dalla 0.3.
 
 ### 0.5 – 0.8 — secondo le priorità

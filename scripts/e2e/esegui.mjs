@@ -4,6 +4,8 @@
  * e scrive il rapporto. Esce con 1 se un passo non va.
  *   npm run test:e2e            (compila prima la build web)
  *   E2E_VOCI=500 npm run test:e2e   (computo di carico più piccolo)
+ *   E2E_FOTO=cartella npm run test:e2e   (salva anche un'immagine della schermata)
+ * Gira anche in CI su Windows (.github/workflows/ci.yml, job «e2e-windows»).
  */
 import { spawnSync } from 'node:child_process'
 import { mkdtempSync, rmSync } from 'node:fs'
@@ -18,7 +20,8 @@ const dati = mkdtempSync(join(tmpdir(), 'quadra-e2e-'))
 const grande = join(dati, 'grande.xpwe')
 const voci = process.env.E2E_VOCI || '2000'
 
-spawnSync('npx', ['vite-node', 'scripts/e2e/grande.ts', '--', grande, voci], { cwd: ROOT, stdio: 'inherit' })
+// su Windows npx è un .cmd: si lancia dalla shell
+spawnSync('npx', ['vite-node', 'scripts/e2e/grande.ts', '--', grande, voci], { cwd: ROOT, stdio: 'inherit', shell: process.platform === 'win32' })
 
 const esiti = []
 let codice = 0

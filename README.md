@@ -160,6 +160,8 @@ completa è dentro il programma: il pulsante **?** nella barra di Lavoro, o **F1
 - **XPWE** in ogni tappa: computo, perizia e contabilità, con le misure datate o «a tutto il
   SAL», anche per continuare in Quadra un lavoro iniziato con un altro programma, o per
   confrontarne i totali; la contabilità di ogni SAL si esporta in XPWE partita per partita.
+  Un computo esportato si rilegge **senza perdite** (struttura, sotto-computi, nuovi prezzi,
+  analisi), e le analisi dei file degli altri programmi entrano come analisi del lavoro.
 
 ![Il confronto voce per voce di tre preventivi caricati da file: in verde il prezzo più basso, in fondo importi, ribasso e graduatoria](Docs/screenshots/offerte-confronto.png)
 
@@ -174,7 +176,7 @@ completa è dentro il programma: il pulsante **?** nella barra di Lavoro, o **F1
 | | |
 |---|---|
 | ✅ Fatto | Computo, contratto, SAL, perizie, stato finale e CRE nella stessa schermata; opera pubblica o privata; tutte le stampe contabili con i riferimenti dell'art. 12 All. II.14; documenti del lavoro (verbali e atti di perizia) anche in Word; revisione prezzi (art. 60); preventivi da file e confronto voce per voce; XPWE in lettura e scrittura; PDF/A; guida nel programma; Mac, Windows e Linux. |
-| 🔜 Prossimo | Un'opera reale condotta per intero in Quadra; giro completo XPWE senza perdite; prova completa su Windows; revisione dell'interfaccia. |
+| 🔜 Prossimo | Un'opera reale condotta per intero in Quadra; prova dell'installatore su Windows (la prova dell'app vera ci gira già in automatico); backup e ripristino su un altro computer; revisione dell'interfaccia. |
 | 🎯 Verso la 1.0 | ✅ importi verificati al centesimo contro gli atti di un lavoro pubblico già chiuso; da fare: firma del codice su macOS, poi la 0.9 (solo uso reale e correzioni). |
 | 🌱 Dopo la 1.0 | Computo dal modello **IFC**, proposta assistita delle voci di prezzario, misure da PDF e DXF. |
 

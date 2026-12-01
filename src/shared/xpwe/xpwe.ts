@@ -39,7 +39,12 @@ export interface EstensioneVoce {
   codiceOrig?: string
   analisiPrezzi?: boolean
   prezzoOfferto?: number
+  /** Nuovo prezzo soggetto (true) o no (false) al ribasso, quando non vale la regola del contratto. */
+  soggettoRibasso?: boolean
 }
+
+/** Una lavorazione del sotto-computo di un lavoro a corpo. */
+export interface XpweSotto { codice?: string; descrizione: string; um?: string; qty?: number | null; prezzo?: number | null }
 
 export interface XpweEp {
   id: string
@@ -70,11 +75,16 @@ export interface XpweRigaAnalisi {
   codice?: string
   /** Incidenza della manodopera dell'articolo collegato (100 = è manodopera). */
   incMdo?: number
+  /** Il tipo della riga (estensione Quadra): manodopera, materiale, nolo, varie. */
+  tipo?: 'manodopera' | 'materiale' | 'nolo' | 'varie'
 }
 export interface XpweAnalisi {
   righe: XpweRigaAnalisi[]
   speseGeneraliPct: number
   utileImpresaPct: number
+  /** Quantità a cui l'analisi si riferisce (es. 10 m²) e arrotondamento del prezzo (estensione Quadra). */
+  quantitaRiferimento?: number
+  arrotondamento?: number
 }
 
 export interface XpweRiga {
@@ -98,7 +108,8 @@ export interface XpweVoce {
   righe: XpweRiga[]
   quantita: number
   /** Data della misura (DataMis, gg/mm/aaaa): nelle contabilità decide il SAL. */
-  dataMis: string
+  dataMis: string  /** Lavoro a corpo: il sotto-computo (estensione Quadra). */
+  sottoComputo?: XpweSotto[]
 }
 
 export interface XpweDoc {
@@ -115,6 +126,9 @@ export interface XpweDoc {
   avvisi: string[]
   /** Ordine dei nomi delle categorie nel file, per livello [Super, Categoria, Sub]. */
   ordineCategorie?: string[][]
+  /** Estensione Quadra: i nomi dei nodi WBS (codice → nome) e i rami di categoria senza voci. */
+  wbsNodi?: Record<string, string>
+  categorieDichiarate?: string[]
 }
 
 // arrotondamento commerciale (metà per eccesso, lontano dallo zero) robusto agli errori binari: 127,3 × 2,05 = 260,965 → 260,97
@@ -215,8 +229,17 @@ export function parseXpwe(xml: string): XpweDoc {
       codiceOrig: n['@_Derivata'] ? String(n['@_Derivata']) : undefined,
       analisiPrezzi: n['@_Analisi'] === '1' || undefined,
       prezzoOfferto: n['@_PrezzoOfferto'] != null ? Number(String(n['@_PrezzoOfferto']).replace(',', '.')) : undefined,
+      ...(n['@_Ribasso'] != null ? { soggettoRibasso: n['@_Ribasso'] === '1' } : {}),
     })
   }
+  const qnodi = (nome: string): XmlNode[] => { const x = (pwe['PweQuadra'] as XmlNode | undefined)?.[nome]; return (Array.isArray(x) ? x : x ? [x] : []) as XmlNode[] }
+  const wbsNodi: Record<string, string> = {}
+  for (const n of qnodi('QWbs')) { const c = String(n['@_Codice'] ?? ''); if (c) wbsNodi[c] = String(n['@_Nome'] ?? '') }
+  const categorieDichiarate = qnodi('QCategoria').map((n) => String(n['@_Nome'] ?? '')).filter(Boolean)
+  const estAnalisi = new Map<string, XmlNode>()
+  for (const n of qnodi('QAnalisi')) estAnalisi.set(`${String(n['@_Tariffa'] ?? '')}\u0000${round(num(String(n['@_Prezzo'] ?? '0')), 2)}`, n)
+  const sottoPerVoce = new Map<string, XpweSotto[]>()
+  for (const n of qnodi('QVC')) { try { sottoPerVoce.set(String(n['@_ID'] ?? ''), JSON.parse(String(n['@_Sotto'] ?? '[]')) as XpweSotto[]) } catch { /* sotto-computo illeggibile: la voce resta senza */ } }
 
   const mis = pwe['PweMisurazioni'] as XmlNode | undefined
   const epById = new Map<string, XpweEp>()
@@ -258,6 +281,18 @@ export function parseXpwe(xml: string): XpweDoc {
       }
     })
     ep.analisi = { righe, speseGeneraliPct: Number.isFinite(sgPct) ? sgPct : 0, utileImpresaPct: Number.isFinite(utPct) ? utPct : 0 }
+    // l'estensione Quadra precisa quello che il tracciato non sa dire: percentuali di questa analisi,
+    // quantità di riferimento, arrotondamento, tipo e quantità vere di ogni riga
+    const ex = estAnalisi.get(`${ep.tariffa}\u0000${round(ep.prezzo ?? 0, 2)}`)
+    if (ex) {
+      const rr = ((Array.isArray(ex['R']) ? ex['R'] : ex['R'] ? [ex['R']] : []) as XmlNode[])
+      ep.analisi = {
+        righe: righe.map((r, i) => ({ ...r, ...(rr[i]?.['@_T'] ? { tipo: String(rr[i]['@_T']) as XpweRigaAnalisi['tipo'] } : {}), ...(rr[i]?.['@_Q'] != null ? { quantita: num(String(rr[i]['@_Q'])) } : {}) })),
+        speseGeneraliPct: num(String(ex['@_SG'] ?? sgPct)), utileImpresaPct: num(String(ex['@_UT'] ?? utPct)),
+        ...(ex['@_QRif'] != null ? { quantitaRiferimento: num(String(ex['@_QRif'])) } : {}),
+        ...(ex['@_Arr'] != null ? { arrotondamento: num(String(ex['@_Arr'])) } : {}),
+      }
+    }
   }
 
   // prima passata: righe e quantità; la seconda risolve i «vedi voce» (IDVV)
@@ -289,7 +324,8 @@ export function parseXpwe(xml: string): XpweDoc {
       const fattore = (tag: string): number | null => {
         const v = valutaFormula(text(rg, tag), true)
         if (v != null && Number.isNaN(v)) { avvisi.push(`Voce ${g.ep.tariffa}: formula non valutabile in ${tag} («${text(rg, tag)}»)`); return null }
-        return v
+        // il risultato di una formula senza il residuo della virgola mobile (3×0,884 = 2,652, non 2,6519999…)
+        return v == null ? v : round(v, 9)
       }
       const pu = fattore('PartiUguali'), lu = fattore('Lunghezza'), la = fattore('Larghezza'), hp = fattore('HPeso')
       const fattori = [pu, lu, la, hp].filter((f): f is number => f != null)
@@ -305,12 +341,12 @@ export function parseXpwe(xml: string): XpweDoc {
         q = num(text(rg, 'Quantita'))
       }
       if (negativa) q = -Math.abs(q)
-      const desc = text(rg, 'Descrizione') + (rif ? ` (vedi voce ${rif.ep.tariffa})` : '')
+      const desc = [text(rg, 'Descrizione').trim(), rif ? `(vedi voce ${rif.ep.tariffa})` : ''].filter(Boolean).join(' ')
       if (!fattori.length && !q && !desc) continue
       if (rif) {
         // vedi voce: la quantità richiamata diventa un fattore esplicito, così il
         // prodotto dei fattori (come lo ricalcola Computo) resta uguale alla quantità
-        const altri = fattori.length ? Math.abs(fattori.reduce((p, f) => p * f, 1)) : null
+        const altri = fattori.length ? round(Math.abs(fattori.reduce((p, f) => p * f, 1)), 9) : null
         const base = round(Math.abs(q) / (altri || 1), 4)
         // in detrazione il segno va sulle parti uguali, così il prodotto resta negativo
         const pu = negativa ? -(altri ?? 1) : altri
@@ -337,7 +373,11 @@ export function parseXpwe(xml: string): XpweDoc {
   // ordine delle tabelle del file (per ID): è la gerarchia definita nel documento d'origine
   const ordinate = (m: Map<string, string>): string[] => [...m.entries()].sort((a, b) => Number(a[0]) - Number(b[0])).map(([, n]) => n).filter((n, i, a) => a.indexOf(n) === i)
   const ordineCategorie = [ordinate(spCat), ordinate(cat), ordinate(sbCat)]
-  return { tipoDocumento: Number.isFinite(tipo) && text(pwe!, 'TipoDocumento') !== '' ? tipo : 1, fileNameDocumento, datiGenerali, elencoPrezzi, voci, avvisi, ordineCategorie, ...(estensioni.size ? { estensioni } : {}) }
+  for (const v of voci) { const s = sottoPerVoce.get(v.id); if (s?.length) v.sottoComputo = s }
+  return {
+    tipoDocumento: Number.isFinite(tipo) && text(pwe!, 'TipoDocumento') !== '' ? tipo : 1, fileNameDocumento, datiGenerali, elencoPrezzi, voci, avvisi, ordineCategorie,
+    ...(estensioni.size ? { estensioni } : {}), ...(Object.keys(wbsNodi).length ? { wbsNodi } : {}), ...(categorieDichiarate.length ? { categorieDichiarate } : {}),
+  }
 }
 
 /** Voce di computo nel formato condiviso di Computo/Contabilità (sottoinsieme di CartItem/VoceImport). */
@@ -365,6 +405,10 @@ export interface VoceComputo {
   analisiPrezzi?: boolean
   /** L'analisi stessa, se il file la porta: diventa un'analisi prezzi del lavoro. */
   analisi?: XpweAnalisi
+  /** Nuovo prezzo soggetto o no al ribasso, quando non vale la regola del contratto. */
+  soggettoRibasso?: boolean
+  /** Lavoro a corpo: le lavorazioni in cui si scompone. */
+  sottoComputo?: XpweSotto[]
   /** Lavoro A CORPO (D.Lgs. 36/2023): prezzo complessivo fisso, contabilizzato a quote %. */
   corpo?: boolean
   /** Prezzo unitario OFFERTO dall'aggiudicatario (offerta a prezzi unitari). */
@@ -391,6 +435,7 @@ export function xpweToVoci(doc: XpweDoc): VoceComputo[] {
     incMdo: v.ep.incMdo > 0 ? v.ep.incMdo : undefined,
     dataMis: v.dataMis || undefined,
     ...(v.ep.analisi ? { analisiPrezzi: true, analisi: v.ep.analisi } : {}),
+    ...(v.sottoComputo?.length ? { sottoComputo: v.sottoComputo } : {}),
     misurazioni: v.righe.map(r => ({
       descrizione: r.descrizione || undefined,
       n: r.partiUguali, l1: r.lunghezza, l2: r.larghezza, h: r.hPeso,
@@ -420,6 +465,11 @@ export interface BuildXpweOpts {
   sorgente?: string
   /** Data voci elenco prezzi (gg/mm/aaaa); default oggi. */
   data?: string
+  /** L'ordine dei rami di categoria (Super, Categoria, Sub): diventa l'ordine delle tabelle del file. */
+  ordineCategorie?: string[][]
+  /** Nomi dei nodi WBS e rami di categoria senza voci (estensione Quadra). */
+  wbsNodi?: Record<string, string>
+  categorieDichiarate?: string[]
 }
 
 /**
@@ -428,6 +478,15 @@ export interface BuildXpweOpts {
  * diversi produce due articoli). Categorie del computo: ricavate da `categoria`
  * spezzata su `CAT_SEP` (fino a 3 livelli: Super, Categoria, Sub).
  */
+/** Le righe dell'analisi nel tracciato (righe libere, Tipo 0): quantità per una unità, così il prezzo torna anche negli altri programmi. */
+function analisiXml(a: XpweAnalisi | undefined): string {
+  if (!a?.righe.length) return '<PweEPAnalisi/>'
+  const qRif = a.quantitaRiferimento && a.quantitaRiferimento > 0 ? a.quantitaRiferimento : 1
+  return '<PweEPAnalisi>' + tag('ClcIncSulNetto', '0') + '<PweEPAR>' + a.righe.map((r, i) =>
+    `<EPARItem ID="${i + 1}">${tag('Tipo', '0')}${tag('IDEP', '-2')}${tag('Descrizione', esc(r.descrizione))}${tag('Misura', esc(r.um))}${tag('Qt', fmt(r.quantita / qRif, 6))}${tag('Prezzo', fmt(r.prezzo, 6))}${tag('FieldCTL', '0')}</EPARItem>`).join('') +
+    '</PweEPAR></PweEPAnalisi>'
+}
+
 export function buildXpwe(voci: VoceComputo[], opts: BuildXpweOpts = {}): string {
   const dg = opts.datiGenerali ?? {}
   const oggi = opts.data ?? new Date().toLocaleDateString('it-IT', { day: '2-digit', month: '2-digit', year: 'numeric' })
@@ -438,8 +497,11 @@ export function buildXpwe(voci: VoceComputo[], opts: BuildXpweOpts = {}): string
     if (!m.has(nome)) m.set(nome, m.size + 1)
     return m.get(nome)!
   }
+  // l'ordine dei rami è quello della struttura: le tabelle del file lo portano con i loro ID
+  opts.ordineCategorie?.forEach((nomi, k) => { if (k < 3) for (const n of nomi) if (n) idLivello(k, n) })
   const eps = new Map<string, { id: number; v: VoceComputo }>()
   const vcs: string[] = []
+  const sotto: string[] = []
   let rgId = 0
 
   voci.forEach((v, i) => {
@@ -454,13 +516,15 @@ export function buildXpwe(voci: VoceComputo[], opts: BuildXpweOpts = {}): string
     const rg = righe.map((r) => {
       // riga in DETRAZIONE: fattori in valore assoluto e segno nel flag (bit 1), come d'uso nell'XPWE
       const neg = (r.quantita ?? 0) < 0
-      const val = (x: number | null | undefined): string => fmt(x == null ? x : (neg ? Math.abs(x) : x), 3)
+      // i fattori con tutti i loro decimali (fino a sei): un 0,12345 non diventa 0,123
+      const val = (x: number | null | undefined): string => fmt(x == null ? x : (neg ? Math.abs(x) : x), 6)
       return `<RGItem ID="${++rgId}">${tag('IDVV', '-2')}${tag('Descrizione', esc(r.descrizione ?? ''))}` +
         tag('PartiUguali', esc(r.formule?.n ?? val(r.n))) + tag('Lunghezza', esc(r.formule?.l1 ?? val(r.l1))) +
         tag('Larghezza', esc(r.formule?.l2 ?? val(r.l2))) + tag('HPeso', esc(r.formule?.h ?? val(r.h))) +
         tag('Quantita', fmt(r.quantita ?? 0)) + tag('Flags', neg ? '1' : '0') + '</RGItem>'
     }).join('')
     const qty = righe.reduce((s, r) => s + (r.quantita || 0), 0)
+    if (v.corpo && v.sottoComputo?.length) sotto.push(`<QVC ID="${i + 1}" Sotto="${esc(JSON.stringify(v.sottoComputo))}"/>`)
     vcs.push(`<VCItem ID="${i + 1}">${tag('IDEP', String(idEp))}${tag('Quantita', fmt(qty))}${tag('DataMis', esc(v.dataMis || oggi))}${tag('Flags', '0')}` +
       `${tag('IDSpCat', String(ids[0]))}${tag('IDCat', String(ids[1]))}${tag('IDSbCat', String(ids[2]))}${tag('CodiceWBS', esc(v.wbs ?? ''))}` +
       `<PweVCMisure>${rg}</PweVCMisure></VCItem>`)
@@ -472,20 +536,33 @@ export function buildXpwe(voci: VoceComputo[], opts: BuildXpweOpts = {}): string
   const epXml = [...eps.values()].map(({ id, v }) =>
     `<EPItem ID="${id}">${tag('TipoEP', '0')}${tag('Tariffa', esc(v.codice))}${tag('Articolo', '')}` +
     `${tag('DesRidotta', esc(v.desc_short ?? ''))}${tag('DesEstesa', esc(v.declaratoria ?? v.desc_short ?? ''))}${tag('DesBreve', esc((v.desc_short ?? '').slice(0, 250)))}` +
-    `${tag('UnMisura', esc(v.um ?? ''))}${tag('Prezzo1', fmt(v.prezzo ?? 0))}${tag('Prezzo2', '0')}${tag('Prezzo3', '0')}${tag('Prezzo4', '0')}${tag('Prezzo5', '0')}` +
-    `${v.incMdo ? tag('IncMDO', fmt(v.incMdo)) : ''}${tag('IDSpCap', '0')}${tag('IDCap', '0')}${tag('IDSbCap', '0')}${tag('Flags', v.sicurezza ? '134217728' : '0')}${tag('Data', esc(oggi))}${tag('AdrInternet', '')}<PweEPAnalisi/></EPItem>`,
+    `${tag('UnMisura', esc(v.um ?? ''))}${tag('Prezzo1', fmt(v.prezzo ?? 0, 6))}${tag('Prezzo2', '0')}${tag('Prezzo3', '0')}${tag('Prezzo4', '0')}${tag('Prezzo5', '0')}` +
+    `${v.incMdo ? tag('IncMDO', fmt(v.incMdo)) : ''}${tag('IDSpCap', '0')}${tag('IDCap', '0')}${tag('IDSbCap', '0')}${tag('Flags', v.sicurezza ? '134217728' : '0')}${tag('Data', esc(oggi))}${tag('AdrInternet', '')}${analisiXml(v.analisi)}</EPItem>`,
   ).join('')
+  // spese generali e utile: nel tracciato valgono per tutto il documento (quelli della prima analisi);
+  // quelli di ogni analisi, con la quantità di riferimento e il tipo delle righe, vanno nell'estensione
+  const prima = voci.find((v) => v.analisi)?.analisi
+  const analisiDg = prima ? `<PweDGModuli><PweDGAnalisi>${tag('SpeseUtili', '-1')}${tag('SpeseGenerali', fmt(prima.speseGeneraliPct, 4))}${tag('UtiliImpresa', fmt(prima.utileImpresaPct, 4))}${tag('OneriAccessoriSc', '0')}${tag('OneriSociali', '0')}</PweDGAnalisi></PweDGModuli>` : ''
+  const analisiEst = [...eps.values()].filter(({ v }) => v.analisi).map(({ v }) => {
+    const a = v.analisi!
+    return `<QAnalisi Tariffa="${esc(v.codice)}" Prezzo="${fmt(v.prezzo ?? 0, 6)}" SG="${fmt(a.speseGeneraliPct, 4)}" UT="${fmt(a.utileImpresaPct, 4)}"${a.quantitaRiferimento && a.quantitaRiferimento !== 1 ? ` QRif="${fmt(a.quantitaRiferimento, 4)}"` : ''}${a.arrotondamento ? ` Arr="${fmt(a.arrotondamento, 4)}"` : ''}>` +
+      a.righe.map((r) => `<R${r.tipo ? ` T="${r.tipo}"` : ''} Q="${fmt(r.quantita, 6)}"/>`).join('') + '</QAnalisi>'
+  }).join('')
 
   // Estensione Quadra: elemento fuori dal tracciato, ignorato dagli altri
   // lettori, che conserva le qualità della voce che l'XPWE non prevede.
   const estese = (opts.estensioni ?? true)
-    ? voci.filter((v) => v.corpo || v.np || v.analisiPrezzi || v.prezzoOfferto != null)
+    ? voci.filter((v) => v.corpo || v.np || v.analisiPrezzi || v.prezzoOfferto != null || v.soggettoRibasso != null)
       .map((v) => `<QVoce Tariffa="${esc(v.codice)}" Prezzo="${fmt(v.prezzo ?? 0)}"` +
         (v.corpo ? ' Corpo="1"' : '') + (v.np ? ' NuovoPrezzo="1"' : '') +
         (v.codiceOrig ? ` Derivata="${esc(v.codiceOrig)}"` : '') +
         (v.analisiPrezzi ? ' Analisi="1"' : '') +
-        (v.prezzoOfferto != null ? ` PrezzoOfferto="${fmt(v.prezzoOfferto)}"` : '') + '/>')
-      .join('')
+        (v.prezzoOfferto != null ? ` PrezzoOfferto="${fmt(v.prezzoOfferto)}"` : '') +
+        (v.soggettoRibasso != null ? ` Ribasso="${v.soggettoRibasso ? '1' : '0'}"` : '') + '/>')
+      .join('') +
+      Object.entries(opts.wbsNodi ?? {}).filter(([, n]) => n).map(([c, n]) => `<QWbs Codice="${esc(c)}" Nome="${esc(n)}"/>`).join('') +
+      (opts.categorieDichiarate ?? []).map((c) => `<QCategoria Nome="${esc(c)}"/>`).join('') +
+      analisiEst + sotto.join('')
     : ''
 
   return '<?xml version="1.0" encoding="UTF-8"?>\n<?mso-application progid="PriMus.Document.XPWE"?>\n' +
@@ -499,7 +576,7 @@ export function buildXpwe(voci: VoceComputo[], opts: BuildXpweOpts = {}): string
     tabellaXml('PweDGSuperCategorie', 'DGSuperCategorieItem', livelli[0]) +
     tabellaXml('PweDGCategorie', 'DGCategorieItem', livelli[1]) +
     tabellaXml('PweDGSubCategorie', 'DGSubCategorieItem', livelli[2]) +
-    '</PweDGCapitoliCategorie></PweDatiGenerali>' +
+    '</PweDGCapitoliCategorie>' + analisiDg + '</PweDatiGenerali>' +
     '<PweMisurazioni><PweElencoPrezzi>' + epXml + '</PweElencoPrezzi><PweVociComputo>' + vcs.join('') + '</PweVociComputo></PweMisurazioni>' +
     (estese ? '<PweQuadra Versione="1">' + estese + '</PweQuadra>' : '') +
     '</PweDocumento>\n'
