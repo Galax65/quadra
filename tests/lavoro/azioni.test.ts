@@ -30,7 +30,7 @@ describe('le azioni di ogni tappa, per il suo stato', () => {
     const { l, id } = computo()
     expect(azioni(l, id)).toEqual(['apri', 'stampa', 'elenco', 'struttura', 'qe', 'offerte', 'voce', 'xpwe', 'varia-prezzi', 'prezzi-prezzario', 'consegna', 'descrivi'])
     const c = chiudi(l, id, D)
-    expect(azioni(c, id)).toEqual(['apri', 'stampa', 'elenco', 'struttura', 'qe', 'offerte', 'promuovi', 'nuova-da', 'descrivi', 'riapri'])
+    expect(azioni(c, id)).toEqual(['apri', 'stampa', 'elenco', 'struttura', 'qe', 'offerte', 'promuovi', 'nuova-da', 'prezzi-prezzario', 'descrivi', 'riapri'])
   })
 
   it('contratto: offerta correggibile e SAL n. 1; poi il SAL emesso propone il successivo e il finale', () => {

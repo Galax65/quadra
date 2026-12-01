@@ -530,8 +530,6 @@ img.co-logo{max-height:34px;width:auto;object-fit:contain;}
   transition: border-color .12s; }
 .bk-row:hover:not(.is-vuota) { border-color: color-mix(in srgb, var(--accent) 45%, transparent); }
 .bk-row.is-vuota { opacity: .45; cursor: default; }
-.bk-row__tool { flex: 0 0 auto; width: 22px; text-align: center; font-size: 15px; font-weight: 700;
-  color: var(--accent); }
 .bk-row__t { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
 .bk-row__t b { font-size: 12.5px; }
 .bk-row__t small { font-size: 11px; color: var(--muted); line-height: 1.4; }

@@ -312,6 +312,8 @@ export function nuovoComputo(l: Lavoro, o: { fase: Fase; data: string; numero?: 
     id, tipo: 'computo', numero, fase: o.fase, data: o.data, stato: 'aperta', ordine: l.prossimoOrdine,
     ...(o.nome ? { nome: o.nome } : {}), ...(src ? { da: src.id } : {}),
     articoli: src ? copia(src.articoli) : [], voci: src ? copia(src.voci) : [],
+    // con le voci viaggia la loro struttura: rami dichiarati, ordine, descrizioni WBS
+    ...(src?.struttura ? { struttura: copia(src.struttura) } : {}),
   }
   return { lavoro: { ...l, revisioni: [...l.revisioni, r], prossimoOrdine: l.prossimoOrdine + 1 }, id }
 }
@@ -525,7 +527,7 @@ export function importiRevisione(r: Revisione): { lavori: number; sicurezza: num
    non nella schermata — anche un comando arrivato per sbaglio a una revisione
    consegnata viene rifiutato. */
 
-function conRevisioneAperta(l: Lavoro, id: string, f: (r: Revisione) => Revisione): Lavoro {
+export function conRevisioneAperta(l: Lavoro, id: string, f: (r: Revisione) => Revisione): Lavoro {
   const r = revisione(l, id)
   if (r.stato !== 'aperta') throw new Error(`${r.tipo === 'contratto' ? 'Il contratto è stipulato' : r.tipo === 'perizia' ? 'La perizia è approvata' : 'La revisione è consegnata'}: si legge, non si modifica`)
   return { ...l, revisioni: l.revisioni.map((x) => (x.id === id ? f(x) : x)) }

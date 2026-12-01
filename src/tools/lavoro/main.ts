@@ -49,8 +49,9 @@ import { lvAtto, lvAttoNuovo, lvAttoStampa, lvAttoTogli, lvEco, lvEcoNuova, lvEc
 import { _verifiche, lvAq, lvAqApp, lvAqMax, lvAqNuovo, lvAqTogli, lvContabilitaLibera, lvContabilitaXpwe, lvCt, lvCtCF, lvFatt, lvFattNuova, lvFattStampa, lvFattTogli, lvImportoPattuito, lvProroga, lvProrogaNuova, lvProrogaTogli, lvRegistroAttiStampa, lvSosp, lvSospNuova, lvSospTogli, prospettoRevisione, verificaImpronte } from './comandi-contabilita'
 import { _el, lvAp, lvApAggiorna, lvApApplica, lvApDuplica, lvApFascicolo, lvApNuova, lvApRiga, lvApRigaNuova, lvApRigaTogli, lvApStampa, lvApTogli, lvElCerca, lvElFiltro, lvElModifica, lvElNP, lvElNuovo, lvElPannello, lvElRev, lvElSet, lvElTogli, lvMenuAnalisi, lvElAnalisi } from './comandi-elenco-analisi'
 import { lvListaDaCompilare, lvOff, lvOffContratto, lvOffDaFile, lvOffNuova, lvOffPrezzi, lvOffTogli, lvQE, lvQENuova, lvQESic, lvQETogli, lvStampaRev } from './comandi-offerte'
-import { _pp, aggiornaPrezzari, destinazionePrezzario, fileAltro, filePrezzario, lvPpAltre, lvPpApri, lvPpCerca, lvPpCopia, lvPpFiltro, lvPpNuova, lvPpPrendi, lvPpScegli, lvPpSet, lvPpTogli, lvPpTogliPrezzario, lvPpVoce, lvPzAlterna, lvPzApri, lvPzApriAltro, lvPzCerca, lvPzChiudi, lvPzDaAltro, lvPzDaPrezzario, lvPzFiltro, lvPzImportaXpwe, lvPzModificaArticolo, lvPzRevAltro, lvPzScegli, lvPzScheda, lvPzSoloNp, lvPzVoceDaArticolo } from './comandi-pannello'
+import { _pp, aggiornaPrezzari, destinazionePrezzario, fileAltro, filePrezzario, lvPpAltre, lvPpApri, lvPpCerca, lvPpCopia, lvPpFiltro, lvPpNuova, lvPpPrendi, lvPpScegli, lvPpSet, lvPpTogli, lvPpTogliPrezzario, lvPpVoce, lvPzAlterna, lvPzApri, lvPzApriAltro, lvPzCerca, lvPzChiudi, lvPzDaAltro, lvPzDaPrezzario, lvPzFiltro, lvPzImportaXpwe, lvPzModificaArticolo, lvPzRevAltro, lvPzQuestoLavoro, lvPzAltroVedi, lvPzVoceDaAltro, lvPzVociDaAltro, lvPzScegli, lvPzScheda, lvPzSoloNp, lvPzVoceDaArticolo } from './comandi-pannello'
 import { lvConfrontaCodice, lvLibInserisci, lvLibSalvaAnalisi, lvLibSalvaVoce, lvPrezziDaPrezzario, lvRendiNP, lvVariaPrezzi } from './comandi-prezzi'
+import { barraSelezioneHtml, lvIncolla, lvSelCopia, lvSelGiu, lvSelNessuna, lvSelSposta, lvSelStruttura, lvSelSu, lvSelTogli, lvSelTutte, lvSeleziona } from './comandi-selezione'
 import { lvConsegna, lvDescrivi, lvNuovaDaQuesta, lvNuovoComputo, lvRiapri } from './comandi-revisioni'
 import { lvCre, lvDatiSal, lvEmetti, lvMostra, lvNuovaPerizia, lvNuovoSal, lvPrezziUnitari, lvPromuovi, lvRibasso, lvRibassoNp, lvSalFinale, lvSalQta, lvSalQuota, lvSc, lvScEseg, lvScNuova, lvScTogli, lvSetOfferto } from './comandi-sal'
 import { lvAiuto, lvFormatoAperto, lvStampa, stampaDocumento, vociPerStampa } from './comandi-stampe'
@@ -126,8 +127,10 @@ function disegna(): void {
     : corrente === '§economie' ? paginaEconomie(L)
     : corrente === '§scadenze' ? paginaScadenze(L, contabilitaMotore(L), oggiISO())
     : corrente === '§registro-atti' ? paginaRegistroAtti(L, _verifiche)
-    : a ? paginaAvanzamento(L, a, vista) : r ? paginaRevisione(L, r, vista) : paginaVuota(L)
+    : a ? paginaAvanzamento(L, a, vista) : r ? paginaRevisione(L, r, vista, barraSelezioneHtml(r)) : paginaVuota(L)
   // nel SAL l'elenco prezzi è quello del contratto: si consulta, e «＋» porta la voce nel libretto
+  // «questo lavoro» nel pannello: si legge sempre com'è adesso
+  if (pz.altro?.stesso) pz.altro.lavoro = L
   host.innerHTML = pagina + (a ? pannelloPrezziHtml(revDiAv(a), pz, { scrive: a.stato === 'bozza' && a.tipo !== 'cre', inSal: true, libero: !!contratto(L)?.contratto?.libero })
     : apAperta() ? pannelloPrezziHtml(revAperta(), pz, { perAnalisi: true })
     // le pagine di dati (dati, prezzari, elenco, contabilità…) occupano tutta la larghezza: niente colonna vuota
@@ -260,7 +263,7 @@ export function apri(id: string | null): void {
   const esiste = !!id && (L.revisioni.some((r) => r.id === id) || L.avanzamenti.some((a) => a.id === id))
   if (id && !esiste) return
   impostaCorrente(esiste ? id : null)
-  vista.aperte.clear(); vista.chiuse?.clear()
+  vista.aperte.clear(); vista.chiuse?.clear(); vista.sel?.clear(); vista.ancora = undefined
   render(); pubblica()
 }
 
@@ -321,7 +324,8 @@ Object.assign(window, {
   lvEcoNuova, lvEco, lvEcoTogli, lvEcoRigaNuova, lvEcoRiga, lvEcoRigaTogli, lvEcoStampa, lvScadStampa, lvCt, lvSospNuova, lvSosp, lvSospTogli, lvProrogaNuova, lvProroga, lvProrogaTogli, lvApri: (id: string) => apri(id), lvOffDaFile, lvListaDaCompilare, lvSalQta, lvSalQuota, lvMostra, lvApriDati, lvDato, lvImportaXpwe, lvStampa, lvAiuto,
   lvFileXpwe: fileXpwe,
   lvPzApri, lvPzChiudi, lvPzScheda, lvPzSoloNp, lvPzCerca, lvPzScegli, lvPzVoceDaArticolo, lvPzModificaArticolo, lvPzDaPrezzario,
-  lvPzApriAltro, lvPzRevAltro, lvPzDaAltro, lvPzImportaXpwe, lvFileAltro: fileAltro, lvFilePrezzario: filePrezzario,
+  lvSeleziona, lvSelTutte, lvSelNessuna, lvSelStruttura, lvSelSu, lvSelGiu, lvSelSposta, lvSelTogli, lvSelCopia, lvIncolla,
+  lvPzApriAltro, lvPzRevAltro, lvPzQuestoLavoro, lvPzAltroVedi, lvPzVoceDaAltro, lvPzVociDaAltro, lvPzDaAltro, lvPzImportaXpwe, lvFileAltro: fileAltro, lvFilePrezzario: filePrezzario,
   /** Per i test e la console: il lavoro com'è adesso. */
   lvStato: () => ({ lavoro: L, corrente }),
 })

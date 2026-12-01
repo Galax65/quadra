@@ -37,7 +37,7 @@ export async function lvImportaXpwe(): Promise<void> {
   }
   if (contratto(L)) { toast('Il contratto c\'è già: un computo nuovo è una perizia. Importa nella perizia (sidebar, CONTABILITÀ)'); return }
   if (!r || r.tipo !== 'computo') {
-    const id = await lvNuovoComputo()
+    const id = await lvNuovoComputo(undefined, { perXpwe: true })
     if (!id) return
     r = rev()
   }

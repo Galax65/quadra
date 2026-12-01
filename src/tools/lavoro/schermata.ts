@@ -45,6 +45,9 @@ export interface Vista {
   mostra?: 'misurate' | 'eccedenti' | 'variate' | 'tutte'
   /** Nelle viste per categorie o WBS: i rami chiusi (chiave «ordine|percorso»). */
   gruppiChiusi?: Set<string>
+  /** Le voci selezionate (clic sul numero, ⇧ e ⌘/Ctrl) e l'ultima cliccata, da cui parte ⇧. */
+  sel?: Set<string>
+  ancora?: string
 }
 
 /**
@@ -183,9 +186,9 @@ function rigaVoce(r: Revisione, v: Voce, a: Articolo, vista: Vista, n: number, c
   const qSommano: Cella = misure ? { tipo: 'numero', testo: fmt(qty), id: `lv-q-${v.id}` } : quantita
   const etichettaVediVoce = (k: string): string => { const x = r.voci.find((y) => y.id === k); const ar = x && r.articoli.find((z) => z.id === x.articolo); return ar ? `${ar.codice || 'voce'} ${fmt(quantitaVoce(x!))} ${ar.um}` : 'voce tolta' }
   return {
-    classe: aperta ? 'lv-voce is-foglio' : 'lv-voce',
-    attributi: `data-voce="${esc(v.id)}" oncontextmenu="lvMenuVoce(event,${q(v.id)})"${trascina}`,
-    sel: `<span class="lv-n"${trascina ? ' title="Trascina per spostare la voce" style="cursor:grab"' : ''}>${n}</span><button class="lv-piega" onclick="lvToggleMisure(${q(v.id)})" title="${aperta ? 'Nascondi' : 'Mostra'} le misure" aria-expanded="${aperta}">${aperta ? '▾' : '▸'}</button>`,
+    classe: `${aperta ? 'lv-voce is-foglio' : 'lv-voce'}${vista.sel?.has(v.id) ? ' is-sel' : ''}`,
+    attributi: `data-voce="${esc(v.id)}" oncontextmenu="lvMenuVoce(event,${q(v.id)})" onclick="lvSeleziona(event,${q(v.id)})"${trascina}`,
+    sel: `<span class="lv-n" role="checkbox" aria-checked="${!!vista.sel?.has(v.id)}" onclick="lvSeleziona(event,${q(v.id)},true)" title="Clic: seleziona la voce · ⇧ un tratto · ⌘/Ctrl una per una${trascina ? ' · trascina per spostarla' : ''}"${trascina ? ' style="cursor:grab"' : ''}>${n}</span><button class="lv-piega" onclick="lvToggleMisure(${q(v.id)})" title="${aperta ? 'Nascondi' : 'Mostra'} le misure" aria-expanded="${aperta}">${aperta ? '▾' : '▸'}</button>`,
     celle: aperta ? testa : { ...testa, quantita, prezzo, importo },
     dopo: aperta
       ? righeFoglioHtml(FASE_PROGETTO, {
@@ -263,16 +266,16 @@ export function grigliaRevisione(r: Revisione, vista: Vista, cfr?: ImportiPerizi
     }
   }
   return grigliaHtml({
-    fase: FASE_PROGETTO, righe, selezione: {}, idCorpo: 'lv-corpo',
+    fase: FASE_PROGETTO, righe, selezione: { tutte: 'lvSelTutte(this.checked)' }, idCorpo: 'lv-corpo',
     vuoto: vista.q ? 'Nessuna voce corrisponde alla ricerca.'
       : soloVariate ? 'Nessuna voce variata: cambia le quantità in «Tutto il contratto», o porta un nuovo prezzo con «＋» dall\'elenco a destra.'
-      : r.stato === 'aperta' ? 'Computo vuoto: «＋ Voce libera» nella barra, oppure «⇩ XPWE» per importarne uno.' : 'Questa revisione non ha voci.',
+      : r.stato === 'aperta' ? 'Computo vuoto. Le voci si prendono dal prezzario («≡ Prezzi», scheda Prezzario), si scrivono («＋ Voce libera»), si importano («⇩ XPWE») o si copiano con le misure da un altro computo («≡ Prezzi», scheda Altro progetto → Voci con misure; oppure ⌘/Ctrl+V di voci copiate).' : 'Questa revisione non ha voci.',
   })
 }
 
 /* ── La pagina intera ─────────────────────────────────────────────────── */
 
-export function paginaRevisione(l: Lavoro, r: Revisione, vista: Vista): string {
+export function paginaRevisione(l: Lavoro, r: Revisione, vista: Vista, selbar = ''): string {
   const scrive = r.stato === 'aperta'
   // l'offerta del contratto (ribasso o prezzi offerti) si corregge finché nessun SAL è emesso
   const offerta = r.tipo === 'contratto' && offertaModificabile(l)
@@ -329,7 +332,9 @@ export function paginaRevisione(l: Lavoro, r: Revisione, vista: Vista): string {
       ...(scrive ? [{ etichetta: '＋ Voce libera', titolo: 'Una voce nuova: codice, descrizione e prezzo si scrivono con ✎', onclick: 'lvVoceLibera()' }, { etichetta: '★ Dalla libreria', titolo: 'Una voce salvata nella libreria dello studio', onclick: "lvLibInserisci('voci')" }] : []),
     ],
     dati: scrive && (r.tipo === 'computo' || perizia) ? [{ etichetta: '⇩ XPWE', titolo: perizia ? 'Importa la perizia preparata con un altro programma (XPWE): i prezzi di contratto restano, gli articoli nuovi sono NP' : 'Importa un computo XPWE (da un altro programma) in questa revisione', onclick: 'lvImportaXpwe()', stile: 'ghost' }] : [],
-    strumenti: perizia && scrive ? [
+    strumenti: r.tipo === 'computo' && !contratto(l) ? [
+      { etichetta: '⟳ Aggiorna prezzi…', titolo: scrive ? 'Porta l\'elenco prezzi a un prezzario (di solito il regionale dell\'anno nuovo), per codice: prima si vede che cosa cambia' : 'Una revisione nuova copiata da questa, coi prezzi portati al prezzario nuovo', onclick: 'lvPrezziDaPrezzario()', stile: 'ghost' },
+    ] : perizia && scrive ? [
       { etichetta: '% Ribasso NP…', titolo: "Il ribasso d'asta su tutti i nuovi prezzi di questa perizia: come da contratto, soggetti o non soggetti", onclick: 'lvRibassoNp()', stile: 'ghost' },
     ] : offerta ? [
       { etichetta: '% Ribasso…', titolo: "Offerta a ribasso: il ribasso d'asta si deduce sul totale dei lavori di ogni SAL, mai sulla sicurezza", onclick: 'lvRibasso()', stile: 'ghost' },
@@ -374,7 +379,7 @@ export function paginaRevisione(l: Lavoro, r: Revisione, vista: Vista): string {
       }, eur, { id: 'lv-piede' })
   return `<section class="lv-page${scrive ? '' : ' is-chiusa'}" oncontextmenu="lvMenuPagina(event)" data-stato="${r.stato}">
     ${testata}
-    ${barra}<div class="lv-body lv-body--griglia" id="lv-body">${grigliaRevisione(r, vista, cfr, offerta, contratto(l))}</div>
+    ${barra}${selbar}<div class="lv-body lv-body--griglia" id="lv-body">${grigliaRevisione(r, vista, cfr, offerta, contratto(l))}</div>
     ${piede}
   </section>`
 }

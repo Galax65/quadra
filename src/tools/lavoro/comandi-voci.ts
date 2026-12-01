@@ -15,6 +15,7 @@ import { menuDaAzioni } from './main'
 import { type Vista, fmt, misureAVista, percorsoGruppo, titoloAvanzamento, vociVisibili } from './schermata'
 import { L, aggiorna, apriMisure, av, corrente, esc, impostaFuocoDopo, pz, render, rev, revDiAv, toast, vista } from './stato'
 import { scelteStruttura } from './struttura-pagina'
+import { leggiAppunti, lvIncolla, lvSelCopia, lvSelGiu, lvSelNessuna, lvSelSposta, lvSelStruttura, lvSelSu, lvSelTogli, selezionate } from './comandi-selezione'
 
 /* ── Comandi: le voci ─────────────────────────────────────────────────── */
 
@@ -383,6 +384,28 @@ export function lvMenuVoce(ev: MouseEvent, voceId: string): void {
   const v = r.voci.find((x) => x.id === voceId); if (!v) return
   const ar = articoloDi(r, v)
   const scrive = r.stato === 'aperta'
+  // tasto destro dentro una selezione di più voci: i comandi valgono per tutte
+  const sel = selezionate(r)
+  if (sel.length > 1 && sel.includes(voceId)) {
+    apriMenuContestuale(ev.clientX, ev.clientY, [
+      ...(scrive ? [
+        { etichetta: '⌸ Categoria e WBS…', azione: () => void lvSelStruttura() },
+        ...(vista.ordine === 'manuale' ? [
+          { etichetta: '↑ Su di un posto', azione: lvSelSu },
+          { etichetta: '↓ Giù di un posto', azione: lvSelGiu },
+          { etichetta: '⇅ Sposta…', azione: () => void lvSelSposta() },
+        ] : []),
+        'sep' as const,
+      ] : []),
+      { etichetta: '⧉ Copia con le misure', titolo: 'Si incollano qui, in un\'altra revisione o in un altro lavoro (⌘/Ctrl+C)', azione: () => lvSelCopia() },
+      ...(scrive && leggiAppunti() ? [{ etichetta: '⎘ Incolla le voci copiate qui sotto', azione: () => lvIncolla() }] : []),
+      'sep',
+      { etichetta: 'Deseleziona', azione: lvSelNessuna },
+      ...(scrive ? ['sep' as const, { etichetta: `✕ Togli ${sel.length} voci`, pericolo: true, azione: () => void lvSelTogli() }] : []),
+    ], { titolo: `${sel.length} voci selezionate` })
+    return
+  }
+  const app = scrive ? leggiAppunti() : null
   apriMenuContestuale(ev.clientX, ev.clientY, [
     misure,
     ...(scrive ? [
@@ -405,6 +428,9 @@ export function lvMenuVoce(ev: MouseEvent, voceId: string): void {
       ? { etichetta: 'Σ Apri l\'analisi del prezzo', azione: () => (window as unknown as { lvApri: (id: string) => void }).lvApri(`pagina:analisi:${ar.analisi}`) }
       : { etichetta: 'Σ Componi il prezzo con un\'analisi…', titolo: 'L\'analisi nasce con codice, descrizione e unità della voce; il prezzo cambia solo quando lo porti dall\'analisi', azione: () => (window as unknown as { lvElAnalisi: (r: string, a: string) => void }).lvElAnalisi(r.id, ar.id) }]),
     ...(v.misure.length ? [{ etichetta: '⧉ Copia le misure', titolo: 'Negli appunti, da incollare in Excel o in un\'altra voce', azione: () => lvMisCopia(voceId) }] : []),
+    'sep',
+    { etichetta: '⧉ Copia la voce con le misure', titolo: 'Si incolla in un altro computo, in una perizia o in un altro lavoro. Per più voci: clic sui numeri con ⇧ o ⌘/Ctrl', azione: () => lvSelCopia(voceId) },
+    ...(app ? [{ etichetta: `⎘ Incolla ${app.voci.length === 1 ? 'la voce copiata' : `le ${app.voci.length} voci copiate`} qui sotto`, titolo: `Da ${app.da}`, azione: () => lvIncolla(voceId) }] : []),
     'sep',
     { etichetta: "≡ Mostra nell'elenco prezzi", azione: () => mostraNelPannello(ar.codice) },
     { etichetta: '⧉ Copia il codice', azione: () => copia(ar.codice) },

@@ -189,3 +189,17 @@ tr.lv-voce:hover .lv-voce-az, tr.lv-voce:focus-within .lv-voce-az { visibility: 
 .lv-off-cfr tfoot td { border-top: 1px solid var(--line2); }
 .lv-off-min { color: var(--accent-text, var(--accent)); font-weight: 650; background: color-mix(in srgb, var(--accent) 10%, transparent); }
 .lv-off-manca { color: var(--muted); }
+
+/* ── Le voci selezionate: clic sul numero (⇧ un tratto, ⌘/Ctrl una per una) ── */
+.lv-n[role="checkbox"] { cursor: pointer; border-radius: 4px; padding: 1px 3px; user-select: none; }
+.lv-n[role="checkbox"]:hover { background: color-mix(in srgb, var(--accent) 14%, transparent); color: var(--text); }
+.ehb-gr > tbody > tr.lv-voce.is-sel > td { background: color-mix(in srgb, var(--accent) 12%, transparent); }
+.ehb-gr > tbody > tr.lv-voce.is-sel .lv-n { background: var(--accent); color: var(--bg); }
+.lv-selbar { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; padding: 6px 12px; margin: 0 0 4px;
+  border: 1px solid color-mix(in srgb, var(--accent) 40%, transparent); border-radius: var(--r-md, 8px);
+  background: color-mix(in srgb, var(--accent) 8%, transparent); font-size: var(--fs-sm); }
+.lv-selbar > b { margin-right: 6px; }
+/* Altro progetto: articoli o voci con misure */
+.lv-pz-schede--mini { padding: 0; margin: 0 0 8px; }
+.lv-pz-schede--mini .lv-pz-scheda { font-size: var(--fs-xs); }
+.lv-pz-body .lv-pz-piede { display: flex; gap: 6px; flex-wrap: wrap; margin: 6px 0 8px; }

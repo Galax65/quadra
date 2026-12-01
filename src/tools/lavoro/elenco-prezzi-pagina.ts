@@ -146,7 +146,7 @@ export function paginaElencoPrezzi(l: Lavoro, r: Revisione, st: StatoElenco): st
       titolo: 'Elenco prezzi', revisione: sigla(r.numero),
       sottotitolo: `${tutte.length} articol${tutte.length === 1 ? 'o' : 'i'} · ${usati} usat${usati === 1 ? 'o' : 'i'} nelle voci`,
       pastiglie: [{ testo: r.tipo === 'computo' ? 'progetto' : r.tipo, tono: 'fase' }, ...(scrive ? [] : [{ testo: 'sola lettura' }])],
-      azioni: `${sceltaRev}${scrive ? `<button class="ehb-btn ehb-btn--sm" onclick="lvElNuovo(${q(r.id)})" title="Un articolo nuovo nell'elenco, scritto a mano">＋ ${perizia ? 'Nuovo prezzo' : 'Articolo'}…</button>` : ''}<button class="ehb-btn ehb-btn--sm ehb-btn--ghost" onclick="lvElPannello(${q(r.id)})" title="Il pannello a destra: per pescare dal prezzario o da un altro lavoro">≡ Prezzario…</button>`,
+      azioni: `${sceltaRev}${scrive ? `<button class="ehb-btn ehb-btn--sm" onclick="lvElNuovo(${q(r.id)})" title="Un articolo nuovo nell'elenco, scritto a mano">＋ ${perizia ? 'Nuovo prezzo' : 'Articolo'}…</button>` : ''}<button class="ehb-btn ehb-btn--sm ehb-btn--ghost" onclick="lvElPannello(${q(r.id)})" title="Il pannello a destra: per pescare dal prezzario o da un altro lavoro">≡ Prezzario…</button>${r.tipo === 'computo' ? `<button class="ehb-btn ehb-btn--sm ehb-btn--ghost" onclick="lvPrezziDaPrezzario(undefined,${q(r.id)})" title="Porta i prezzi a un prezzario (il regionale nuovo), per codice: prima si vede che cosa cambia">⟳ Aggiorna prezzi…</button>` : ''}`,
       stampa: { onclick: `lvStampaRev(${q(r.id)},'elenco-prezzi')`, titolo: 'Stampa l\'elenco prezzi di questa revisione' },
     })}
     <div class="lv-body lv-el">

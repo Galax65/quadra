@@ -13,7 +13,7 @@
  * Modulo PURO: riceve lo stato e restituisce HTML; i comandi `lvPz…` li espone main.ts.
  */
 import { manigliaHtml } from '../../shared/ui/ridimensiona'
-import { elencoArticoli, sigla, type Lavoro, type Revisione } from '../../shared/lavoro'
+import { elencoArticoli, quantitaVoce, sigla, type Lavoro, type Revisione } from '../../shared/lavoro'
 import type { PrezzarioDisponibile } from '../../shared/prezzari/archivio'
 import type { PriceRow } from '../computo/engine/types'
 import { fmt } from './schermata'
@@ -38,7 +38,13 @@ export interface Pannello {
   trovate: PriceRow[]
   stato: string
   /** Un altro lavoro aperto da file. */
-  altro: { nome: string; lavoro: Lavoro; rev: string } | null
+  altro: {
+    nome: string; lavoro: Lavoro; rev: string
+    /** Le revisioni di QUESTO lavoro (il computo esecutivo da cui riprendere voci in perizia). */
+    stesso?: boolean
+    /** Che cosa si prende: gli articoli (col prezzo) o le voci intere, con le misure. */
+    vedi?: 'articoli' | 'voci'
+  } | null
   /** I filtri del prezzario, a cascata (come nel Computo): disciplina › sistema › settore. */
   filtri?: { disciplina?: string; sistema?: string; settore?: string }
 }
@@ -124,16 +130,35 @@ function schedaPrezzario(r: Revisione | null, p: Pannello, o: OpzioniPannello): 
 function schedaAltro(r: Revisione | null, p: Pannello, o: OpzioniPannello): string {
   const scrive = (!!o.libero && !!o.scrive) || (!o.inSal && !!r && r.stato === 'aperta')
   if (!p.altro) {
-    return `<p class="lv-pz-nota">Gli articoli di un altro lavoro: si apre il suo file e si prendono quelli che servono, con il loro prezzo.</p>
-      <button class="ehb-btn ehb-btn--sm" onclick="lvPzApriAltro()">Apri un altro lavoro…</button>`
+    return `<p class="lv-pz-nota">Da un altro lavoro (il suo file .quadra) o da un'altra revisione di questo: si prendono gli articoli col loro prezzo, oppure le <b>voci intere con le misure</b>.</p>
+      <div class="lv-pz-piede"><button class="ehb-btn ehb-btn--sm" onclick="lvPzApriAltro()">Apri un altro lavoro…</button>
+      <button class="ehb-btn ehb-btn--sm" onclick="lvPzQuestoLavoro()" title="Un'altra revisione di questo lavoro: per esempio il computo esecutivo, per riprenderne voci in una perizia">Da questo lavoro</button></div>`
   }
   const revs = p.altro.lavoro.revisioni
   const src = revs.find((x) => x.id === p.altro!.rev) ?? revs[revs.length - 1]
   const s = p.q.trim().toLowerCase()
-  const art = src ? src.articoli.filter((a) => !s || `${a.codice} ${a.descrizione}`.toLowerCase().includes(s)) : []
-  return `
-    <p class="lv-pz-nota"><b>${esc(p.altro.nome)}</b> · <button class="lv-pz-link" onclick="lvPzApriAltro()">un altro…</button></p>
-    ${art.map((a) => riga({ codice: a.codice, descrizione: a.descrizione, estesa: a.estesa, um: a.um, prezzo: a.prezzo, np: a.origine === 'np', sic: a.sicurezza, aggiungi: scrive ? `lvPzDaAltro(${q(a.id)})` : undefined })).join('') || '<p class="lv-pz-vuoto">Nessun articolo.</p>'}`
+  const voci = p.altro.vedi === 'voci'
+  const intesta = `<p class="lv-pz-nota"><b>${esc(p.altro.nome)}</b> · <button class="lv-pz-link" onclick="lvPzApriAltro()">un altro…</button>${p.altro.stesso ? '' : ' · <button class="lv-pz-link" onclick="lvPzQuestoLavoro()">questo lavoro</button>'}</p>
+    <div class="lv-pz-schede lv-pz-schede--mini" role="tablist">
+      <button role="tab" class="lv-pz-scheda${voci ? '' : ' is-on'}" aria-selected="${!voci}" onclick="lvPzAltroVedi('articoli')" title="Gli articoli dell'elenco prezzi, col loro prezzo">Articoli</button>
+      <button role="tab" class="lv-pz-scheda${voci ? ' is-on' : ''}" aria-selected="${voci}" onclick="lvPzAltroVedi('voci')" title="Le voci del computo, con le misure, la categoria e la WBS">Voci con misure</button>
+    </div>`
+  if (!voci) {
+    const art = src ? src.articoli.filter((a) => !s || `${a.codice} ${a.descrizione}`.toLowerCase().includes(s)) : []
+    return intesta + (art.map((a) => riga({ codice: a.codice, descrizione: a.descrizione, estesa: a.estesa, um: a.um, prezzo: a.prezzo, np: a.origine === 'np', sic: a.sicurezza, aggiungi: scrive ? `lvPzDaAltro(${q(a.id)})` : undefined })).join('') || '<p class="lv-pz-vuoto">Nessun articolo.</p>')
+  }
+  const art = new Map((src?.articoli || []).map((a) => [a.id, a]))
+  const tutte = (src?.voci || []).map((v, i) => ({ v, n: i + 1, a: art.get(v.articolo) })).filter((x) => x.a)
+  const vis = tutte.filter((x) => !s || `${x.a!.codice} ${x.a!.descrizione} ${x.v.categoria || ''} ${x.v.wbs || ''}`.toLowerCase().includes(s))
+  const righe = vis.map((x) => riga({
+    codice: `${x.n}. ${x.a!.codice}`, descrizione: `${x.a!.descrizione}${x.v.categoria ? ` — ${x.v.categoria}` : ''}${x.v.misure.length ? ` (${x.v.misure.length} rig${x.v.misure.length === 1 ? 'a' : 'he'} di misura)` : ''}`,
+    estesa: x.a!.estesa, um: `${fmt(quantitaVoce(x.v))} ${x.a!.um}`, prezzo: x.a!.prezzo, np: x.a!.origine === 'np', sic: x.a!.sicurezza,
+    aggiungi: scrive ? `lvPzVoceDaAltro(${q(x.v.id)})` : undefined,
+  })).join('')
+  return `${intesta}
+    ${scrive && vis.length ? `<div class="lv-pz-piede"><button class="ehb-btn ehb-btn--sm ehb-btn--accent-soft" onclick="lvPzVociDaAltro()" title="Tutte le voci elencate qui (quelle della ricerca, se c'è), con le misure, in fondo alla revisione aperta">＋ ${vis.length === tutte.length ? 'Tutte le' : 'Le'} ${vis.length} voc${vis.length === 1 ? 'e' : 'i'}</button>
+      <button class="ehb-btn ehb-btn--sm ehb-btn--ghost" onclick="lvPzVociDaAltro(true)" title="Le copia negli appunti: poi si incollano dove si vuole (⌘/Ctrl+V)">⧉ Copia</button></div>` : ''}
+    ${righe || `<p class="lv-pz-vuoto">${s ? 'Nessuna voce corrisponde.' : 'Questa revisione non ha voci.'}</p>`}`
 }
 
 /** Che cosa si sceglie PRIMA di cercare: il prezzario, o la revisione dell'altro lavoro. */
@@ -144,7 +169,7 @@ function selettore(p: Pannello): string {
   if (p.scheda === 'altro' && p.altro) {
     const revs = p.altro.lavoro.revisioni
     const src = revs.find((x) => x.id === p.altro!.rev) ?? revs[revs.length - 1]
-    return `<select class="lv-pz-sel" onchange="lvPzRevAltro(this.value)" aria-label="Revisione dell'altro lavoro">${revs.map((x) => `<option value="${esc(x.id)}"${x.id === src?.id ? ' selected' : ''}>${esc(sigla(x.numero))} · ${esc(x.nome || x.fase || x.tipo)} (${x.articoli.length} articoli)</option>`).join('')}</select>`
+    return `<select class="lv-pz-sel" onchange="lvPzRevAltro(this.value)" aria-label="Revisione dell'altro lavoro">${revs.map((x) => `<option value="${esc(x.id)}"${x.id === src?.id ? ' selected' : ''}>${esc(sigla(x.numero))} · ${esc(x.nome || x.fase || x.tipo)} (${x.voci.length} voci, ${x.articoli.length} articoli)</option>`).join('')}</select>`
   }
   return ''
 }

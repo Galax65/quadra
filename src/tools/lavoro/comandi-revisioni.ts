@@ -2,18 +2,25 @@
  * COMANDI — le revisioni: nuovo computo, nuova da questa, descrizione, consegna, riapertura.
  * (Diviso da main.ts: vedi l'intestazione di main.ts.)
  */
-import { type Fase, NOME_FASE, chiudi, descrivi, importiContratto, importiPerizia, numeroProposto, nuovoComputo, revisione, riapri, riapriAvanzamento, rinumera, sigla } from '../../shared/lavoro'
+import { type Fase, NOME_FASE, chiudi, contratto, descrivi, importiContratto, importiPerizia, numeroProposto, nuovoComputo, revisione, riapri, riapriAvanzamento, rinumera, sigla } from '../../shared/lavoro'
 import { openModal } from '../../shared/ui/components/modal'
 import { campo, finestra, opzFasi, scelta } from './finestre'
+import { aggiornaPrezzari, computoDaFile } from './comandi-pannello'
+import { lvPrezziDaPrezzario } from './comandi-prezzi'
 import { apri } from './main'
 import { fmt, titoloAvanzamento } from './schermata'
-import { L, aggiorna, av, oggi, rev } from './stato'
+import { $, L, aggiorna, av, oggi, pz, rev, toast } from './stato'
 
 /* ── Comandi: le revisioni ────────────────────────────────────────────── */
 
-export async function lvNuovoComputo(da?: string): Promise<string | null> {
+/** Da dove parte una revisione nuova che viene da fuori: si legge il file dopo averla creata. */
+const DA_QUADRA = '§quadra', DA_XPWE = '§xpwe'
+
+export async function lvNuovoComputo(da?: string, o: { aggiornaPrezzi?: boolean; perXpwe?: boolean } = {}): Promise<string | null> {
+  if (contratto(L)) { toast('Il contratto c\'è già: un computo nuovo dopo il contratto è una perizia di variante (sidebar, CONTABILITÀ)'); return null }
   const computi = L.revisioni.filter((r) => r.tipo === 'computo').sort((a, b) => a.ordine - b.ordine)
   const src = da ? revisione(L, da) : computi[computi.length - 1]
+  if (o.aggiornaPrezzi !== false && !pz.prezzari.length) await aggiornaPrezzari()
   const v = await finestra('Nuova revisione di computo', `
     <p class="lv-nota">Una revisione di computo, in una fase qualunque. Il numero è proposto in ordine, ma si può cambiare (anche saltando: le revisioni del progetto che non toccano il computo non ne prendono uno).</p>
     <div class="lv-righe">
@@ -22,16 +29,30 @@ export async function lvNuovoComputo(da?: string): Promise<string | null> {
       ${campo('data', 'Data', oggi(), 'placeholder="gg/mm/aaaa"')}
     </div>
     ${campo('nome', 'Nome (facoltativo)', '', 'placeholder="es. Esecutivo dopo la conferenza dei servizi"')}
-    ${scelta('da', 'Parti da', [['', 'un computo vuoto'], ...computi.map((r): [string, string] => [r.id, `${sigla(r.numero)} ${r.nome || NOME_FASE[r.fase || 'PFTE']} (${r.voci.length} voci)`])], src?.id || '')}
+    ${scelta('da', 'Parti da', [
+      ['', 'un computo vuoto'],
+      ...computi.map((r): [string, string] => [r.id, `${sigla(r.numero)} ${r.nome || NOME_FASE[r.fase || 'PFTE']} (${r.voci.length} voci)`]),
+      ...(o.perXpwe ? [] : [[DA_QUADRA, 'un computo di un altro lavoro (file .quadra)…'], [DA_XPWE, 'un computo XPWE (da un altro programma)…']] as [string, string][]),
+    ], o.perXpwe ? '' : src?.id || '')}
+    ${o.aggiornaPrezzi !== false && !o.perXpwe && pz.prezzari.length ? scelta('prezzi', 'Prezzi', [
+      ['', 'come sono nel computo di partenza'],
+      ...pz.prezzari.map((p): [string, string] => [p.id, `aggiornati a: ${p.nome}${p.anno && !p.nome.includes(p.anno) ? ` ${p.anno}` : ''}`]),
+    ], '') : ''}
+    <p class="lv-nota">Copiando un computo vengono voci, misure, categorie e WBS. Con «aggiornati a» si vede prima che cosa cambia, articolo per articolo (si usa quando esce il prezzario regionale nuovo).</p>
   `, 'Crea')
   if (!v) return null
+  const esterno = v.da === DA_QUADRA || v.da === DA_XPWE
   let id: string | null = null
   aggiorna((l) => {
-    const r = nuovoComputo(l, { fase: v.fase as Fase, numero: Number(v.numero), data: v.data || oggi(), ...(v.da ? { da: v.da } : {}), ...(v.nome.trim() ? { nome: v.nome.trim() } : {}) })
+    const r = nuovoComputo(l, { fase: v.fase as Fase, numero: Number(v.numero), data: v.data || oggi(), ...(v.da && !esterno ? { da: v.da } : {}), ...(v.nome.trim() ? { nome: v.nome.trim() } : {}) })
     id = r.id
     return r.lavoro
   })
-  if (id) apri(id)
+  if (!id) return null
+  apri(id)
+  if (v.da === DA_XPWE) { ($('lv-file') as HTMLInputElement | null)?.click(); return id }
+  if (v.da === DA_QUADRA) { computoDaFile(id, v.prezzi || null); ($('lv-file-ehub') as HTMLInputElement | null)?.click(); return id }
+  if (v.prezzi) await lvPrezziDaPrezzario(v.prezzi, id)
   return id
 }
 export function lvNuovaDaQuesta(): void { const r = rev(); if (r) void lvNuovoComputo(r.id) }

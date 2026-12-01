@@ -36,7 +36,6 @@ export function renderBackup() {
   box.innerHTML = inv.map(({ parte, n }) => `
     <label class="bk-row${n ? '' : ' is-vuota'}" title="${escHtml(parte.cosa)}">
       <input type="checkbox" data-id="${parte.id}" ${n ? 'checked' : 'disabled'}>
-      <span class="bk-row__tool">${parte.tool}</span>
       <span class="bk-row__t">
         <b>${escHtml(parte.nome)}</b>
         <small>${escHtml(parte.cosa)}</small>

@@ -4,7 +4,7 @@
  */
 import { leggiNumeroTesto } from '../../shared/campo-numero'
 import { leggiCampo } from '../../shared/compositore/misure-edit'
-import { type Articolo, type Lavoro, aggiungiRigaAnalisi, aggiungiVoce, contratto, modificaArticolo, modificaRigaAvanzamento, modificaVoce, registraPrezzario, rigaDi, sigla, tipoDaVoce, voceDaArticolo } from '../../shared/lavoro'
+import { type Articolo, type Lavoro, copiaVoci, aggiungiRigaAnalisi, aggiungiVoce, contratto, modificaArticolo, modificaRigaAvanzamento, modificaVoce, registraPrezzario, rigaDi, sigla, tipoDaVoce, voceDaArticolo } from '../../shared/lavoro'
 import { aggiornaRighePrezzario, fileArchivio, ricordaUltimo, salvaPrezzario, togliPrezzario, ultimoPrezzario } from '../../shared/prezzari/archivio'
 import { caricaPrezzario, cercaNelPrezzario, prezzariDisponibili } from '../../shared/prezzari/carica'
 import { type LibXlsx, leggiPrezzarioFile } from '../../shared/prezzari/leggi-file'
@@ -12,13 +12,15 @@ import { parseProgettoQuadra } from '../../shared/progetto-quadra'
 import { openModal } from '../../shared/ui/components/modal'
 import { loadXLSX } from '../../shared/vendor'
 import { type PriceRow } from '../computo/engine/types'
+import { copiaAppunti, incollaAppunti, selezionate } from './comandi-selezione'
 import { finestraVoce, misuraNelSalLibero } from './comandi-voci'
-import { campo, finestra } from './finestre'
+import { lvPrezziDaPrezzario } from './comandi-prezzi'
+import { campo, finestra, scelta } from './finestre'
 import { apAperta, revAperta } from './main'
 import { BLOCCO, nuovoStatoPrezzario } from './prezzario-pagina'
 import { type SchedaPrezzi, filtraPrezzario } from './prezzi'
 import { fmt } from './schermata'
-import { $, L, aggiorna, apriMisure, av, corrente, esc, impostaCorrente, impostaFuocoDopo, pubblica, pz, render, rev, revDiAv, toast } from './stato'
+import { $, L, aggiorna, apriMisure, av, corrente, esc, impostaCorrente, impostaFuocoDopo, pubblica, pz, render, rev, revDiAv, toast, vista } from './stato'
 
 /* ── Il pannello prezzi ───────────────────────────────────────────────── */
 
@@ -152,18 +154,72 @@ export function lvPzDaPrezzario(i: number): void {
 
 /* Un altro lavoro, aperto da file: se ne prendono gli articoli. */
 export function lvPzApriAltro(): void { ($('lv-file-ehub') as HTMLInputElement | null)?.click() }
+/** Una revisione appena creata che parte dal computo di un altro file: il prossimo file aperto la riempie. */
+let _computoDaFile: { rev: string; prezzi: string | null } | null = null
+export function computoDaFile(revId: string, prezzi: string | null): void { _computoDaFile = { rev: revId, prezzi } }
 export async function fileAltro(input: HTMLInputElement): Promise<void> {
   const f = input.files?.[0]; input.value = ''
+  const nuovo = _computoDaFile; _computoDaFile = null
   if (!f) return
   try {
     const b = parseProgettoQuadra(await f.text())
     const altro = (b.tools as Record<string, unknown>).lavoro as Lavoro | undefined
     if (!altro || altro.versione !== 1) { toast('Il file non contiene un lavoro di questo programma'); return }
-    pz.altro = { nome: b.name || f.name.replace(/\.[^.]+$/, ''), lavoro: altro, rev: altro.revisioni.at(-1)?.id || '' }
+    const nome = b.name || f.name.replace(/\.[^.]+$/, '')
+    if (nuovo) { await riempiDaAltro(nuovo.rev, altro, nome, nuovo.prezzi); return }
+    pz.altro = { nome: b.name || f.name.replace(/\.[^.]+$/, ''), lavoro: altro, rev: altro.revisioni.at(-1)?.id || '', vedi: pz.altro?.vedi ?? 'voci' }
     pz.scheda = 'altro'; pz.q = ''; pz.aperto = true; render()
   } catch (e) { toast('File non leggibile: ' + ((e as Error).message || e)) }
 }
+/** Tutte le voci di una revisione dell'altro lavoro (scelta, se ce n'è più d'una) nella revisione nuova. */
+async function riempiDaAltro(revId: string, altro: Lavoro, nome: string, prezzi: string | null): Promise<void> {
+  const conVoci = altro.revisioni.filter((x) => x.voci.length).sort((a, b) => a.ordine - b.ordine)
+  if (!conVoci.length) { toast(`«${nome}» non ha voci da copiare`); return }
+  let src = conVoci[conVoci.length - 1]
+  if (conVoci.length > 1) {
+    const v = await finestra(`Da «${nome}»`, `<p class="lv-nota">Quale revisione copiare? Vengono tutte le voci, con misure, categorie e WBS.</p>
+      ${scelta('rev', 'Revisione', conVoci.map((x): [string, string] => [x.id, `${sigla(x.numero)} ${x.nome || x.fase || x.tipo} (${x.voci.length} voci)`]), src.id)}`, 'Copia')
+    if (!v) return
+    src = conVoci.find((x) => x.id === v.rev) ?? src
+  }
+  const r = L.revisioni.find((x) => x.id === revId); if (!r) return
+  incollaAppunti(r, copiaVoci(altro, src.id, src.voci.map((x) => x.id), `${nome} · ${sigla(src.numero)}`, { struttura: true }))
+  vista.sel?.clear()
+  render()
+  if (prezzi) await lvPrezziDaPrezzario(prezzi, revId)
+}
 export function lvPzRevAltro(id: string): void { if (pz.altro) { pz.altro.rev = id; render() } }
+/** Le altre revisioni di questo lavoro: per una perizia, il computo esecutivo da cui riprendere voci. */
+export function lvPzQuestoLavoro(): void {
+  const r = rev()
+  const altre = L.revisioni.filter((x) => x.id !== r?.id)
+  if (!altre.length) { toast('Questo lavoro non ha altre revisioni'); return }
+  const preferita = [...altre].reverse().find((x) => x.tipo === 'computo' && x.fase === 'esecutivo') ?? altre[altre.length - 1]
+  pz.altro = { nome: 'Questo lavoro', lavoro: L, rev: preferita.id, stesso: true, vedi: 'voci' }
+  pz.scheda = 'altro'; pz.q = ''; pz.aperto = true; render()
+}
+export function lvPzAltroVedi(v: 'articoli' | 'voci'): void { if (pz.altro) { pz.altro.vedi = v; render() } }
+/** Il lavoro da cui si prende: quello aperto da file, o questo (com'è adesso). */
+const lavoroAltro = (): Lavoro | null => (pz.altro ? (pz.altro.stesso ? L : pz.altro.lavoro) : null)
+/** Una voce dell'altro lavoro, con le sue misure, nella revisione aperta. */
+export function lvPzVoceDaAltro(voceId: string): void { incollaDaAltro([voceId]) }
+/** Tutte le voci elencate (o quelle della ricerca): nella revisione aperta, o negli appunti. */
+export function lvPzVociDaAltro(soloCopia = false): void {
+  const src = lavoroAltro()?.revisioni.find((x) => x.id === pz.altro?.rev); if (!src) return
+  const s = pz.q.trim().toLowerCase()
+  const art = new Map(src.articoli.map((a) => [a.id, a]))
+  const ids = src.voci.filter((v) => { const a = art.get(v.articolo); return a && (!s || `${a.codice} ${a.descrizione} ${v.categoria || ''} ${v.wbs || ''}`.toLowerCase().includes(s)) }).map((v) => v.id)
+  if (soloCopia) { copiaAppunti(lavoroAltro()!, src, ids, pz.altro?.stesso ? undefined : pz.altro?.nome); return }
+  incollaDaAltro(ids)
+}
+function incollaDaAltro(ids: string[]): void {
+  const l = lavoroAltro(); const src = l?.revisioni.find((x) => x.id === pz.altro?.rev)
+  const r = rev()
+  if (!l || !src || !ids.length) return
+  if (!r || r.stato !== 'aperta' || r.tipo === 'contratto') { toast('Apri un computo in lavorazione o una perizia in bozza: le voci entrano lì'); return }
+  if (src.id === r.id && pz.altro?.stesso) { toast('È la revisione aperta: per ripetere una voce, «⧉ Ripeti la voce» col tasto destro'); return }
+  incollaAppunti(r, copiaVoci(l, src.id, ids, `${pz.altro?.stesso ? '' : pz.altro!.nome + ' · '}${sigla(src.numero)}`), selezionate(r).at(-1) ?? null)
+}
 export function lvPzDaAltro(artId: string): void {
   const src = pz.altro?.lavoro.revisioni.find((x) => x.id === pz.altro!.rev)
   const a = src?.articoli.find((x) => x.id === artId); if (!a) return
