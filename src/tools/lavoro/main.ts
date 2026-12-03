@@ -58,6 +58,7 @@ import { lvAiuto, lvFormatoAperto, lvStampa, stampaDocumento, vociPerStampa } fr
 import { lvModApplica, lvModSalva, lvStrElimina, lvStrNuova, lvStrRinomina, lvStrSposta, lvWbsCodice, lvWbsDescr, lvWbsElimina, lvWbsNuovo, modelliStruttura } from './comandi-struttura'
 import { lvCambiaArticolo, lvCerca, lvVoceDoppioClic, lvDragFine, lvDragSopra, lvDragVoce, lvDropVoce, lvDuplica, lvElimina, lvEspandiTutte, lvMenuAltro, lvMenuPagina, lvMenuVoce, lvMisAggiungi, lvMisCopia, lvMisDaVoce, lvMisDuplica, lvMisElimina, lvMisIncolla, lvMisIncollaTutte, lvMisMenu, lvMisSet, lvMisSposta, lvMisTasti, lvMisVediVoce, lvModificaVoce, lvOrdine, lvPzMenu, lvSetPrezzo, lvSetQta, lvToggleMisure, lvVoceLibera, lvVoceSposta, lvGruppo, lvGruppiTutti } from './comandi-voci'
 import { fileXpwe, importSalPossibile, lvApriDati, lvApriEsempio, lvApriLavoro, lvConfrontaXpwe, lvDato, lvImportaXpwe, lvImportaXpwePerizia, lvImportaXpweSal } from './comandi-xpwe'
+import { inAssegnazioneBim, lvBimRiprendi, lvBimSalvaIfc, lvBimScriviArchicad, lvBimApri, lvBimArchicad, lvBimAggiorna, lvBimAssegna, lvBimAssegnaFine, lvBimCerca, lvBimIfc, lvBimModo, lvBimNessuno, lvBimPiano, lvBimSelezioneArchicad, lvBimSoloNon, lvBimSpunta, paginaBim, vistaBim } from './comandi-bim'
 import { paginaContabilita } from './contabilita'
 import { paginaDati } from './dati-pagina'
 import { paginaElencoPrezzi } from './elenco-prezzi-pagina'
@@ -123,6 +124,7 @@ function disegna(): void {
     : corrente?.startsWith('§elenco:') && revDaPagina() ? paginaElencoPrezzi(L, revDaPagina()!, _el)
     : corrente?.startsWith('§qe:') && revDaPagina() ? paginaQE(revDaPagina()!, !!datiContabilita(L).privato)
     : corrente?.startsWith('§offerte:') && revDaPagina() ? paginaOfferte(L, revDaPagina()!, vociPerStampa(revDaPagina()!))
+    : corrente === '§modello' ? paginaBim()
     : corrente === '§giornale' ? paginaGiornale(L)
     : corrente === '§verbali' ? paginaVerbali(L)
     : corrente === '§riserve' ? paginaRiserve(L, oggiISO())
@@ -135,8 +137,11 @@ function disegna(): void {
   if (pz.altro?.stesso) pz.altro.lavoro = L
   host.innerHTML = pagina + (a ? pannelloPrezziHtml(revDiAv(a), pz, { scrive: a.stato === 'bozza' && a.tipo !== 'cre', inSal: true, libero: !!contratto(L)?.contratto?.libero })
     : apAperta() ? pannelloPrezziHtml(revAperta(), pz, { perAnalisi: true })
+    // sul modello BIM l'elenco è quello della revisione aperta: ＋ crea la voce con le misure dal modello
+    : corrente === '§modello' && revAperta() ? pannelloPrezziHtml(revAperta(), pz, { perBim: inAssegnazioneBim() ? vistaBim.sel.size : 0 })
     // le pagine di dati (dati, prezzari, elenco, contabilità…) occupano tutta la larghezza: niente colonna vuota
     : r ? pannelloPrezziHtml(r, pz) : '')
+  host.querySelectorAll<HTMLInputElement>('input[data-misto]').forEach((x) => { x.indeterminate = true })
   const body = host.querySelector<HTMLElement>('.lv-body'); if (body) body.scrollTop = scroll
   paginaDisegnata = chiavePagina()
   const bpz = $('lv-pz-body'); if (bpz) bpz.scrollTop = scrollPz
@@ -256,7 +261,7 @@ export function apri(id: string | null): void {
   if (id === 'dati') { impostaCorrente('§dati'); pz.aperto = false; render(); pubblica(); return }
   if (id === 'contabilita') { impostaCorrente(PAGINA_CONTABILITA); pz.aperto = false; render(); pubblica(); return }
   if (id && id.startsWith('pagina:')) {
-    impostaCorrente(`§${id.slice(7)}`); pz.aperto = false; render(); pubblica()
+    impostaCorrente(`§${id.slice(7)}`); pz.aperto = false; pz.assegnaBim = undefined; render(); pubblica()
     if (id === 'pagina:registro-atti') void verificaImpronte().then(() => { if (corrente === '§registro-atti') render() })
     return
   }
@@ -327,6 +332,7 @@ Object.assign(window, {
   lvGioNuovo, lvGio, lvGioTogli, lvGioStampa, lvAttoNuovo, lvAtto, lvAttoTogli, lvAttoStampa, lvRisNuova, lvRis, lvRisTogli, lvRisStampa,
   lvEcoNuova, lvEco, lvEcoTogli, lvEcoRigaNuova, lvEcoRiga, lvEcoRigaTogli, lvEcoStampa, lvScadStampa, lvCt, lvSospNuova, lvSosp, lvSospTogli, lvProrogaNuova, lvProroga, lvProrogaTogli, lvApri: (id: string) => apri(id), lvOffDaFile, lvListaDaCompilare, lvSalQta, lvSalQuota, lvMostra, lvApriDati, lvApriLavoro, lvApriEsempio, lvDato, lvImportaXpwe, lvStampa, lvAiuto,
   lvFileXpwe: fileXpwe,
+  lvBimModo, lvBimPiano, lvBimSoloNon, lvBimCerca, lvBimApri, lvBimSpunta, lvBimNessuno, lvBimIfc, lvBimArchicad, lvBimSelezioneArchicad, lvBimAssegna, lvBimAssegnaFine, lvBimAggiorna, lvBimScriviArchicad, lvBimSalvaIfc, lvBimRiprendi,
   lvPzApri, lvPzChiudi, lvPzScheda, lvPzSoloNp, lvPzCerca, lvPzScegli, lvPzVoceDaArticolo, lvPzModificaArticolo, lvPzDaPrezzario,
   lvSeleziona, lvVoceDoppioClic, lvCambiaArticolo, lvPzSostAnnulla, lvSelTutte, lvSelNessuna, lvSelStruttura, lvSelSu, lvSelGiu, lvSelSposta, lvSelTogli, lvSelCopia, lvIncolla,
   lvPzApriAltro, lvPzRevAltro, lvPzQuestoLavoro, lvPzAltroVedi, lvPzVoceDaAltro, lvPzVociDaAltro, lvPzDaAltro, lvPzImportaXpwe, lvFileAltro: fileAltro, lvFilePrezzario: filePrezzario,

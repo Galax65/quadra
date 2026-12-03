@@ -41,6 +41,12 @@ export interface MisurazioneRiga {
   nuovaPartita?: boolean
   /** SAL in cui la riga è stata iscritta (lo segna il SAL successivo quando la eredita). */
   sal?: number
+  /**
+   * La riga viene dal MODELLO BIM (shared/bim/modello.ts): l'elemento (GUID),
+   * lo strato se misura uno strato, il metodo di misura. «Aggiorna dal
+   * modello» rilegge da qui la quantità.
+   */
+  bim?: { guid: string; strato?: string; metodo: string }
 }
 
 /** Le partite del libretto di una voce: gruppi di righe consecutive (vedi `nuovaPartita`). */

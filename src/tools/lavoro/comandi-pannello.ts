@@ -12,6 +12,7 @@ import { parseProgettoQuadra } from '../../shared/progetto-quadra'
 import { openModal } from '../../shared/ui/components/modal'
 import { loadXLSX } from '../../shared/vendor'
 import { type PriceRow } from '../computo/engine/types'
+import { assegnaArticoloBim, inAssegnazioneBim } from './comandi-bim'
 import { copiaAppunti, incollaAppunti, selezionate } from './comandi-selezione'
 import { finestraVoce, misuraNelSalLibero } from './comandi-voci'
 import { lvPrezziDaPrezzario } from './comandi-prezzi'
@@ -25,9 +26,9 @@ import { $, L, aggiorna, apriMisure, av, corrente, esc, impostaCorrente, imposta
 /* ── Il pannello prezzi ───────────────────────────────────────────────── */
 
 /** «≡ Prezzi» nella barra: apre e chiude la colonna dei prezzi. */
-export function lvPzAlterna(): void { pz.aperto = !pz.aperto; if (!pz.aperto) pz.sostituisci = undefined; render() }
+export function lvPzAlterna(): void { pz.aperto = !pz.aperto; if (!pz.aperto) { pz.sostituisci = undefined; pz.assegnaBim = undefined } render() }
 export function lvPzApri(scheda?: SchedaPrezzi): void { pz.aperto = true; if (scheda && scheda !== pz.scheda) { pz.scheda = scheda; pz.q = ''; trova() } render() }
-export function lvPzChiudi(): void { pz.aperto = false; pz.sostituisci = undefined; render() }
+export function lvPzChiudi(): void { pz.aperto = false; pz.sostituisci = undefined; pz.assegnaBim = undefined; render() }
 export function lvPzScheda(s: SchedaPrezzi): void { pz.scheda = s; pz.q = ''; pz.soloNp = false; if (s === 'prezzario' && !pz.prezzario) void scegliIniziale(); render() }
 export function lvPzSoloNp(on: boolean): void { pz.soloNp = on; render() }
 export let _pzT: number | undefined
@@ -111,6 +112,7 @@ async function sostituisciCon(a: string | Omit<Articolo, 'id'>, prezzario?: { id
 
 /** Una voce nuova nella revisione aperta, da un articolo che viene da fuori. */
 export function prendi(a: Omit<Articolo, 'id'>, prezzario?: { id: string; nome: string; regione?: string; anno?: string }): void {
+  if (inAssegnazioneBim()) { void assegnaArticoloBim(a, prezzario); return }
   if (vociDaSostituire().length) { void sostituisciCon(a, prezzario); return }
   // su una pagina di analisi, la voce diventa una riga dell'analisi
   if (av() && contratto(L)?.contratto?.libero) {
@@ -146,6 +148,7 @@ export function prendi(a: Omit<Articolo, 'id'>, prezzario?: { id: string; nome: 
   }
 }
 export function lvPzVoceDaArticolo(artId: string): void {
+  if (inAssegnazioneBim()) { void assegnaArticoloBim(artId); return }
   const a = av()
   if (a) {
     // nel SAL l'articolo di contratto c'è già: si porta la sua voce nel libretto, con le misure aperte

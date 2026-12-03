@@ -66,6 +66,13 @@ contextBridge.exposeInMainWorld('ehubNative', {
   recenti() {
     return ipcRenderer.invoke('ehub:recenti')
   },
+  /**
+   * Un comando dell'interfaccia JSON di Archicad aperto (vedi
+   * main.js): lettura del modello e scrittura delle proprietà di Quadra. Ritorna { result } | { error, assente? }.
+   */
+  archicad(comando, parametri) {
+    return ipcRenderer.invoke('ehub:archicad', { comando, parametri })
+  },
   /** Forza la scelta di una nuova cartella di salvataggio progetti. */
   chooseProjectDir() {
     return ipcRenderer.invoke('ehub:choose-project-dir')

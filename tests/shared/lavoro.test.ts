@@ -61,7 +61,7 @@ describe('la catena di un lavoro, dal PFTE al CRE', () => {
   it('la sidebar è quella disegnata', () => {
     // le sezioni disegnate da chi usa il programma, più gli atti del cantiere in coda
     expect(albero.map((s) => s.titolo)).toEqual(['DATI DEL LAVORO', 'ANALISI PREZZI', 'ELENCO PREZZI', 'COMPUTO', 'CONTRATTO', 'CONTABILITÀ', 'CANTIERE'])
-    expect(righe('computo')).toEqual(['PFTE rev.00', 'PFTE rev.01', 'Esecutivo rev.02', 'Esecutivo rev.05'])
+    expect(righe('computo')).toEqual(['PFTE rev.00', 'PFTE rev.01', 'Esecutivo rev.02', 'Esecutivo rev.05', 'Modello BIM'])
     expect(righe('contratto')).toEqual(['Contratto rev.06'])
     expect(righe('contabilita')).toEqual([
       'SAL 1 rev.06', 'SAL 2 rev.06', 'Perizia di variante rev.07', 'SAL 3 rev.07', 'SAL 4 rev.07', 'SAL finale rev.07', 'CRE rev.07',

@@ -174,6 +174,56 @@ ipcMain.handle('ehub:apri-pdf', async (_e, { data, filename }) => {
   } catch (e) { return { error: String(e && e.message || e) } }
 })
 
+/* IL COLLEGAMENTO CON ARCHICAD: l'interfaccia JSON ufficiale che Archicad
+   apre su 127.0.0.1 (porte 19723–19744) quando è aperto. Niente componenti
+   aggiuntivi. Passano i comandi di lettura che servono al computo, e la
+   scrittura dei valori delle proprietà (le voci assegnate, nel gruppo «Quadra»)
+   (shared/bim/archicad.ts); la porta trovata si ricorda finché risponde. */
+const ARCHICAD_COMANDI = new Set([
+  'API.IsAlive', 'API.GetProductInfo', 'API.GetAllElements', 'API.GetTypesOfElements', 'API.GetSelectedElements',
+  'API.GetAllPropertyNames', 'API.GetPropertyIds', 'API.GetPropertyValuesOfElements',
+  // la sola scrittura: le proprietà di Quadra (Assegnazioni, Voci EP, Stato computo), da comandi-bim.ts
+  'API.SetPropertyValuesOfElements',
+  'API.GetComponentsOfElements', 'API.GetPropertyValuesOfElementComponents',
+  'API.GetAllClassificationSystems', 'API.GetClassificationsOfElements',
+])
+let archicadPorta = null
+async function archicadPost(porta, command, parameters, attesaMs) {
+  const ctrl = new AbortController()
+  const t = setTimeout(() => ctrl.abort(), attesaMs)
+  try {
+    const r = await fetch(`http://127.0.0.1:${porta}`, {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(parameters === undefined ? { command } : { command, parameters }), signal: ctrl.signal,
+    })
+    return await r.json()
+  } finally { clearTimeout(t) }
+}
+async function archicadTrova() {
+  const porte = Array.from({ length: 22 }, (_, i) => 19723 + i)
+  const vive = await Promise.all(porte.map(async (p) => {
+    try { const j = await archicadPost(p, 'API.IsAlive', undefined, 800); return j && j.succeeded && j.result && j.result.isAlive ? p : null } catch { return null }
+  }))
+  return vive.find((p) => p !== null) ?? null
+}
+ipcMain.handle('ehub:archicad', async (_e, { comando, parametri }) => {
+  const command = String(comando || '').startsWith('API.') ? String(comando) : 'API.' + comando
+  if (!ARCHICAD_COMANDI.has(command)) return { error: 'Comando non ammesso: ' + command }
+  try {
+    for (let tentativo = 0; tentativo < 2; tentativo++) {
+      if (archicadPorta === null) archicadPorta = await archicadTrova()
+      if (archicadPorta === null) return { error: 'Archicad non risponde: aprilo con il progetto, poi riprova.', assente: true }
+      let j
+      try { j = await archicadPost(archicadPorta, command, parametri, 120000) } catch { archicadPorta = null; continue }
+      if (j && j.succeeded) return { result: j.result }
+      const code = j && j.error && j.error.code
+      if (code === 4001) return { error: 'Archicad ha una finestra di dialogo aperta: chiudila e riprova.' }
+      return { error: `${command}: ${(j && j.error && j.error.message) || 'errore'} (${code ?? '?'})` }
+    }
+    return { error: 'Archicad non risponde: aprilo con il progetto, poi riprova.', assente: true }
+  } catch (e) { return { error: String(e && e.message || e) } }
+})
+
 ipcMain.handle('ehub:choose-project-dir', async () => {
   const dir = await pickProjectDir()
   if (!dir) return { canceled: true }

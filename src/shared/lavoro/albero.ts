@@ -164,6 +164,12 @@ function nodiCantiere(l: Lavoro): NodoAlbero[] {
   ]
 }
 
+/** Il modello BIM (un IFC o Archicad): da lì si assegnano le voci e si leggono le quantità. */
+function nodoModello(l: Lavoro): NodoAlbero {
+  const m = l.bim
+  return { apre: { cosa: 'pagina', id: 'modello' }, etichetta: 'Modello BIM', nota: m ? `${m.elementi.length} elementi · ${m.fonte === 'archicad' ? 'Archicad' : 'IFC'}` : 'da un file IFC o da Archicad' }
+}
+
 /** L'albero intero, nell'ordine in cui il lavoro accade. */
 export function alberoLavoro(l: Lavoro): SezioneAlbero[] {
   const tappe = catena(l)
@@ -187,7 +193,7 @@ export function alberoLavoro(l: Lavoro): SezioneAlbero[] {
       ...(npDellUltima(l) ? [{ apre: { cosa: 'analisi' as const }, etichetta: 'Nuovi prezzi della revisione', nota: `${npDellUltima(l)} articol${npDellUltima(l) === 1 ? 'o' : 'i'}` }] : []),
     ] },
     { id: 'prezzi', titolo: 'ELENCO PREZZI', nodi: [...nodoElenco(l), ...l.prezzari.map((p) => ({ apre: { cosa: 'prezzario' as const, id: p.id }, etichetta: p.nome, nota: ((n) => (n && n !== p.nome ? n : undefined))([p.regione, p.anno].filter(Boolean).join(' ')) }))] },
-    { id: 'computo', titolo: 'COMPUTO', nodi: computi.map(nodoRevisione) },
+    { id: 'computo', titolo: 'COMPUTO', nodi: [...computi.map(nodoRevisione), nodoModello(l)] },
     { id: 'contratto', titolo: 'CONTRATTO', nodi: contr.map(nodoRevisione) },
     { id: 'contabilita', titolo: 'CONTABILITÀ', nodi: conta.map((t) => (t.famiglia === 'avanzamento' ? nodoAvanzamento(l, t) : nodoRevisione(t))) },
     // gli atti del cantiere: da quando c'è un contratto

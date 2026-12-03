@@ -49,6 +49,8 @@ export interface Pannello {
   filtri?: { disciplina?: string; sistema?: string; settore?: string }
   /** «Cambia articolo»: le voci a cui il ＋ aggancia l'articolo scelto, invece di aggiungere una voce. */
   sostituisci?: string[]
+  /** Modello BIM: ＋ crea la voce con le misure lette dal modello per gli elementi scelti (comandi-bim.ts). */
+  assegnaBim?: true
 }
 
 /** Le voci del prezzario che passano i filtri. */
@@ -177,7 +179,7 @@ function selettore(p: Pannello): string {
 }
 
 /** Nel SAL il pannello mostra l'elenco di contratto: si scrive solo nel libretto. */
-export interface OpzioniPannello { scrive?: boolean; inSal?: boolean; /** SAL di una contabilità senza computo: si pesca da tutte le schede. */ libero?: boolean; /** Su una pagina di analisi: «＋» aggiunge una riga all'analisi. */ perAnalisi?: boolean }
+export interface OpzioniPannello { scrive?: boolean; inSal?: boolean; /** SAL di una contabilità senza computo: si pesca da tutte le schede. */ libero?: boolean; /** Su una pagina di analisi: «＋» aggiunge una riga all'analisi. */ perAnalisi?: boolean; /** Sulla pagina del modello BIM: quanti elementi o strati aspettano la voce. */ perBim?: number }
 
 /** Il pannello intero: testata, schede, ricerca, elenco. */
 export function pannelloPrezziHtml(r: Revisione | null, p: Pannello, o: OpzioniPannello = {}): string {
@@ -187,9 +189,10 @@ export function pannelloPrezziHtml(r: Revisione | null, p: Pannello, o: OpzioniP
   const scrive = o.scrive ?? (!!r && r.stato === 'aperta')
   return `<aside class="lv-prezzi" id="lv-prezzi" aria-label="Elenco prezzi">${manigliaHtml('--pz-w', { lato: 'sinistra', min: 220, max: 720 })}
     <div class="lv-pz-hd">
-      <div class="lv-pz-t">Elenco prezzi<span>${o.perAnalisi ? '＋: la voce entra come riga dell\'analisi' : o.inSal ? (scrive ? '＋: la voce entra nel libretto' : 'il SAL è emesso: si consulta') : scrive ? 'doppio clic o ＋: la voce entra nella tappa aperta' : 'in sola lettura'}</span></div>
+      <div class="lv-pz-t">Elenco prezzi<span>${o.perBim ? '＋: la voce nasce con le misure dal modello' : o.perAnalisi ? '＋: la voce entra come riga dell\'analisi' : o.inSal ? (scrive ? '＋: la voce entra nel libretto' : 'il SAL è emesso: si consulta') : scrive ? 'doppio clic o ＋: la voce entra nella tappa aperta' : 'in sola lettura'}</span></div>
       <button class="ehb-icon-btn" onclick="lvPzChiudi()" title="Chiudi il pannello (si riapre da «≡ Prezzi» nella barra)">✕</button>
     </div>
+    ${o.perBim ? `<div class="lv-pz-sost" role="status"><span>⬚ <b>Modello BIM</b> · ${o.perBim} ${o.perBim === 1 ? 'scelto' : 'scelti'}: ＋ (o doppio clic) sull'articolo crea la voce, con una riga di misura per elemento. Si possono assegnare più voci di fila.</span><button class="ehb-btn ehb-btn--sm ehb-btn--ghost" onclick="lvBimAssegnaFine()">Fine</button></div>` : ''}
     ${p.sostituisci?.length ? `<div class="lv-pz-sost" role="status"><span>⇄ <b>Cambia articolo</b> a ${p.sostituisci.length === 1 ? '1 voce' : `${p.sostituisci.length} voci`}: ＋ (o doppio clic) sull'articolo nuovo lo sostituisce. Le misure restano.</span><button class="ehb-btn ehb-btn--sm ehb-btn--ghost" onclick="lvPzSostAnnulla()">Annulla</button></div>` : ''}
     <div class="lv-pz-schede" role="tablist">${schede.map(([id, t]) => `<button role="tab" class="lv-pz-scheda${p.scheda === id ? ' is-on' : ''}" aria-selected="${p.scheda === id}" onclick="lvPzScheda('${id}')">${esc(t)}</button>`).join('')}</div>
     ${selettore(p)}

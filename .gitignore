@@ -33,6 +33,8 @@ prezzari/STATUS.md
 *.dcf
 *.pwe
 collaudo/
+# Resoconti della prova del collegamento con Archicad: contengono dati del modello.
+prova-archicad/
 
 # Note di lavoro locali, mai nel repository
 .tmp/

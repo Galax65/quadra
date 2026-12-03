@@ -23,6 +23,7 @@
  */
 import type { MisurazioneRiga } from '../compositore/misurazioni'
 import { sommaMisurazioni, importoMisure } from '../compositore/misurazioni'
+import type { ModelloBim } from '../bim/modello'
 import { risolviVediVoce, type QtyVoce } from '../compositore/misure-edit'
 import { importoQta } from '../importo'
 import type { DatiGenerali } from '../dati-generali'
@@ -209,6 +210,12 @@ export interface Lavoro {
   contabilita?: DatiContabilita
   /** Giornale, verbali e ordini, riserve, liste in economia (atti.ts). */
   atti?: Atti
+  /**
+   * L'ultimo MODELLO BIM letto (un file IFC o Archicad aperto: shared/bim):
+   * resta col lavoro, così si vede che cosa è computato e che cosa no, e
+   * «Aggiorna dal modello» sa da dove rileggere.
+   */
+  bim?: ModelloBim
 }
 
 export type Tappa = (Revisione & { famiglia: 'revisione' }) | (Avanzamento & { famiglia: 'avanzamento' })

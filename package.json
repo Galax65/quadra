@@ -51,7 +51,8 @@
     "build:linux": "electron-builder --linux",
     "prebuild:all": "npm run build:web && npm run bundle:prezzari",
     "build:all": "electron-builder --mac --win --linux",
-    "test:e2e": "npm run build:web && node scripts/e2e/esegui.mjs"
+    "test:e2e": "npm run build:web && node scripts/e2e/esegui.mjs",
+    "archicad:prova": "node scripts/archicad/prova-collegamento.mjs"
   },
   "devDependencies": {
     "@types/jsdom": "^30.0.0",

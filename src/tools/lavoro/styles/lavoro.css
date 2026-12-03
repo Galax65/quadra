@@ -224,3 +224,38 @@ tr.lv-voce:hover .lv-voce-az, tr.lv-voce:focus-within .lv-voce-az { visibility: 
 /* «Cambia articolo»: la colonna dei prezzi sceglie l'articolo nuovo delle voci */
 .lv-pz-sost { display: flex; align-items: center; gap: 8px; margin: 0 10px 8px; padding: 8px 10px; border: 1px solid var(--accent); border-radius: var(--radius-sm); background: color-mix(in srgb, var(--accent) 10%, var(--panel)); font-size: var(--fs-xs); color: var(--text); }
 .lv-pz-sost > span { flex: 1 1 auto; }
+
+/* ── Modello BIM (bim-pagina.ts) ─────────────────────────────────────── */
+.lv-bim-fonti, .lv-bim-strumenti, .lv-bim-azioni { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.lv-bim-modo { display: flex; gap: 2px; }
+.lv-bim-campo { display: inline-flex; align-items: center; gap: 6px; font-size: var(--fs-xs); color: var(--muted); }
+.lv-bim-campo select { font: inherit; color: var(--text); background: var(--panel2); border: 1px solid var(--line2); border-radius: var(--radius-sm); padding: 3px 6px; }
+.lv-bim-q { flex: 1 1 200px; max-width: 320px; font: inherit; font-size: var(--fs-sm); color: var(--text); background: var(--panel2); border: 1px solid var(--line2); border-radius: var(--radius-sm); padding: 4px 8px; }
+.lv-bim-azioni { position: sticky; top: 0; z-index: 2; background: var(--panel); padding: 6px 10px; border: 1px dashed var(--line2); border-radius: var(--radius-sm); font-size: var(--fs-xs); color: var(--muted); }
+.lv-bim-azioni.is-on { border: 1px solid var(--accent); background: color-mix(in srgb, var(--accent) 8%, var(--panel)); color: var(--text); }
+.lv-bim-azioni > span { flex: 1 1 auto; }
+.lv-bim-avvisi { color: var(--warn); }
+.lv-bim-tab td { vertical-align: middle; }
+.lv-bim-tab td:nth-child(1) { width: 22px; }
+.lv-bim-tab td:nth-child(2) { width: auto; min-width: 240px; }
+.lv-bim-tab .lv-bim-apri { margin-right: 4px; }
+.lv-bim-tab tr.lv-bim-gruppo > td { border-top: 1px solid var(--line2); padding-top: 5px; padding-bottom: 5px; }
+.lv-bim-tab tr.lv-bim-riga.is-fatto > td { color: var(--muted); }
+.lv-bim-apri { width: 20px; height: 20px; font-size: var(--fs-xs); }
+.lv-bim-rientro { padding-left: 26px !important; }
+.lv-bim-rientro2 { padding-left: 52px !important; color: var(--muted); }
+.lv-bim-cat { font-size: var(--fs-xs); color: var(--muted); }
+.lv-bim-nulla { color: var(--muted); font-style: italic; }
+.lv-bim-voce { display: inline-block; margin: 1px 3px 1px 0; padding: 0 5px; border-radius: var(--radius-sm); background: color-mix(in srgb, var(--accent) 14%, var(--panel)); color: var(--text); font-size: var(--fs-xs); }
+.lv-bim-stato { white-space: nowrap; }
+.lv-bim-ok { color: var(--accent); }
+.lv-bim-non { color: var(--muted); }
+.lv-bim-parte { color: var(--text); }
+.lv-bim-piani { color: var(--muted); }
+.lv-bim-tab tr.lv-bim-riga > td:nth-child(3) { white-space: nowrap; }
+.lv-bim-memoria { display: flex; flex-direction: column; gap: 8px; padding: 8px 10px; border: 1px solid var(--line2); border-radius: var(--radius-sm); }
+.lv-bim-memoria > summary { cursor: pointer; font-size: var(--fs-sm); color: var(--text); }
+.lv-bim-memoria[open] > summary { margin-bottom: 6px; }
+.lv-bim-memoria > * + * { margin-top: 6px; }
+.lv-bim-prop td { vertical-align: top; }
+.lv-bim-lista { margin: 4px 0 8px; padding-left: 18px; font-size: var(--fs-sm); }
