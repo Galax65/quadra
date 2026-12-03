@@ -7,8 +7,8 @@
 import { leggiIfc, scriviAssegnazioniIfc, type DatiIfcElemento } from '../../shared/bim/ifc'
 import { leggiArchicad, scriviArchicad } from '../../shared/bim/archicad'
 import {
-  aggiornaDaModello, assegnazioniDaComputo, daRiprendere, metodiPer, metodo, misuratoDa, righeDaModello, statoElemento,
-  type DaRiprendere, type ModelloBim, type RifBim,
+  aggiornaDaModello, assegnazioniDaComputo, correttivoRiga, daRiprendere, dimensioneUm, metodiPer, metodo, misuratoDa, righeDaModello, statoElemento,
+  type DaRiprendere, type MetodoMisura, type ModelloBim, type RifBim,
 } from '../../shared/bim/modello'
 import {
   type Articolo, type Lavoro, type Revisione, aggiungiVoce, conRevisioneAperta, modificaVoce, registraPrezzario, risolviRichiami, sigla, voceDaArticolo,
@@ -16,7 +16,7 @@ import {
 import { nuovaVistaBim, paginaModello } from './bim-pagina'
 import { salvaFile } from '../../shared/ui/scarica'
 import { openModal } from '../../shared/ui/components/modal'
-import { finestra, scelta } from './finestre'
+import { campo, finestra } from './finestre'
 import { revAperta } from './main'
 import { L, aggiorna, corrente, esc, pz, render, toast } from './stato'
 
@@ -117,8 +117,9 @@ export async function lvBimArchicad(): Promise<void> {
 export async function lvBimSelezioneArchicad(): Promise<void> {
   const m = L.bim; if (!m) return
   try {
-    const r = await chiama('API.GetSelectedElements') as { selectedElements?: { elementId: { guid: string } }[] }
-    const guid = new Set((r?.selectedElements ?? []).map((x) => x.elementId.guid.toUpperCase()))
+    // Archicad 29 risponde { elements: [...] } (la documentazione dice selectedElements: si accettano tutte e due)
+    const r = await chiama('API.GetSelectedElements') as { elements?: { elementId: { guid: string } }[]; selectedElements?: { elementId: { guid: string } }[] }
+    const guid = new Set((r?.elements ?? r?.selectedElements ?? []).map((x) => x.elementId.guid.toUpperCase()))
     const trovati = m.elementi.filter((e) => guid.has(e.guid))
     if (!guid.size) { toast('In Archicad non c\'è niente di selezionato'); return }
     vistaBim.sel.clear()
@@ -160,18 +161,41 @@ export async function assegnaArticoloBim(a: string | Omit<Articolo, 'id'>, prezz
   const art = typeof a === 'string' ? r.articoli.find((x) => x.id === a) : a
   if (!art) return
   const rifs = rifsScelti()
-  const metodi = metodiPer(m, rifs, art.um)
+  const dimArt = dimensioneUm(art.um)
+  // tutte le quantità che il modello dà per la scelta: prima quelle nell'unità
+  // dell'articolo, poi le altre, che con un correttivo diventano la sua unità
+  // (kg di ferro = m³ di calcestruzzo × 100 kg/m³)
+  const tutti = metodiPer(m, rifs)
   const cosa = rifs.some((x) => x.strato) ? 'gli strati scelti' : 'gli elementi scelti'
-  if (!metodi.length) { toast(`Il modello non dà quantità in «${art.um || '—'}» per ${cosa}`, 6000); return }
-  let me = metodi[0]!
-  if (metodi.length > 1) {
+  if (!tutti.length) { toast(`Il modello non dà quantità per ${cosa}`, 6000); return }
+  const stessa = dimArt ? tutti.filter((x) => x.dim === dimArt) : []
+  const altre = tutti.filter((x) => !stessa.includes(x))
+  const opz = (l: MetodoMisura[], sel: string): string => l.map((x) => `<option value="${esc(x.id)}"${x.id === sel ? ' selected' : ''}>${esc(x.etichetta)} (${x.dim})</option>`).join('')
+  let val = { metodo: (stessa[0] ?? tutti[0])!.id, k: '1', nota: '' }
+  let me: MetodoMisura
+  let k: number
+  for (;;) {
     const v = await finestra(`${art.codice || 'Voce'} — come si misura`,
-      `<p class="lv-nota">${rifs.length} ${rifs.length === 1 ? 'scelto' : 'scelti'} · unità dell'articolo: ${art.um || '—'}. Ogni elemento diventa una riga di misura con la quantità letta dal modello.</p>
-      ${scelta('metodo', 'Quantità', metodi.map((x) => [x.id, `${x.etichetta} (${x.dim})`]), me.id)}`, 'Crea la voce')
+      `<p class="lv-nota">${rifs.length} ${rifs.length === 1 ? 'scelto' : 'scelti'} · unità dell'articolo: <b>${esc(art.um || '—')}</b>. Ogni elemento diventa una riga di misura: la quantità letta dal modello (L1) per il correttivo (L2).</p>
+      <label class="lv-f"><span>Quantità dal modello</span><select name="metodo">${
+        stessa.length && altre.length
+          ? `<optgroup label="In ${esc(art.um)}">${opz(stessa, val.metodo)}</optgroup><optgroup label="Altre quantità (serve un correttivo)">${opz(altre, val.metodo)}</optgroup>`
+          : opz(tutti, val.metodo)}</select></label>
+      ${campo('k', 'Correttivo (moltiplica la quantità)', val.k, 'inputmode="decimal"')}
+      ${campo('nota', 'Nota del correttivo (facoltativa)', val.nota, 'placeholder="es. 100 kg di ferro per m³"')}
+      <p class="lv-nota">Il correttivo resta nella riga e nel modello: «Aggiorna dal modello» rilegge solo la quantità.</p>`, 'Crea la voce')
     if (!v) return
-    me = metodo(v.metodo!) ?? me
+    val = { metodo: v.metodo ?? val.metodo, k: v.k ?? '1', nota: (v.nota ?? '').trim() }
+    me = metodo(val.metodo) ?? tutti[0]!
+    const t = val.k.trim().replace(/\s/g, '')
+    k = t === '' ? 1 : Number(t.includes(',') ? t.replace(/\./g, '').replace(',', '.') : t)
+    if (!Number.isFinite(k) || k === 0) { toast('Il correttivo è un numero diverso da zero (es. 100 o 0,85)', 6000); continue }
+    if (dimArt && me.dim !== dimArt && k === 1) {
+      toast(`L'articolo è in ${art.um}, la quantità scelta in ${me.dim}: serve un correttivo che passi dall'una all'altra`, 7000); continue
+    }
+    break
   }
-  const { righe, senzaValore } = righeDaModello(m, rifs, me.id)
+  const { righe, senzaValore } = righeDaModello(m, rifs, me.id, { k, ...(val.nota ? { nota: val.nota } : {}) })
   if (!righe.length) { toast('Nessuna quantità da leggere per la scelta', 6000); return }
   const tot = righe.reduce((s, x) => s + x.quantita, 0)
   aggiorna((l) => {
@@ -184,7 +208,7 @@ export async function assegnaArticoloBim(a: string | Omit<Articolo, 'id'>, prezz
       x = v.lavoro; voceId = v.id
     }
     return modificaVoce(x, r.id, voceId, { misure: righe })
-  }, `${art.codice || 'Voce'} in ${sigla(r.numero)}: ${righe.length} righe, ${tot.toLocaleString('it-IT', { maximumFractionDigits: 2 })} ${me.dim}${senzaValore.length ? ` · ${senzaValore.length} senza quantità nel modello, non misurati` : ''}`)
+  }, `${art.codice || 'Voce'} in ${sigla(r.numero)}: ${righe.length} righe, ${tot.toLocaleString('it-IT', { maximumFractionDigits: 2 })} ${k === 1 ? me.dim : art.um || ''}${senzaValore.length ? ` · ${senzaValore.length} senza quantità nel modello, non misurati` : ''}`)
 }
 
 /* ── Aggiorna dal modello ─────────────────────────────────────────────── */
@@ -268,7 +292,7 @@ export async function lvBimRiprendi(): Promise<void> {
   if (!gruppi.length) { toast('Il computo ha già tutte le voci memorizzate nel modello'); return }
   const art = (c: string) => r.articoli.find((a) => a.codice.trim() === c.trim())
   const si = gruppi.filter((g) => art(g.codice)), no = gruppi.filter((g) => !art(g.codice))
-  const riga = (g: DaRiprendere): string => `<li><b>${esc(g.codice)}</b> · ${esc(metodo(g.metodo)?.etichetta ?? g.metodo)} · ${g.rifs.length} ${g.rifs.length === 1 ? 'elemento' : 'elementi'}</li>`
+  const riga = (g: DaRiprendere): string => `<li><b>${esc(g.codice)}</b> · ${esc(metodo(g.metodo)?.etichetta ?? g.metodo)}${g.k ? ` × ${g.k.toLocaleString('it-IT')}` : ''}${g.nota ? ` (${esc(g.nota)})` : ''} · ${g.rifs.length} ${g.rifs.length === 1 ? 'elemento' : 'elementi'}</li>`
   const ok = await openModal({
     title: 'Riprendi le voci dal modello',
     body: Object.assign(document.createElement('div'), { className: 'lv-form', innerHTML: `
@@ -279,15 +303,16 @@ export async function lvBimRiprendi(): Promise<void> {
   })
   if (ok !== true) return
   // le righe si preparano prima: il messaggio dice quante sono
-  const piano = si.map((g) => ({ a: art(g.codice)!, metodo: g.metodo, rr: righeDaModello(m, g.rifs, g.metodo).righe })).filter((x) => x.rr.length)
+  const piano = si.map((g) => ({ a: art(g.codice)!, metodo: g.metodo, k: g.k ?? 1, rr: righeDaModello(m, g.rifs, g.metodo, { ...(g.k ? { k: g.k } : {}), ...(g.nota ? { nota: g.nota } : {}) }).righe })).filter((x) => x.rr.length)
   const righe = piano.reduce((t, x) => t + x.rr.length, 0)
-  const vociDi = (rv: Revisione, x: (typeof piano)[number]) => rv.voci.find((y) => y.articolo === x.a.id && y.misure.some((z) => z.bim?.metodo === x.metodo))
+  const vociDi = (rv: Revisione, x: (typeof piano)[number]) => rv.voci.find((y) => y.articolo === x.a.id && y.misure.some((z) => z.bim?.metodo === x.metodo && correttivoRiga(z) === x.k))
   const nuove = piano.filter((x) => !vociDi(r, x)).length
   aggiorna((l) => {
     let x = l
-    for (const { a, metodo: me, rr } of piano) {
+    for (const p of piano) {
+      const { a, rr } = p
       const rv = x.revisioni.find((y) => y.id === r.id)!
-      const v = vociDi(rv, { a, metodo: me, rr })
+      const v = vociDi(rv, p)
       if (v) x = modificaVoce(x, r.id, v.id, { misure: [...v.misure, ...rr] })
       else { const n = aggiungiVoce(x, r.id, { articolo: a.id }); x = modificaVoce(n.lavoro, r.id, n.id, { misure: rr }) }
     }

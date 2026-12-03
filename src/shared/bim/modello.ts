@@ -17,7 +17,7 @@
  *
  * Modulo PURO (nessun DOM, nessuna rete).
  */
-import type { MisurazioneRiga } from '../compositore/misurazioni'
+import { calcolaRigaMisurazione, type MisurazioneRiga } from '../compositore/misurazioni'
 
 export type FonteBim = 'ifc' | 'archicad'
 
@@ -76,8 +76,15 @@ export interface ElementoBim {
   assegnazioni?: AssegnazioneBim[]
 }
 
-/** Una voce assegnata a un elemento (o a un suo strato), con il metodo di misura. */
-export interface AssegnazioneBim { codice: string; metodo: string; strato?: string }
+/**
+ * Una voce assegnata a un elemento (o a un suo strato), con il metodo di misura
+ * e l'eventuale CORRETTIVO: il coefficiente che porta la quantità del modello
+ * all'unità della voce (100 kg di ferro per m³ di calcestruzzo), con la sua nota.
+ */
+export interface AssegnazioneBim { codice: string; metodo: string; strato?: string; k?: number; nota?: string }
+
+/** Il correttivo di un'assegnazione: un numero finito e diverso da zero; 1 = nessuno. */
+export interface Correttivo { k?: number; nota?: string }
 
 export interface ModelloBim {
   fonte: FonteBim
@@ -99,6 +106,8 @@ export interface LegameBim {
   strato?: string
   /** Il metodo di misura (METODI). */
   metodo: string
+  /** La nota del correttivo («100 kg/m³»); il coefficiente sta nei fattori della riga (L2). */
+  nota?: string
 }
 
 /** Un riferimento scelto nella pagina: un elemento intero o un suo strato. */
@@ -240,32 +249,47 @@ function descrizioneRiga(e: ElementoBim, s?: StratoBim): string {
  * senza quantità non diventa una riga (niente stime): torna in `senzaValore`.
  * Per «pezzi» uno strato conta come il suo elemento, una volta sola.
  */
-export function righeDaModello(m: ModelloBim, rifs: RifBim[], metodoId: string): { righe: MisurazioneRiga[]; senzaValore: RifBim[] } {
+export function righeDaModello(m: ModelloBim, rifs: RifBim[], metodoId: string, c: Correttivo = {}): { righe: MisurazioneRiga[]; senzaValore: RifBim[] } {
   const me = metodo(metodoId)
   if (!me) throw new Error('Metodo di misura sconosciuto: ' + metodoId)
+  const k = correttivo(c.k)
+  const nota = c.nota?.trim() || undefined
   const righe: MisurazioneRiga[] = []; const senzaValore: RifBim[] = []
   const visti = new Set<string>()
   for (const r0 of rifs) {
     const r = me.ambito === 'elemento' ? { guid: r0.guid } : r0
-    const k = `${r.guid}|${r.strato ?? ''}`
-    if (visti.has(k)) continue
-    visti.add(k)
+    const chiave = `${r.guid}|${r.strato ?? ''}`
+    if (visti.has(chiave)) continue
+    visti.add(chiave)
     const q = quantitaDi(m, r, me.id)
     const e = elementoDi(m, r.guid)
     if (q === null || !e) { senzaValore.push(r); continue }
     const s = r.strato ? e.strati.find((x) => x.chiave === r.strato) : undefined
-    const bim: LegameBim = { guid: r.guid, metodo: me.id, ...(r.strato ? { strato: r.strato } : {}) }
-    righe.push(me.id === 'pezzi'
-      ? { descrizione: descrizioneRiga(e), n: 1, quantita: 1, bim }
-      : { descrizione: descrizioneRiga(e, s), l1: misura(q), quantita: misura(q), bim })
+    const bim: LegameBim = { guid: r.guid, metodo: me.id, ...(r.strato ? { strato: r.strato } : {}), ...(nota ? { nota } : {}) }
+    const descrizione = [descrizioneRiga(e, me.id === 'pezzi' ? undefined : s), nota].filter(Boolean).join(' · ')
+    const f = me.id === 'pezzi' ? { n: 1 } : { l1: misura(q) }
+    const riga = { ...f, ...(k !== 1 ? { l2: k } : {}) }
+    righe.push({ descrizione, ...riga, quantita: calcolaRigaMisurazione(riga), bim })
   }
   return { righe, senzaValore }
+}
+
+/** Il correttivo valido: un numero finito diverso da zero, altrimenti 1. */
+export function correttivo(k: unknown): number {
+  return typeof k === 'number' && Number.isFinite(k) && k !== 0 ? k : 1
+}
+/** Il correttivo di una riga legata al modello: il prodotto dei fattori che non vengono dal modello. */
+export function correttivoRiga(r: MisurazioneRiga): number {
+  if (!r.bim) return 1
+  const f = (r.bim.metodo === 'pezzi' ? [r.l1, r.l2, r.h] : [r.l2, r.h, r.n]).filter((x): x is number => x != null && Number.isFinite(x))
+  return Number(f.reduce((p, x) => p * x, 1).toPrecision(12))
 }
 
 export interface EsitoAggiornamento<T> { voci: T[]; righe: number; cambiate: number; mancanti: number }
 
 /**
- * AGGIORNA DAL MODELLO: le righe legate al modello rileggono la quantità.
+ * AGGIORNA DAL MODELLO: le righe legate al modello rileggono la quantità
+ * (L1, o N per i pezzi); i correttivi (gli altri fattori) restano.
  * Le righe senza legame non si toccano. Un elemento che non c'è più (o una
  * quantità che non si legge più) non cancella la riga: resta com'era, segnata
  * con «⚠» nella descrizione, e si conta in `mancanti`.
@@ -284,11 +308,15 @@ export function aggiornaDaModello<T extends { misure: MisurazioneRiga[] }>(voci:
         mancanti++
         return { ...r, descrizione: SEGNO + descr }
       }
-      const qa = r.bim.metodo === 'pezzi' ? 1 : misura(q)
-      if (Math.abs(qa - r.quantita) > 1e-9 || descr !== r.descrizione) cambiate++
-      return r.bim.metodo === 'pezzi'
-        ? { ...r, descrizione: descr, n: 1, quantita: 1 }
-        : { ...r, descrizione: descr, l1: qa, quantita: qa, l2: undefined, h: undefined, n: undefined, formule: undefined }
+      // si rilegge solo la misura del modello (L1, o N per i pezzi): i correttivi
+      // (L2, H, N…) li ha messi chi computa e restano
+      const f = r.bim.metodo === 'pezzi' ? { n: 1 } : { l1: misura(q) }
+      const formule = r.formule ? Object.fromEntries(Object.entries(r.formule).filter(([x]) => !(x in f))) : undefined
+      const nr: MisurazioneRiga = { ...r, ...f, descrizione: descr }
+      if (formule && Object.keys(formule).length) nr.formule = formule; else delete nr.formule
+      nr.quantita = calcolaRigaMisurazione(nr)
+      if (Math.abs(nr.quantita - r.quantita) > 1e-9 || descr !== r.descrizione) cambiate++
+      return nr
     })
     return { ...v, misure }
   })
@@ -340,9 +368,20 @@ export const PROPRIETA_QUADRA = {
 
 export type StatoComputo = 'computato' | 'parziale' | 'da computare'
 
-/** Il testo della proprietà «Assegnazioni»: JSON compatto, [[codice, metodo, strato?], …]. */
+/**
+ * Il testo della proprietà «Assegnazioni»: JSON compatto,
+ * [[codice, metodo, strato?, correttivo?, nota?], …] — lo strato vuoto ('') se
+ * c'è un correttivo ma non uno strato; i campi in coda solo se servono.
+ */
 export function codificaAssegnazioni(a: AssegnazioneBim[]): string {
-  return a.length ? JSON.stringify(a.map((x) => (x.strato ? [x.codice, x.metodo, x.strato] : [x.codice, x.metodo]))) : ''
+  return a.length ? JSON.stringify(a.map((x) => {
+    const k = correttivo(x.k)
+    const v: (string | number)[] = [x.codice, x.metodo, x.strato ?? '']
+    if (k !== 1 || x.nota) v.push(k)
+    if (x.nota) v.push(x.nota)
+    while (v.length > 2 && v.at(-1) === '') v.pop()
+    return v
+  })) : ''
 }
 /** Dal testo della proprietà alle assegnazioni; un testo che non si capisce non dà niente. */
 export function leggiAssegnazioni(s: unknown): AssegnazioneBim[] {
@@ -351,7 +390,14 @@ export function leggiAssegnazioni(s: unknown): AssegnazioneBim[] {
     const j = JSON.parse(s) as unknown
     if (!Array.isArray(j)) return []
     return j.filter((x): x is string[] => Array.isArray(x) && typeof x[0] === 'string' && typeof x[1] === 'string' && !!metodo(x[1]))
-      .map((x) => (typeof x[2] === 'string' && x[2] ? { codice: x[0]!, metodo: x[1]!, strato: x[2] } : { codice: x[0]!, metodo: x[1]! }))
+      .map((x) => {
+        const a: AssegnazioneBim = { codice: x[0]!, metodo: x[1]! }
+        if (typeof x[2] === 'string' && x[2]) a.strato = x[2]
+        const k = correttivo(x[3] as unknown)
+        if (k !== 1) a.k = k
+        if (typeof x[4] === 'string' && x[4].trim()) a.nota = x[4].trim()
+        return a
+      })
   } catch { return [] }
 }
 
@@ -363,11 +409,13 @@ export function assegnazioniDaComputo(voci: { articolo: string; misure: Misurazi
     for (const r of v.misure) {
       if (!r.bim) continue
       const c = codice(v.articolo)
-      const k = `${r.bim.guid}|${c}|${r.bim.metodo}|${r.bim.strato ?? ''}`
+      const kr = correttivoRiga(r)
+      const k = `${r.bim.guid}|${c}|${r.bim.metodo}|${r.bim.strato ?? ''}|${kr}`
       if (visti.has(k)) continue
       visti.add(k)
       const l = out.get(r.bim.guid) ?? []
-      l.push({ codice: c, metodo: r.bim.metodo, ...(r.bim.strato ? { strato: r.bim.strato } : {}) })
+      l.push({ codice: c, metodo: r.bim.metodo, ...(r.bim.strato ? { strato: r.bim.strato } : {}),
+        ...(kr !== 1 ? { k: kr } : {}), ...(r.bim.nota ? { nota: r.bim.nota } : {}) })
       out.set(r.bim.guid, l)
     }
   }
@@ -381,11 +429,11 @@ export function statoElemento(e: ElementoBim, mis: Map<string, Set<string>>): St
   return n === 0 ? 'da computare' : n === e.strati.length ? 'computato' : 'parziale'
 }
 
-export interface DaRiprendere { codice: string; metodo: string; rifs: RifBim[] }
+export interface DaRiprendere { codice: string; metodo: string; k?: number; nota?: string; rifs: RifBim[] }
 /**
  * RIPRENDERE IL LAVORO: le assegnazioni memorizzate nel modello che il computo
  * non ha ancora (per quell'elemento o strato, nessuna voce con quel codice).
- * Raggruppate per codice e metodo: ogni gruppo diventa (o allunga) una voce.
+ * Raggruppate per codice, metodo e correttivo: ogni gruppo diventa (o allunga) una voce.
  */
 export function daRiprendere(m: ModelloBim, mis: Map<string, Set<string>>): DaRiprendere[] {
   const g = new Map<string, DaRiprendere>()
@@ -393,8 +441,8 @@ export function daRiprendere(m: ModelloBim, mis: Map<string, Set<string>>): DaRi
     for (const a of e.assegnazioni ?? []) {
       if (a.strato && !e.strati.some((s) => s.chiave === a.strato)) continue // lo strato non c'è più
       if (mis.get(`${e.guid}|${a.strato ?? ''}`)?.has(a.codice)) continue
-      const k = `${a.codice}\u0000${a.metodo}`
-      const x = g.get(k) ?? { codice: a.codice, metodo: a.metodo, rifs: [] }
+      const k = [a.codice, a.metodo, a.k ?? 1, a.nota ?? ''].join('\u0000')
+      const x = g.get(k) ?? { codice: a.codice, metodo: a.metodo, ...(a.k ? { k: a.k } : {}), ...(a.nota ? { nota: a.nota } : {}), rifs: [] }
       x.rifs.push({ guid: e.guid, ...(a.strato ? { strato: a.strato } : {}) })
       g.set(k, x)
     }

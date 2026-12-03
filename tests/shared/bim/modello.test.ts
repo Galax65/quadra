@@ -127,3 +127,42 @@ describe('le assegnazioni memorizzate nel modello', () => {
     expect(daRiprendere(m, mis)).toEqual([{ codice: 'Y', metodo: 'faccia-interna', rifs: [{ guid: 'A' }, { guid: 'B' }] }])
   })
 })
+
+describe('i correttivi', () => {
+  it('ferro per m³ di calcestruzzo: il correttivo è L2, la nota va nella descrizione', () => {
+    const { righe } = righeDaModello(modello(), [{ guid: 'A', strato: 'Mattone#1' }], 'strato-volume', { k: 100, nota: '100 kg/m³' })
+    expect(righe).toEqual([{ descrizione: 'M1 · PT · Mattone · 100 kg/m³', l1: 2.4, l2: 100, quantita: 240,
+      bim: { guid: 'A', strato: 'Mattone#1', metodo: 'strato-volume', nota: '100 kg/m³' } }])
+  })
+  it('anche a numero; un correttivo non valido vale 1', () => {
+    expect(righeDaModello(modello(), [{ guid: 'C' }], 'pezzi', { k: 2.5 }).righe[0]).toMatchObject({ n: 1, l2: 2.5, quantita: 2.5 })
+    for (const k of [0, NaN, Infinity, 1]) expect(righeDaModello(modello(), [{ guid: 'C' }], 'pezzi', { k }).righe[0]).not.toHaveProperty('l2')
+  })
+  it('l\'aggiornamento rilegge solo la misura del modello: i fattori aggiunti restano', () => {
+    const { righe } = righeDaModello(modello(), [{ guid: 'A' }], 'faccia-interna', { k: 0.5 })
+    const scritta = { ...righe[0]!, h: 3, quantita: 15, formule: { l1: '5+5', h: '1+2' } } // H messo a mano
+    const es = aggiornaDaModello([{ articolo: 'x', misure: [scritta] }], modello(12))
+    expect(es.voci[0]!.misure[0]).toMatchObject({ l1: 12, l2: 0.5, h: 3, quantita: 18, formule: { h: '1+2' } })
+    expect(es.cambiate).toBe(1)
+    // a numero: N torna 1, gli altri fattori restano
+    const p = righeDaModello(modello(), [{ guid: 'C' }], 'pezzi', { k: 4 }).righe
+    expect(aggiornaDaModello([{ articolo: 'x', misure: p }], modello()).voci[0]!.misure[0]).toMatchObject({ n: 1, l2: 4, quantita: 4 })
+  })
+  it('si memorizzano nel modello e si riprendono', () => {
+    const a = [{ codice: 'F.01', metodo: 'strato-volume', strato: 'Mattone#1', k: 100, nota: 'kg/m³' }, { codice: 'F.02', metodo: 'volume', k: 0.8 },
+      { codice: 'F.03', metodo: 'pezzi', nota: 'solo nota' }, { codice: 'F.04', metodo: 'pezzi' }]
+    const t = codificaAssegnazioni(a)
+    expect(t).toBe('[["F.01","strato-volume","Mattone#1",100,"kg/m³"],["F.02","volume","",0.8],["F.03","pezzi","",1,"solo nota"],["F.04","pezzi"]]')
+    expect(leggiAssegnazioni(t)).toEqual(a)
+    // dal computo: il correttivo è il prodotto dei fattori che non vengono dal modello
+    const m = modello()
+    const r = righeDaModello(m, [{ guid: 'A', strato: 'Mattone#1' }], 'strato-volume', { k: 100, nota: 'kg/m³' }).righe
+    const r1 = righeDaModello(m, [{ guid: 'A', strato: 'Mattone#1' }], 'strato-volume').righe
+    expect(assegnazioniDaComputo([{ articolo: 'f', misure: [...r, ...r1] }], (x) => x).get('A')).toEqual([
+      { codice: 'f', metodo: 'strato-volume', strato: 'Mattone#1', k: 100, nota: 'kg/m³' }, { codice: 'f', metodo: 'strato-volume', strato: 'Mattone#1' }])
+    // ripresa: gruppi distinti per correttivo
+    m.elementi[0]!.assegnazioni = [{ codice: 'F', metodo: 'volume', k: 100 }]
+    m.elementi[1]!.assegnazioni = [{ codice: 'F', metodo: 'volume', k: 120 }]
+    expect(daRiprendere(m, new Map()).map((g) => [g.k, g.rifs.length])).toEqual([[100, 1], [120, 1]])
+  })
+})

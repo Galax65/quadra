@@ -108,7 +108,7 @@ describe('le assegnazioni nel file IFC', () => {
   })
   it('si scrivono in un Pset «Quadra» e si rileggono; i Pset di prima si sostituiscono', () => {
     const dati = new Map([
-      [G, { assegnazioni: [{ codice: 'A.01', metodo: 'strato-area', strato: 'Intonaco è calce#1' }, { codice: "B'02", metodo: 'faccia-interna' }], stato: 'parziale' as const }],
+      [G, { assegnazioni: [{ codice: 'A.01', metodo: 'strato-area', strato: 'Intonaco è calce#1' }, { codice: "B'02", metodo: 'faccia-interna', k: 1.15, nota: 'sfrido 15%' }], stato: 'parziale' as const }],
       ['w2', { assegnazioni: [], stato: 'da computare' as const }],
       ['non-esiste', { assegnazioni: [{ codice: 'X', metodo: 'pezzi' }], stato: 'computato' as const }],
     ])
