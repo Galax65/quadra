@@ -18,12 +18,12 @@ describe('memoria dello studio — cosa è conoscenza e cosa no', () => {
   })
 
   it('niente parti di funzioni che Quadra non ha più (blocchi CAD, profili DXF)', () => {
-    expect(PARTI.map(p => p.id)).toEqual(['libreria-voci', 'categorie', 'modelli-struttura'])
+    expect(PARTI.map(p => p.id)).toEqual(['libreria-voci', 'categorie', 'modelli-struttura', 'azienda'])
     expect(PARTI.some(p => /dxf|cad|blocc/i.test(p.cosa))).toBe(false)
   })
 
   it('i tool si chiamano col loro nome, non con una lettera greca', () => {
-    expect(PARTI.map(p => p.tool).sort()).toEqual(['Amministrazione', 'Computo', 'Computo'])
+    expect(PARTI.map(p => p.tool).sort()).toEqual(['Amministrazione', 'Amministrazione', 'Computo', 'Computo'])
   })
 
   it('una parte compartimentata per studio usa la chiave del SUO studio', () => {
@@ -120,5 +120,26 @@ describe('memoria — importare UNISCE, non cancella', () => {
     expect(esiti.map(e => e.parte.id)).not.toContain('roba-del-2030')
     expect(esiti.map(e => e.parte.id)).not.toContain('profili-collaboratori')
     expect(esiti.length).toBe(2) // le due parti note sono entrate lo stesso
+  })
+})
+
+describe('memoria — i dati dello studio seguono il backup', () => {
+  const azienda = { name: 'Studio Prova', address: 'Via Roma 1', piva: '', short: 'SP', contatti: '', logo: 'data:image/png;base64,AAAA' }
+  it('si esportano, e su un computer nuovo arrivano interi (logo compreso)', () => {
+    const da = storeFinto({ 'hub:azienda': JSON.stringify(azienda) })
+    const file = esporta(da, { studio: 'Studio Prova' })
+    expect(file.parti['azienda']).toEqual(azienda)
+    const a = storeFinto()
+    importa(a, file)
+    expect(leggi(a, 'hub:azienda')).toEqual(azienda)
+  })
+  it('dove i dati dello studio ci sono già, restano quelli di qui', () => {
+    const file = esporta(storeFinto({ 'hub:azienda': JSON.stringify(azienda) }))
+    const a = storeFinto({ 'hub:azienda': JSON.stringify({ ...azienda, name: 'Studio Mio' }) })
+    importa(a, file)
+    expect(leggi(a, 'hub:azienda').name).toBe('Studio Mio')
+  })
+  it('è un dato unico: si mostra come «sì», non come numero di campi', () => {
+    expect(parteDi('azienda')!.unico).toBe(true)
   })
 })

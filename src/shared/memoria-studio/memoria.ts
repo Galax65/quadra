@@ -38,6 +38,8 @@ export interface ParteMemoria {
   fusione: Fusione
   /** Da dove viene: serve solo a raggruppare nell'interfaccia. */
   tool: 'Computo' | 'Amministrazione'
+  /** Un dato unico (non un elenco): si mostra come «sì», non come numero di campi. */
+  unico?: boolean
 }
 
 /**
@@ -69,6 +71,15 @@ export const PARTI: ParteMemoria[] = [
     chiave: 'hub:modelli-struttura',
     fusione: 'lista-unica',
     tool: 'Amministrazione',
+  },
+  {
+    id: 'azienda',
+    nome: 'Dati dello studio',
+    cosa: 'Nome, indirizzo, partita IVA e logo che compaiono nelle intestazioni dei documenti.',
+    chiave: 'hub:azienda',
+    fusione: 'oggetto',
+    tool: 'Amministrazione',
+    unico: true,
   },
 ]
 

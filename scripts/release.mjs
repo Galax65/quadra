@@ -20,6 +20,10 @@
  * si accumulano e usciranno col prossimo commit user-facing. Override esplicito
  * (`release.mjs major|minor|patch`) forza il rilascio.
  *
+ * RELEASE CANDIDATE: `npm run release -- rc` porta 0.x.y a 1.0.0-rc.1; da lì
+ * ogni rilascio automatico è la rc successiva (rc.2, rc.3…), e
+ * `npm run release -- finale` la chiude in 1.0.0. Vedi scripts/versione.mjs.
+ *
  * Idempotente: se HEAD è già un commit `release:` non fa nulla. Usato dal hook
  * .githooks/pre-push quando si pusha su main.
  */
@@ -29,6 +33,7 @@ import { resolve, dirname } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { createRequire } from 'node:module'
 import { syncReadme } from './sync-readme.mjs'
+import { bumpVer, eRc, TIPI } from './versione.mjs'
 
 const require = createRequire(import.meta.url)
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..')
@@ -49,15 +54,8 @@ if (!subjects.length) { console.log('release: nessun commit nuovo.'); process.ex
 
 const argv = process.argv.slice(2)
 const DRY = argv.includes('--dry')
-const override = argv.find((a) => !a.startsWith('--')) // major|minor|patch (X solo a mano)
-
-function bumpVer(v, t) {
-  const a = v.split('.').map(Number); while (a.length < 3) a.push(0)
-  if (t === 'major') { a[0]++; a[1] = 0; a[2] = 0 }
-  else if (t === 'minor') { a[1]++; a[2] = 0 }
-  else a[2]++
-  return a.slice(0, 3).join('.')
-}
+const override = argv.find((a) => !a.startsWith('--')) // major|minor|patch|rc|finale (vedi versione.mjs)
+if (override && !TIPI.includes(override)) { console.error(`release: tipo «${override}» non valido (${TIPI.join('|')})`); process.exit(1) }
 
 const USER_FACING = /^(feat|fix|perf)(\(|!|:)/i
 const TYPED = /^[a-z]+(\([^)]*\))?!?:/i
@@ -89,7 +87,10 @@ const changedFiles = sh(`git log ${range} --no-merges --name-only --format=`)
   .split('\n').map((s) => s.trim()).filter(Boolean)
 const touchesHub = changedFiles.some((f) =>
   f.startsWith('src/hub/') || f.startsWith('src/shared/') || f === 'main.js')
-const type = ['major', 'minor', 'patch'].includes(override) ? override
+// Durante la release candidate ogni rilascio è la rc successiva (solo correzioni):
+// niente minor/patch finché non si chiude con `npm run release -- finale`.
+const type = override ? override
+  : eRc(V.app.version) ? 'rc'
   : touchesHub ? 'minor' : 'patch'
 const items = toItems(subjects)
 const newVersion = bumpVer(V.app.version, type)

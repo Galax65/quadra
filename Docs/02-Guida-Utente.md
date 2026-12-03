@@ -157,9 +157,10 @@ In fondo alla barra laterale:
   voci usate (non i prezzari interi), misure, categorie, WBS, quadro economico, contabilità, atti.
 
 Mentre ci sono modifiche non salvate, ogni minuto Quadra scrive una **copia di recupero**: se il
-programma si chiude male, al riavvio chiede se ripristinarla. Libreria delle voci, analisi e
-modelli di struttura sono dello studio: si spostano su un altro computer da *Impostazioni →
-Backup dati*.
+programma si chiude male, al riavvio chiede se ripristinarla. Libreria delle voci, analisi,
+modelli di struttura, dati dello studio (intestazione e logo) e prezzari importati sono dello
+studio: si spostano su un altro computer da *Impostazioni → Backup dati* (un file `.json`).
+I lavori si spostano copiando i loro file `.quadra`.
 
 ## 8. I miei dati si salvano? Servono account o internet?
 

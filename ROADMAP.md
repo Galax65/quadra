@@ -4,46 +4,47 @@ Dove sta andando Quadra, versione per versione. Le novità già rilasciate sono 
 
 ## Numerazione delle versioni
 
-- **0.x.y** — `y` cresce con correzioni e piccoli ritocchi, `x` con un gruppo di funzioni nuove.
-- **0.9** — *release candidate*: nessuna funzione nuova, solo uso reale e correzioni.
-- **1.0** — lo stesso codice della 0.9, dopo un periodo d'uso senza errori su importi e stampe.
-- Le funzioni di computo assistito (AI, modello BIM) arrivano **dopo la 1.0**: prima un programma di contabilità affidabile, poi l'assistenza.
+- **0.x.y** — sviluppo: `x` cresce con un gruppo di funzioni nuove, `y` con correzioni e piccoli ritocchi. Ogni pubblicazione su `main` alza il numero da sé.
+- **1.0.0-rc.N** — *release candidate*: nessuna funzione nuova, solo uso reale e correzioni. Si apre con `npm run release -- rc`; da lì ogni pubblicazione è la rc successiva (rc.2, rc.3…), segnata su GitHub come *pre-release*.
+- **1.0.0** — lo stesso codice dell'ultima rc, dopo un periodo d'uso senza errori su importi e stampe (`npm run release -- finale`).
+- Tutto il resto — modello BIM, computo assistito, funzioni nuove — arriva **dopo la 1.0**: prima un programma di contabilità affidabile, poi il resto.
+
+*La roadmap prevedeva la «0.9» come release candidate; la numerazione automatica l'ha superata (siamo alla 0.31), quindi la release candidate si chiama 1.0.0-rc.1.*
 
 ## Verso la 1.0
 
-### 0.2 — funzioni complete ✓
-Computo con misure, categorie, WBS, lavori a corpo e oneri della sicurezza; offerte e quadro comparativo; stampe di progetto e di contabilità complete; appalto misto e offerta a prezzi unitari in contabilità.
+### Fatto
+- **Funzioni complete**: computo con misure, categorie, WBS, lavori a corpo e oneri della sicurezza; offerte e quadro comparativo; contratto, SAL, perizie, stato finale, conto finale e CRE; stampe di progetto e di contabilità complete; lavoro privato e revisione prezzi.
+- **Verifica degli importi al centesimo** contro atti già prodotti e controllati (vedi la checklist in fondo). Fatta rifacendo in Quadra un lavoro pubblico già chiuso: computo, perizia di variante, due SAL con certificati, stato finale, conto finale e CRE coincidono al centesimo. Le differenze trovate sono state corrette (importi per partita del libretto, stato finale non arrotondato, ritenuta progressiva, proroghe senza data, importo offerto da contratto, giorno della consegna) e le stampe di chiusura allineate agli atti firmati. I dati di quel lavoro non sono nel repository: i test usano dati inventati.
+- **XPWE**: giro completo esportazione/rilettura senza perdite (misure con formule e detrazioni, categorie, WBS, sicurezza, lavori a corpo, nuovi prezzi, analisi, prezzi con tutti i decimali), provato su un computo reale di 125 voci; contabilità «a tutto il SAL» in lettura e scrittura.
+- **Giornale dei lavori** collegato alla contabilità; **lavori a corpo** con aliquote dei corpi d'opera.
+- **Backup dei dati dello studio** su un altro computer: libreria voci con le analisi, modelli di struttura, dati dello studio (intestazione e logo) e prezzari importati, in un file che si reimporta unendo senza cancellare (*Impostazioni → Backup dati*). I lavori viaggiano nei loro file `.quadra`.
+- La prova end-to-end dell'app vera gira in automatico anche su **Windows** a ogni pubblicazione.
 
-### 0.3 — un'opera reale dall'inizio alla fine
-- [ ] Un intervento reale condotto interamente in Quadra: computo → gara (lista delle lavorazioni o offerte) → contratto → almeno due SAL con certificati di pagamento → stato finale e conto finale.
-- [x] Verifica degli importi al centesimo contro atti già prodotti e controllati (vedi la checklist in fondo). Fatta rifacendo in Quadra un lavoro pubblico già chiuso: computo, perizia di variante, due SAL con certificati, stato finale, conto finale e CRE coincidono al centesimo. Le differenze trovate sono state corrette (importi per partita del libretto, stato finale non arrotondato, ritenuta progressiva, proroghe senza data, importo offerto da contratto, giorno della consegna) e le stampe di chiusura allineate agli atti firmati. I dati di quel lavoro non sono nel repository: i test usano dati inventati.
-- [ ] Raccolta di ciò che manca o rallenta il lavoro: diventa la lista della 0.4.
+### Prima della release candidate (1.0.0-rc.1)
+- [ ] **Un'opera reale condotta interamente in Quadra**: computo → gara (lista delle lavorazioni o offerte) → contratto → almeno due SAL con certificati di pagamento → stato finale e conto finale.
+- [ ] **Raccolta di ciò che manca o rallenta il lavoro** durante quell'opera, e correzioni.
+- [ ] **Prova dell'installatore su Windows**: installazione, apertura e salvataggio dei progetti, stampe PDF.
+- [ ] **Backup e ripristino provati su un secondo computer** (il backup c'è e ha la sua prova automatica: manca la prova sul campo).
+- [ ] **PDF/A**: validare le stampe con veraPDF.
+- [ ] **Documentazione allineata**: guida interna, guida utente, README e schermate uguali all'interfaccia.
 
-### 0.4 — interoperabilità e Windows
-- [x] Contabilità in **XPWE**: lettura di un SAL «a tutto il SAL» e scrittura delle misure del SAL, partita per partita.
-- [x] Giro completo del formato di interscambio **XPWE**: esportazione da Quadra e rilettura senza perdite (misure con formule e detrazioni, categorie con l'ordine dei rami, WBS con i nomi, sicurezza, lavori a corpo con il sotto-computo, nuovi prezzi, analisi prezzi, prezzi con tutti i decimali). Provato con un test automatico e su un computo reale di 125 voci: identico dopo andata e ritorno. Le analisi dei file degli altri programmi si leggono, con le loro righe, spese generali e utile.
-- [ ] Backup e ripristino di un progetto completo su un altro computer.
-- [ ] Prova completa su **Windows**: installazione, apertura e salvataggio dei progetti, stampe PDF. *La prova end-to-end dell'app vera gira ora in automatico su Windows a ogni pubblicazione (GitHub Actions); resta la prova dell'installatore.*
-- [ ] Correzioni emerse dalla 0.3.
-
-### 0.5 – 0.8 — secondo le priorità
-- [ ] **Lettura IFC** (primo passo verso il modello BIM, vedi «Dopo la 1.0»).
-- [ ] **Firma del codice** per macOS: installazione senza passaggi manuali.
-- [ ] Libretto dei ferri.
-- [x] Giornale dei lavori collegato alla contabilità: la stampa richiama da sé SAL, verbali e riserve di ogni giorno.
-- [x] Lavori a corpo con percentuale di avanzamento per sottocomputo (aliquote dei corpi d'opera).
-- [ ] Cronoprogramma.
-- [ ] Versione **iPad** via web (Safari / PWA): comandi touch, uso offline. *In pausa: si riprende più avanti.*
-
-### 0.9 — release candidate
+### 1.0.0-rc.N — release candidate
 - [ ] Nessuna funzione nuova: solo uso reale e correzione degli errori.
 
 ### 1.0
-- [ ] Lo stesso codice della 0.9, se nel periodo di prova non emergono errori su importi o stampe.
+- [ ] Lo stesso codice dell'ultima rc, se nel periodo di prova non emergono errori su importi o stampe.
 
 ## Dopo la 1.0 — modello BIM e computo assistito
 
 Dopo la 1.0 il centro dello sviluppo è il **computo dal modello** e l'**assistenza dell'AI**. Ogni passo è utile anche da solo.
+
+### Spostati dopo la 1.0 (erano previsti prima)
+- [ ] **Firma del codice** per macOS (e Windows): installazione senza passaggi manuali. Richiede l'Apple Developer Program.
+- [ ] **Libretto dei ferri.**
+- [ ] **Cronoprogramma.**
+- [ ] Versione **iPad** via web (Safari / PWA): comandi touch, uso offline. *In pausa.*
+- [ ] **Lettura IFC**: è il primo passo del modello BIM, vedi sotto.
 
 ### IFC bidirezionale
 - [ ] **Lettura**: Quadra apre l'IFC (IFC4 / IFC2x3) esportato dal software di modellazione: elementi con GUID, tipo, piano, classificazione, materiali e strati, quantità e proprietà. Ogni riga di misura ricorda l'elemento da cui proviene.
@@ -76,7 +77,7 @@ Dopo la 1.0 il centro dello sviluppo è il **computo dal modello** e l'**assiste
 - Negli atti contabili non entra nulla che non sia stato attestato dal direttore dei lavori.
 - I dati di progetto non escono dal computer senza una scelta esplicita dell'utente; dove possibile, elaborazione in locale.
 
-## Checklist di verifica degli importi (0.3)
+## Checklist di verifica degli importi
 
 Stesso intervento, stessi prezzi, stesse misure: confrontare con atti già prodotti e controllati.
 

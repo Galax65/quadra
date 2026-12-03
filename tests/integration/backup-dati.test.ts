@@ -52,4 +52,12 @@ describe('backup dati: c\'è, ed è raggiungibile', () => {
   it('il backup è dello STUDIO: il catalogo esce dallo scomparto giusto', () => {
     expect(main).toMatch(/companyId: bkCompanyId\(\)/)
   })
+
+  it('porta anche i prezzari importati (IndexedDB), senza sovrascrivere quelli di questo computer', () => {
+    expect(main).toMatch(/tuttiIPrezzari\(\)/)
+    expect(main).toMatch(/ripristinaPrezzario\(/)
+    const arc = read('src/shared/prezzari/archivio.ts')
+    const i = arc.indexOf('export async function ripristinaPrezzario')
+    expect(arc.slice(i, i + 600)).toMatch(/if \(esiste\) return false/)
+  })
 })

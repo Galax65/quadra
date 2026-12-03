@@ -114,6 +114,13 @@ export const DOCS: DocEntry[] = [
     stato: 'vivo',
   },
   {
+    file: '08-Studio-IFC-Archicad.md',
+    title: '08 — Studio: computo dal modello IFC (Archicad)',
+    purpose: 'Studio preliminare: traduttore IFC di Archicad per il computo, pagina «Modello» in Lavoro, regole e gruppi di voci, elementi computati e non, ritorno verso Archicad',
+    when: 'Prima di cominciare il computo dal modello (dopo la 1.0)',
+    stato: 'vivo',
+  },
+  {
     file: 'Ripartenza.md',
     title: 'Ripartenza — dove eravamo rimasti',
     purpose: 'Stato del lavoro, cosa resta da fare e come si compila e si avvia (anche su Mac Intel)',

@@ -178,7 +178,7 @@ export const LAVORO_GUIDE: GuideSection = {
       bodyHtml: `<ul>
         <li>Il lavoro si salva in un file <code>.quadra</code> («Salva progetto», «Salva con nome…»): dentro c'è tutto, compreso l'elenco prezzi con le sole voci usate.</li>
         <li>Mentre ci sono modifiche non salvate, ogni minuto Quadra scrive una <b>copia di recupero</b>: se il programma si chiude male, al riavvio chiede se ripristinarla.</li>
-        <li>Libreria delle voci, analisi, categorie e modelli di struttura sono dello <b>studio</b>, non del lavoro: si portano su un altro computer da <b>Impostazioni → Backup dati</b>.</li>
+        <li>Libreria delle voci, analisi, modelli di struttura, dati dello studio e prezzari importati sono dello <b>studio</b>, non del lavoro: si portano su un altro computer da <b>Impostazioni → Backup dati</b>.</li>
       </ul>`,
     },
     {

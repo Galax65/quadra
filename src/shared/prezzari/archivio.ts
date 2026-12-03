@@ -100,6 +100,24 @@ export async function aggiornaRighePrezzario(filename: string, rows: PriceRow[])
   await tx('readwrite', (st) => st.put({ ...rec, rows, salvato: Date.now(), modificato: true }))
 }
 
+/** Tutti i prezzari dell'archivio, CON le voci: per il backup dei dati. */
+export async function tuttiIPrezzari(): Promise<RecordArchivio[]> {
+  return (await tx<RecordArchivio[]>('readonly', (st) => st.getAll())) || []
+}
+
+/**
+ * Rimette in archivio un prezzario da un backup, così com'era (anche le voci
+ * modificate a mano). Non sovrascrive: se un prezzario con lo stesso nome di
+ * file c'è già, resta quello di questo computer. Ritorna true se l'ha aggiunto.
+ */
+export async function ripristinaPrezzario(rec: RecordArchivio): Promise<boolean> {
+  if (!rec || typeof rec.filename !== 'string' || !rec.filename || !Array.isArray(rec.rows)) return false
+  const esiste = await tx<RecordArchivio>('readonly', (st) => st.get(rec.filename))
+  if (esiste) return false
+  await tx('readwrite', (st) => st.put(rec))
+  return true
+}
+
 /** Toglie un prezzario dall'archivio del programma. */
 export async function togliPrezzario(filename: string): Promise<void> {
   await tx('readwrite', (st) => st.delete(filename))

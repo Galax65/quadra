@@ -64,6 +64,8 @@ jobs:
       - name: Upload alla release
         uses: softprops/action-gh-release@v3
         with:
+          # 1.0.0-rc.N → «pre-release» su GitHub (scripts/versione.mjs)
+          prerelease: ${{ contains(github.ref_name, '-rc') }}
           files: |
             dist/*.dmg
             dist/*.zip
@@ -148,6 +150,8 @@ jobs:
       - name: Upload alla release
         uses: softprops/action-gh-release@v3
         with:
+          # 1.0.0-rc.N → «pre-release» su GitHub (scripts/versione.mjs)
+          prerelease: ${{ contains(github.ref_name, '-rc') }}
           files: |
             dist/*.exe
             dist/SHA256SUMS-windows.txt
@@ -193,6 +197,8 @@ jobs:
       - name: Upload alla release
         uses: softprops/action-gh-release@v3
         with:
+          # 1.0.0-rc.N → «pre-release» su GitHub (scripts/versione.mjs)
+          prerelease: ${{ contains(github.ref_name, '-rc') }}
           files: |
             dist/*.AppImage
             dist/*.tar.gz

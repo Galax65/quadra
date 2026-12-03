@@ -18,6 +18,7 @@ se qualcun altro ci mette mano), parti da qui.
 | [05 — Manutenzione e Troubleshooting](05-Manutenzione-e-Troubleshooting.md) | Aggiornare librerie, errori comuni, blocchi macOS/Windows | Quando qualcosa non va |
 | [06 — Una sola interfaccia](06-Interfaccia-unica.md) | Perché computo e contabilità devono essere la stessa schermata, e le tappe per arrivarci | Prima di toccare il guscio, la barra delle voci o la tabella di misura |
 | [07 — Un lavoro, un modulo](07-Un-lavoro-un-modulo.md) | Computo e contabilità come lo STESSO modulo: un lavoro, una catena di revisioni, una schermata, un pannello prezzi, una stampa | Prima di toccare la schermata delle misure, il pannello prezzi, le stampe o la sidebar |
+| [08 — Studio: computo dal modello IFC (Archicad)](08-Studio-IFC-Archicad.md) | Studio preliminare: traduttore IFC di Archicad per il computo, pagina «Modello» in Lavoro, regole e gruppi di voci, elementi computati e non, ritorno verso Archicad | Prima di cominciare il computo dal modello (dopo la 1.0) |
 | [Ripartenza — dove eravamo rimasti](Ripartenza.md) | Stato del lavoro, cosa resta da fare e come si compila e si avvia (anche su Mac Intel) | A inizio sessione, prima di riprendere il lavoro o di preparare un pacchetto |
 <!-- AUTO:docs:index:END -->
 

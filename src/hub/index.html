@@ -73,7 +73,7 @@
                blocco, come si computa, le Analisi Prezzi già fatte). Vive nel browser di
                QUESTA macchina: finché non c'è il server aziendale, esportarla è l'unico modo
                per darla al collega, portarla sul PC nuovo e non perderla se il disco muore. -->
-          <button type="button" class="side-set-appearance" onclick="openBackup()" title="Backup dei dati dello studio: libreria voci con le Analisi Prezzi, categorie, modelli di struttura">
+          <button type="button" class="side-set-appearance" onclick="openBackup()" title="Backup dei dati dello studio: libreria voci con le Analisi Prezzi, modelli di struttura, dati dello studio, prezzari importati">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/><path d="M9 7h7M9 11h5"/></svg>
             <span class="side-set-lbl">Backup dati</span>
             <span class="side-set-caret" aria-hidden="true">→</span>
@@ -195,7 +195,7 @@
           <button class="cl-close" onclick="closeBackup()" title="Chiudi (Esc)">✕</button>
         </div>
         <div class="cl-body">
-          <p>Qui salvi quello che lo studio ha costruito mentre lavorava e che non sta dentro un singolo progetto: le voci composte con le loro <b>Analisi Prezzi</b>, il vocabolario delle categorie e i modelli di struttura (categorie e WBS).</p>
+          <p>Qui salvi quello che lo studio ha costruito mentre lavorava e che non sta dentro un singolo progetto: le voci composte con le loro <b>Analisi Prezzi</b>, i modelli di struttura (categorie e WBS), i <b>dati dello studio</b> per le intestazioni e i <b>prezzari importati</b>. I lavori no: stanno nei loro file <code>.quadra</code>, che si copiano come qualunque file.</p>
           <p class="bk-warn" id="bk-warn">Questi dati stanno <b>solo su questo computer</b>, perché per ora non c'è un server aziendale che li tenga insieme per tutti. Finché non ci sarà, il backup è il modo per passarli a un collega, spostarli su un altro PC o non perderli.</p>
           <div id="bk-list" class="bk-list"><!-- inventario, via JS --></div>
           <div class="bk-acts">

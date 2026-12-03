@@ -187,9 +187,9 @@ completa è dentro il programma: il pulsante **?** nella barra di Lavoro, o **F1
 | | |
 |---|---|
 | ✅ Fatto | Computo, contratto, SAL, perizie, stato finale e CRE nella stessa schermata; opera pubblica o privata; tutte le stampe contabili con i riferimenti dell'art. 12 All. II.14; documenti del lavoro (verbali e atti di perizia) anche in Word; revisione prezzi (art. 60); preventivi da file e confronto voce per voce; voci in gruppo e copiate con le misure, aggiornamento al prezzario nuovo; XPWE in lettura e scrittura; PDF/A; guida nel programma; Mac, Windows e Linux. |
-| 🔜 Prossimo | Un'opera reale condotta per intero in Quadra; prova dell'installatore su Windows (la prova dell'app vera ci gira già in automatico); backup e ripristino su un altro computer; revisione dell'interfaccia. |
-| 🎯 Verso la 1.0 | ✅ importi verificati al centesimo contro gli atti di un lavoro pubblico già chiuso; da fare: firma del codice su macOS, poi la 0.9 (solo uso reale e correzioni). |
-| 🌱 Dopo la 1.0 | Computo dal modello **IFC**, proposta assistita delle voci di prezzario, misure da PDF e DXF. |
+| 🔜 Prossimo | Un'opera reale condotta per intero in Quadra e le correzioni che ne escono; prova dell'installatore su Windows (la prova dell'app vera ci gira già in automatico); backup dei dati provato su un secondo computer; validazione PDF/A; documentazione allineata. |
+| 🎯 Verso la 1.0 | ✅ importi verificati al centesimo contro gli atti di un lavoro pubblico già chiuso; poi la release candidate **1.0.0-rc.1**: nessuna funzione nuova, solo uso reale e correzioni. |
+| 🌱 Dopo la 1.0 | Computo dal modello **IFC**, proposta assistita delle voci di prezzario, misure da PDF e DXF; firma del codice, libretto dei ferri, cronoprogramma, versione iPad. |
 
 Il dettaglio è nella [roadmap](ROADMAP.md); le novità di ogni versione nel
 [CHANGELOG](CHANGELOG.md).

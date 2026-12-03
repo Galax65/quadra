@@ -227,6 +227,35 @@ async function esegui(win) {
     if(g){ D.dispatchEvent(new W.KeyboardEvent('keydown',{key:'Escape',bubbles:true})); await w(200); }
     return { ok: !!g && /Opera pubblica o privata/i.test(t) && /Documenti del lavoro/i.test(t), dettaglio: g ? capitoli+' voci nell’indice' : 'la guida non si apre' }`)
 
+  // il backup dei dati dello studio: quello che NON sta nel file .quadra (dati dello
+  // studio, prezzari importati) esce in un file e rientra su un computer «vuoto»
+  await passo('backup dei dati: dati dello studio e prezzari importati, esporta e reimporta', `
+    const idb=(modo,fn)=>new Promise((res,rej)=>{ const rq=indexedDB.open('quadra-prezzari',1);
+      rq.onupgradeneeded=()=>rq.result.createObjectStore('prezzari',{keyPath:'filename'});
+      rq.onsuccess=()=>{ const db=rq.result, t=db.transaction('prezzari',modo), r=fn(t.objectStore('prezzari')); t.oncomplete=()=>{db.close(); res(r&&r.result)}; t.onerror=()=>rej(t.error) }; rq.onerror=()=>rej(rq.error) });
+    const az={ name:'Studio Prova e2e', address:'Via Prova 1', piva:'', short:'SP', contatti:'', logo:'' };
+    localStorage.setItem('hub:azienda', JSON.stringify(az));
+    await idb('readwrite', st=>st.put({ filename:'prova-e2e.xlsx', regione:'Prova', anno:'2026', rows:[{ code:'E2E.01', desc:'Voce di prova', um:'m²', price:12.34 }], salvato:Date.now(), modificato:true }));
+    window.openBackup(); await w(600);
+    const righe=[...document.querySelectorAll('#bk-list .bk-row')].map(r=>r.textContent.replace(/\\s+/g,' '));
+    const vede=righe.some(t=>/Prezzari importati.*1$/.test(t.trim())) && righe.some(t=>/Dati dello studio.*sì$/.test(t.trim()));
+    const blobs=[]; const cou=URL.createObjectURL; URL.createObjectURL=(b)=>{ blobs.push(b); return cou.call(URL,b) };
+    await window.backupEsporta(); await w(300); URL.createObjectURL=cou;
+    const file=JSON.parse(await blobs.pop().text());
+    const esce=(file.prezzari||[]).some(p=>p.filename==='prova-e2e.xlsx' && p.modificato) && file.parti.azienda && file.parti.azienda.name===az.name;
+    // il computer nuovo: niente dati dello studio, niente prezzari
+    localStorage.removeItem('hub:azienda'); await idb('readwrite', st=>st.delete('prova-e2e.xlsx'));
+    const conferma=window.confirm, avviso=window.alert; let detto='';
+    window.confirm=()=>true; window.alert=(m)=>{ detto=String(m) };
+    const inp=document.getElementById('bk-file'); const d=new DataTransfer(); d.items.add(new File([JSON.stringify(file)],'backup.json')); inp.files=d.files;
+    await window.backupImporta(inp); await w(300);
+    window.confirm=conferma; window.alert=avviso;
+    const rec=await idb('readonly', st=>st.get('prova-e2e.xlsx'));
+    const torna=!!rec && rec.rows.length===1 && rec.modificato===true && JSON.parse(localStorage.getItem('hub:azienda')||'{}').name===az.name;
+    window.closeBackup();
+    await idb('readwrite', st=>st.delete('prova-e2e.xlsx')); localStorage.removeItem('hub:azienda');
+    return { ok: vede && esce && torna, dettaglio: (vede?'elenco giusto':'elenco: '+righe.join(' | '))+', '+(esce?'esportati':'export incompleto')+', '+(torna?'reimportati':'non tornati')+' — '+detto.split('\\n')[0] }`)
+
   // i lavori recenti: si salva nella cartella dei progetti, il file va nei recenti,
   // e dai recenti si riapre (lo chiede Lavoro, come dalla pagina iniziale)
   const cartella = path.join(DATI, 'lavori')

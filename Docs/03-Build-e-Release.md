@@ -96,8 +96,29 @@ versione che salta da solo a ogni tool nuovo dice poco a chi installa.
 X non si alza mai da solo: `release.mjs` calcola solo Y e Z. Per alzarlo:
 
 ```bash
-npm run bump -- major "nasce il tool <nome>"
+npm run bump -- major
 ```
+
+### Release candidate e 1.0
+
+Prima della 1.0 c'è un periodo di **release candidate**: nessuna funzione nuova, solo uso
+reale e correzioni (vedi [ROADMAP](../ROADMAP.md)). La numerazione la calcola
+[scripts/versione.mjs](../scripts/versione.mjs):
+
+```
+0.31.0 ──rc──▶ 1.0.0-rc.1 ──push──▶ 1.0.0-rc.2 ──push──▶ … ──finale──▶ 1.0.0
+```
+
+- **Aprire la RC**: con i commit da rilasciare già fatti, `npm run release -- rc` crea il
+  commit `release: Quadra v1.0.0-rc.1` e il tag; poi `git push`.
+- **Durante la RC**: ogni push su `main` porta da solo alla rc successiva (rc.2, rc.3…), qualunque
+  file tocchi. `minor`/`patch` sono rifiutati: per uscire dalla RC si chiude.
+- **Chiudere con la 1.0**: `npm run release -- finale` trasforma `1.0.0-rc.N` in `1.0.0`
+  (stesso codice dell'ultima rc), poi `git push`.
+
+Su GitHub le release con `-rc` nel tag escono come **pre-release** (release.yml), così chi
+cerca la versione stabile non le prende per buone. Gli installer accettano il suffisso: su
+Windows il numero interno resta `1.0.0.x`.
 
 ## 5. Pubblicare una nuova versione (procedura reale, automatica)
 
@@ -122,9 +143,10 @@ Il push del tag fa partire [release.yml](../.github/workflows/release.yml): dopo
 minuto, su **GitHub → Releases**, la release `vX.Y.Z` ha allegati sia il `.dmg`/`.zip` macOS
 che l'`.exe` Windows, pronti da scaricare.
 
-> 💡 **Override esplicito**: `node scripts/release.mjs major|minor|patch` forza il tipo di bump
-> (serve solo per la **X** dell'app, che segna il numero di tool e non si alza mai da sola).
-> `npm run bump -- <tool> <major|minor|patch> "voce changelog"` resta per bump manuali una tantum.
+> 💡 **Override esplicito**: `npm run release -- major|minor|patch|rc|finale` forza il tipo di
+> rilascio (serve per la **X**, che non si alza mai da sola, e per aprire o chiudere la release
+> candidate). `npm run bump -- <major|minor|patch|rc|finale>` cambia solo il numero, senza
+> commit né tag.
 
 ## 6. Controlli automatici (CI)
 
