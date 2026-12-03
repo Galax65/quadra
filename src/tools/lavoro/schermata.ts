@@ -17,6 +17,7 @@ import {
 import {
   NOME_FASE, importiRevisione, importiContratto, importiAvanzamento, prezzoIn, quantitaVoce, quantitaEseguita, rigaDi, misurata, contratto,
   numeroDi, revisione, sigla, strutturaDi, vociEccedenti, totaleSotto, quotaDaSotto, importiPerizia, contoFinale, vigente, offertaModificabile, ribassoArticolo, type ImportiPerizia, type Lavoro, type Revisione, type Voce, type Articolo, type Avanzamento, importoEseguito } from '../../shared/lavoro'
+import type { LavoroRecente } from '../../shared/bus'
 import { importoQta } from '../../shared/importo'
 import { CAT_SEP } from '../../shared/xpwe/xpwe'
 import { ordinaVoci } from '../../shared/ordine-computo'
@@ -382,20 +383,46 @@ export function paginaRevisione(l: Lavoro, r: Revisione, vista: Vista, selbar = 
   </section>`
 }
 
+/** Data e ora di un file, all'italiana: «oggi alle 10:42», «ieri…», «03/12/2026». */
+function quando(ms: number, adesso = Date.now()): string {
+  const d = new Date(ms), g = (x: Date): string => x.toLocaleDateString('it-IT')
+  const ora = d.toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' })
+  if (g(d) === g(new Date(adesso))) return `oggi alle ${ora}`
+  if (g(d) === g(new Date(adesso - 864e5))) return `ieri alle ${ora}`
+  return g(d)
+}
+
 /**
- * Il lavoro appena aperto, senza revisioni: le due strade, e basta. Il resto
- * (import XPWE, file .quadra) sta nella finestra del nuovo computo, «Parti da»;
- * contabilità da XPWE e dati del lavoro sono nella barra laterale.
+ * Il lavoro vuoto (anche all'avvio del programma): cominciare, o riprendere.
+ * Cominciare: un computo (vuoto, copiato o da XPWE: «Parti da») o, per un lavoro
+ * privato, la contabilità. Riprendere: un lavoro salvato, i recenti (solo app
+ * desktop: li manda l'hub), o l'esempio per provare il programma.
  */
-export function paginaVuota(l: Lavoro): string {
+export function paginaVuota(l: Lavoro, recenti: LavoroRecente[] = []): string {
+  const nuovo = !!l.dati.oggetto
+  const elenco = recenti.length ? `
+      <h2 class="lv-vuoto__h">Lavori recenti</h2>
+      <ul class="lv-recenti">${recenti.map((x) => `
+        <li><button class="lv-recenti__b" onclick="lvApriLavoro(${esc(q(x.percorso))})" title="${esc(x.percorso)}">
+          <span class="lv-recenti__n">${esc(x.nome)}</span>
+          <span class="lv-recenti__d">${esc(x.cartella)}</span>
+          <span class="lv-recenti__t">${esc(quando(x.modificato))}</span>
+        </button></li>`).join('')}
+      </ul>` : ''
   return `<section class="lv-page lv-vuoto">
     <div class="lv-vuoto__box">
-      <h1>${esc(l.dati.oggetto ? String(l.dati.oggetto) : 'Un lavoro nuovo')}</h1>
-      <p>Si comincia da un computo (vuoto, copiato o importato da XPWE); per un lavoro privato anche dalla contabilità, senza computo.</p>
+      <h1>${esc(nuovo ? String(l.dati.oggetto) : 'Quadra · computo e contabilità')}</h1>
+      <h2 class="lv-vuoto__h">Comincia</h2>
+      <p>Un computo (vuoto, copiato o importato da XPWE); per un lavoro privato anche la contabilità, senza computo.</p>
       <div class="lv-vuoto__az">
         <button class="ehb-btn ehb-btn--accent-soft" onclick="lvNuovoComputo()">＋ Nuovo computo…</button>
         <button class="ehb-btn" onclick="lvContabilitaLibera()">＋ Contabilità senza computo…</button>
       </div>
+      <h2 class="lv-vuoto__h">Riprendi</h2>
+      <div class="lv-vuoto__az">
+        <button class="ehb-btn" onclick="lvApriLavoro()" title="Un lavoro salvato (.quadra): computo, contratto e contabilità insieme">⇪ Apri un lavoro…</button>
+        <button class="ehb-btn ehb-btn--ghost" onclick="lvApriEsempio()" title="Un computo dimostrativo di 10 voci, per provare il programma: non tocca niente di tuo">◇ Apri l'esempio</button>
+      </div>${elenco}
     </div>
   </section>`
 }

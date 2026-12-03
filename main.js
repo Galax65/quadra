@@ -33,6 +33,60 @@ function scriviSicuro(full, content) {
   fs.renameSync(tmp, full)
 }
 
+/* I LAVORI RECENTI: gli ultimi file .quadra aperti o salvati, per la pagina
+   iniziale. Si tengono nella configurazione di Quadra (cartella dati), solo i
+   percorsi; un file spostato o cancellato sparisce dall'elenco da solo. */
+const MAX_RECENTI = 8
+const eProgetto = (p) => typeof p === 'string' && /\.(quadra|ehub)$/i.test(p)
+function ricordaRecente(p) {
+  if (!eProgetto(p)) return
+  const cfg = readConfig()
+  const prima = Array.isArray(cfg.recenti) ? cfg.recenti.filter((x) => x && x !== p) : []
+  writeConfig({ ...cfg, recenti: [p, ...prima].slice(0, MAX_RECENTI) })
+}
+function dimenticaRecente(p) {
+  const cfg = readConfig()
+  if (Array.isArray(cfg.recenti)) writeConfig({ ...cfg, recenti: cfg.recenti.filter((x) => x !== p) })
+}
+/** Legge un progetto e lo mette in cima ai recenti. Ritorna { path, content } | { error, mancante? }. */
+function leggiProgetto(p) {
+  if (!eProgetto(p)) return { error: 'non è un file di Quadra' }
+  if (!fs.existsSync(p)) { dimenticaRecente(p); return { error: 'il file non c\'è più', mancante: true } }
+  const content = fs.readFileSync(p, 'utf8')
+  ricordaRecente(p)
+  return { path: p, content }
+}
+ipcMain.handle('ehub:recenti', async () => {
+  const lista = Array.isArray(readConfig().recenti) ? readConfig().recenti : []
+  const out = []
+  for (const p of lista) {
+    try {
+      const st = fs.statSync(p)
+      out.push({ percorso: p, nome: path.basename(p).replace(/\.(quadra|ehub)$/i, ''), cartella: path.dirname(p), modificato: st.mtimeMs })
+    } catch (e) { /* spostato o cancellato: non si mostra */ }
+  }
+  return out
+})
+// «Apri»: la finestra del sistema, nella cartella dei progetti.
+ipcMain.handle('ehub:apri-progetto', async () => {
+  try {
+    const win = BrowserWindow.getFocusedWindow()
+    const cfg = readConfig()
+    const res = await dialog.showOpenDialog(win, {
+      title: 'Apri un lavoro di Quadra',
+      defaultPath: cfg.projectDir && fs.existsSync(cfg.projectDir) ? cfg.projectDir : app.getPath('documents'),
+      filters: [{ name: 'Progetto Quadra', extensions: ['quadra', 'ehub'] }],
+      properties: ['openFile'],
+    })
+    if (res.canceled || !res.filePaths || !res.filePaths.length) return { canceled: true }
+    return leggiProgetto(res.filePaths[0])
+  } catch (err) { return { error: String((err && err.message) || err) } }
+})
+// Un lavoro recente, dal suo percorso (solo file .quadra/.ehub).
+ipcMain.handle('ehub:leggi-progetto', async (_e, { path: p }) => {
+  try { return leggiProgetto(p) } catch (err) { return { error: String((err && err.message) || err) } }
+})
+
 /* LA COPIA DI RECUPERO: il lavoro non ancora salvato, scritto ogni minuto
    dall'hub nella cartella dati di Quadra. Il «Salva» la cancella; al riavvio,
    se c'è, l'hub chiede se ripristinarla. */
@@ -58,6 +112,7 @@ ipcMain.handle('ehub:save-project', async (_e, { filename, content }) => {
     const safe = path.basename(String(filename || 'progetto.quadra'))
     const full = path.join(dir, safe)
     scriviSicuro(full, content)
+    ricordaRecente(full)
     return { path: full }
   } catch (err) {
     return { error: String((err && err.message) || err) }
@@ -82,6 +137,7 @@ ipcMain.handle('ehub:save-project-as', async (_e, { filename, content }) => {
     const full = res.filePath.toLowerCase().endsWith('.quadra') ? res.filePath : res.filePath + '.quadra'
     scriviSicuro(full, content)
     writeConfig({ ...readConfig(), projectDir: path.dirname(full) })
+    ricordaRecente(full)
     return { path: full }
   } catch (err) {
     return { error: String((err && err.message) || err) }
@@ -94,6 +150,7 @@ ipcMain.handle('ehub:save-project-to', async (_e, { path: p, content }) => {
     if (!p || typeof p !== 'string' || !p.toLowerCase().endsWith('.quadra')) return { error: 'percorso non valido' }
     if (!fs.existsSync(path.dirname(p))) return { error: 'cartella non trovata' }
     scriviSicuro(p, content)
+    ricordaRecente(p)
     return { path: p }
   } catch (err) {
     return { error: String((err && err.message) || err) }

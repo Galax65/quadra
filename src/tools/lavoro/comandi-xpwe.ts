@@ -3,7 +3,10 @@
  * (Diviso da main.ts: vedi l'intestazione di main.ts.)
  */
 import { CAMPI_DATI_GENERALI, normalizzaDatiGenerali } from '../../shared/dati-generali'
-import { type MisuraDatata, confrontaConXpwe, contratto, giornoDi, importaAnalisi, importaMisureSal, importaPerizia, impostaDati, modificabile, nuovoSal, proponiGruppi, salDaXpwe, sigla, statoFinaleDaXpwe, vigente } from '../../shared/lavoro'
+import { type MisuraDatata, confrontaConXpwe, contratto, giornoDi, importaAnalisi, importaMisureSal, importaPerizia, impostaDati, modificabile, nuovoComputo, nuovoSal, numeroProposto, proponiGruppi, salDaXpwe, sigla, statoFinaleDaXpwe, vigente } from '../../shared/lavoro'
+import { sendToHub } from '../../shared/bus'
+// il computo d'esempio della pagina iniziale: incorporato nel programma (anche nel browser)
+import ESEMPIO_XPWE from '../../../esempi/Computo-dimostrativo.xpwe?raw'
 import { openModal } from '../../shared/ui/components/modal'
 import { type VoceComputo, parseXpwe, xpweToVoci } from '../../shared/xpwe/xpwe'
 import { lvNuovoComputo } from './comandi-revisioni'
@@ -256,9 +259,15 @@ export async function fileXpwe(input: HTMLInputElement): Promise<void> {
     catch (e) { toast('File XPWE non leggibile: ' + ((e as Error).message || e)) }
     return
   }
-  const r = rev(); if (!f || !r) return
+  if (!f) return
+  importaComputoXpwe(f.name, await f.text())
+}
+
+/** Un computo XPWE (il testo del file) nella revisione aperta, con i dati generali se il lavoro non li ha. */
+export function importaComputoXpwe(nome: string, testo: string): void {
+  const r = rev(); if (!r) return
   try {
-    const doc = parseXpwe(await f.text())
+    const doc = parseXpwe(testo)
     const voci = xpweToVoci(doc)
     if (!voci.length) { toast('Il file non contiene voci di computo'); return }
     let nAnalisi = 0
@@ -267,7 +276,24 @@ export async function fileXpwe(input: HTMLInputElement): Promise<void> {
       nAnalisi = x.analisi
       const dg = (doc as { datiGenerali?: unknown }).datiGenerali
       return dg && !l.dati.oggetto ? impostaDati(x.lavoro, normalizzaDatiGenerali(dg)) : x.lavoro
-    }, `${voci.length} voci importate da ${f.name} in ${sigla(r.numero)}`)
+    }, `${voci.length} voci importate da ${nome} in ${sigla(r.numero)}`)
     if (nAnalisi) toast(`${voci.length} voci importate · ${nAnalisi} con la loro analisi prezzi`)
   } catch (e) { toast('File XPWE non leggibile: ' + ((e as Error).message || e)) }
+}
+
+/* ── La pagina iniziale: aprire un lavoro, un recente, l'esempio ─────────── */
+
+/** «Apri un lavoro…» o un lavoro recente: lo apre l'hub (il file è dell'intero programma). */
+export function lvApriLavoro(percorso?: string): void {
+  sendToHub(percorso ? { type: 'app:apri-progetto', percorso } : { type: 'app:apri-progetto' })
+}
+
+/** Il computo d'esempio, in questo lavoro ancora vuoto: per provare il programma senza rischi. */
+export function lvApriEsempio(): void {
+  if (L.revisioni.length || L.avanzamenti.length) { toast('L\'esempio si apre in un lavoro vuoto: «Nuovo» in basso a sinistra'); return }
+  let id = ''
+  aggiorna((l) => { const r = nuovoComputo(l, { fase: 'esecutivo', numero: numeroProposto(l), data: oggi(), nome: 'Esempio' }); id = r.id; return r.lavoro })
+  if (!id) return
+  apri(id)
+  importaComputoXpwe('Computo dimostrativo', ESEMPIO_XPWE)
 }

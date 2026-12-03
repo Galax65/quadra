@@ -68,6 +68,7 @@ export const LAVORO_GUIDE: GuideSection = {
       id: 'computo',
       title: 'Il computo',
       bodyHtml: `<ul>
+        <li>La pagina iniziale: «⇪ Apri un lavoro…», i <b>lavori recenti</b> (app desktop: gli ultimi aperti o salvati, un clic e si riprende) e «◇ Apri l'esempio», un computo dimostrativo per provare il programma.</li>
         <li>«＋ Nuovo computo…» (fase PFTE, definitivo o esecutivo): in «Parti da» un computo vuoto, una copia di un altro, o un file XPWE o .quadra, che si sceglie con «Crea».</li>
         <li><b>Le voci</b> si aggiungono dall'elenco prezzi a destra o con «＋ Voce libera». Sotto ogni voce ci sono le sue <b>misure</b>, come nel foglio di computo: Par.ug. · Lung. · Larg. · H/peso, e la riga <b>SOMMANO</b> con quantità, prezzo e importo.</li>
         <li><b>Categorie e WBS</b> (albero, DATI DEL LAVORO): supercategorie, categorie e sottocategorie; la vista e le stampe seguono l'ordine della struttura. Ordinando per <b>Categorie</b> o <b>WBS</b>, ogni ramo dice quante voci contiene e il loro importo, e si apre o si chiude con ▾/▸; «▸ Chiudi i rami» li chiude tutti, per aprire solo quello che serve, e «▾ Apri i rami» li riapre.</li>

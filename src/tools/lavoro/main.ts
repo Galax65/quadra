@@ -30,7 +30,7 @@
  *  - comandi-pannello.ts     il pannello prezzi a destra e il prezzario a pagina intera.
  * Le PAGINE (HTML puro) restano nei loro moduli: schermata.ts, contabilita.ts, …
  */
-import { type HubToTool, applySuiteAesthetics, bindThemeShortcut, onHubMessage, sendToHub } from '../../shared'
+import { type HubToTool, type LavoroRecente, applySuiteAesthetics, bindThemeShortcut, onHubMessage, sendToHub } from '../../shared'
 import { oggiISO } from '../../shared/date-it'
 import { type AnalisiPrezzi, type Lavoro, type Revisione, alberoLavoro, analisiDi, contratto, datiContabilita, vigente } from '../../shared/lavoro'
 import { impostaStileStampaPdf, impostaStudioStampe } from '../../shared/stampa/registro-pdf'
@@ -57,7 +57,7 @@ import { lvCre, lvDatiSal, lvEmetti, lvMostra, lvNuovaPerizia, lvNuovoSal, lvPre
 import { lvAiuto, lvFormatoAperto, lvStampa, stampaDocumento, vociPerStampa } from './comandi-stampe'
 import { lvModApplica, lvModSalva, lvStrElimina, lvStrNuova, lvStrRinomina, lvStrSposta, lvWbsCodice, lvWbsDescr, lvWbsElimina, lvWbsNuovo, modelliStruttura } from './comandi-struttura'
 import { lvCerca, lvDragFine, lvDragSopra, lvDragVoce, lvDropVoce, lvDuplica, lvElimina, lvEspandiTutte, lvMenuAltro, lvMenuPagina, lvMenuVoce, lvMisAggiungi, lvMisCopia, lvMisDaVoce, lvMisDuplica, lvMisElimina, lvMisIncolla, lvMisIncollaTutte, lvMisMenu, lvMisSet, lvMisSposta, lvMisTasti, lvMisVediVoce, lvModificaVoce, lvOrdine, lvPzMenu, lvSetPrezzo, lvSetQta, lvToggleMisure, lvVoceLibera, lvVoceSposta, lvGruppo, lvGruppiTutti } from './comandi-voci'
-import { fileXpwe, importSalPossibile, lvApriDati, lvConfrontaXpwe, lvDato, lvImportaXpwe, lvImportaXpwePerizia, lvImportaXpweSal } from './comandi-xpwe'
+import { fileXpwe, importSalPossibile, lvApriDati, lvApriEsempio, lvApriLavoro, lvConfrontaXpwe, lvDato, lvImportaXpwe, lvImportaXpwePerizia, lvImportaXpweSal } from './comandi-xpwe'
 import { paginaContabilita } from './contabilita'
 import { paginaDati } from './dati-pagina'
 import { paginaElencoPrezzi } from './elenco-prezzi-pagina'
@@ -100,6 +100,8 @@ function ritrovaFuoco(k: string | null): void {
 /** La pagina che si sta guardando: la tappa o la pagina di dati aperta. */
 const chiavePagina = (): string => `${corrente ?? ''}|${av()?.id ?? rev()?.id ?? ''}`
 let paginaDisegnata = ''
+/** I lavori recenti (app desktop): li manda l'hub, per la pagina iniziale. */
+let recenti: LavoroRecente[] = []
 
 function disegna(): void {
   annullaRidisegno()
@@ -127,7 +129,7 @@ function disegna(): void {
     : corrente === '§economie' ? paginaEconomie(L)
     : corrente === '§scadenze' ? paginaScadenze(L, contabilitaMotore(L), oggiISO())
     : corrente === '§registro-atti' ? paginaRegistroAtti(L, _verifiche)
-    : a ? paginaAvanzamento(L, a, vista) : r ? paginaRevisione(L, r, vista, barraSelezioneHtml(r)) : paginaVuota(L)
+    : a ? paginaAvanzamento(L, a, vista) : r ? paginaRevisione(L, r, vista, barraSelezioneHtml(r)) : paginaVuota(L, recenti)
   // nel SAL l'elenco prezzi è quello del contratto: si consulta, e «＋» porta la voce nel libretto
   // «questo lavoro» nel pannello: si legge sempre com'è adesso
   if (pz.altro?.stesso) pz.altro.lavoro = L
@@ -279,6 +281,7 @@ onHubMessage((hm) => {
     const s = m.state as Lavoro
     if (s && s.versione === 1) { impostaL(s); impostaCorrente(null); apri(L.revisioni.at(-1)?.id ?? null) }
   }
+  if (m.type === 'hub:recenti') { recenti = (m.elenco as LavoroRecente[]) || []; if (!rev() && !av() && !corrente) render() }
   if (m.type === 'hub:vai-a' && m.fase) apri(String(m.fase))
   if (m.type === 'hub:apri-documento' && m.fase && m.tipo) { apri(String(m.fase)); void stampaDocumento(String(m.tipo)) }
   if (m.type === 'hub:comando') {
@@ -321,7 +324,7 @@ Object.assign(window, {
   lvApNuova, lvAp, lvApRigaNuova, lvApRiga, lvApRigaTogli, lvApApplica, lvApDuplica, lvApTogli, lvApAggiorna, lvApStampa, lvApFascicolo, lvMenuAnalisi,
   lvDocAtto, lvDocPerizia, lvPz, lvGruppo, lvGruppiTutti, lvElAnalisi,
   lvGioNuovo, lvGio, lvGioTogli, lvGioStampa, lvAttoNuovo, lvAtto, lvAttoTogli, lvAttoStampa, lvRisNuova, lvRis, lvRisTogli, lvRisStampa,
-  lvEcoNuova, lvEco, lvEcoTogli, lvEcoRigaNuova, lvEcoRiga, lvEcoRigaTogli, lvEcoStampa, lvScadStampa, lvCt, lvSospNuova, lvSosp, lvSospTogli, lvProrogaNuova, lvProroga, lvProrogaTogli, lvApri: (id: string) => apri(id), lvOffDaFile, lvListaDaCompilare, lvSalQta, lvSalQuota, lvMostra, lvApriDati, lvDato, lvImportaXpwe, lvStampa, lvAiuto,
+  lvEcoNuova, lvEco, lvEcoTogli, lvEcoRigaNuova, lvEcoRiga, lvEcoRigaTogli, lvEcoStampa, lvScadStampa, lvCt, lvSospNuova, lvSosp, lvSospTogli, lvProrogaNuova, lvProroga, lvProrogaTogli, lvApri: (id: string) => apri(id), lvOffDaFile, lvListaDaCompilare, lvSalQta, lvSalQuota, lvMostra, lvApriDati, lvApriLavoro, lvApriEsempio, lvDato, lvImportaXpwe, lvStampa, lvAiuto,
   lvFileXpwe: fileXpwe,
   lvPzApri, lvPzChiudi, lvPzScheda, lvPzSoloNp, lvPzCerca, lvPzScegli, lvPzVoceDaArticolo, lvPzModificaArticolo, lvPzDaPrezzario,
   lvSeleziona, lvSelTutte, lvSelNessuna, lvSelStruttura, lvSelSu, lvSelGiu, lvSelSposta, lvSelTogli, lvSelCopia, lvIncolla,

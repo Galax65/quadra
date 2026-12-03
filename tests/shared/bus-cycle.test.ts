@@ -148,3 +148,15 @@ describe('ciclo hub:set-theme(palette+modo) → app:theme', () => {
     }
   })
 })
+
+describe('parseHubMessage — i lavori recenti per la pagina iniziale', () => {
+  it('accetta un elenco di recenti', () => {
+    const elenco = [{ percorso: '/a/Scuola.quadra', nome: 'Scuola', cartella: '/a', modificato: 1 }]
+    expect(parseHubMessage({ type: 'hub:recenti', elenco })).toEqual({ type: 'hub:recenti', elenco })
+    expect(parseHubMessage({ type: 'hub:recenti', elenco: [] })).not.toBeNull()
+  })
+  it('scarta un elenco malformato', () => {
+    expect(parseHubMessage({ type: 'hub:recenti' })).toBeNull()
+    expect(parseHubMessage({ type: 'hub:recenti', elenco: [{ nome: 'x' }] })).toBeNull()
+  })
+})

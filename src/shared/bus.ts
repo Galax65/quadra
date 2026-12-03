@@ -92,6 +92,14 @@ export interface CompanyBrand {
   logoHtml?: string
 }
 
+/** Un lavoro aperto o salvato di recente (app desktop). `modificato` in ms. */
+export interface LavoroRecente {
+  percorso: string
+  nome: string
+  cartella: string
+  modificato: number
+}
+
 /** Messaggi dall'hub verso il tool. */
 export type HubToTool =
   /** Push esplicito del tema dal picker dell'hub (il tema resta per-tool, con override locale). */
@@ -128,6 +136,8 @@ export type HubToTool =
   | { type: 'hub:comando'; comando: string }
   /** Intestazione azienda per le stampe (null = nessuna, es. admin). */
   | { type: 'hub:set-company'; company: CompanyBrand | null }
+  /** I lavori aperti o salvati di recente (solo app desktop), per la pagina iniziale. */
+  | { type: 'hub:recenti'; elenco: LavoroRecente[] }
 
 /** Messaggi dal tool verso l'hub. */
 export type ToolToHub =
@@ -145,11 +155,13 @@ export type ToolToHub =
   | { type: 'hub:navigate'; appId: string }
   /** Il tool chiede all'hub di tornare alla schermata iniziale. */
   | { type: 'hub:go-home' }
+  /** Il tool chiede all'hub di aprire un lavoro: quel file recente, o (senza percorso) la finestra «Apri». */
+  | { type: 'app:apri-progetto'; percorso?: string }
 
 const HUB_TYPES = new Set<HubToTool['type']>([
   'hub:set-theme', 'hub:set-palette', 'hub:set-font', 'hub:set-text-size', 'hub:set-motion', 'hub:set-shadow',
   'hub:project-state', 'hub:collect-state', 'hub:restore-state', 'hub:set-company',
-  'hub:vai-a', 'hub:apri-documento', 'hub:comando',
+  'hub:vai-a', 'hub:apri-documento', 'hub:comando', 'hub:recenti',
 ])
 
 /** Valida e tipizza un messaggio in arrivo dall'hub; null se non riconosciuto. */
@@ -177,6 +189,8 @@ export function parseHubMessage(data: unknown): HubToTool | null {
   if (m.type === 'hub:vai-a' && (typeof m.fase !== 'string' || !m.fase)) return null
   if (m.type === 'hub:apri-documento' && (typeof m.fase !== 'string' || !m.fase || typeof m.tipo !== 'string' || !m.tipo)) return null
   if (m.type === 'hub:comando' && (typeof m.comando !== 'string' || !m.comando)) return null
+  if (m.type === 'hub:recenti' && (!Array.isArray(m.elenco) || !m.elenco.every((x) =>
+    x && typeof x === 'object' && typeof (x as LavoroRecente).percorso === 'string' && typeof (x as LavoroRecente).nome === 'string'))) return null
   if (m.type === 'hub:set-company') {
     const c = m.company
     if (c !== null && (typeof c !== 'object' || typeof (c as Record<string, unknown>).name !== 'string')) return null

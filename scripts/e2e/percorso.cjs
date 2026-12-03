@@ -227,6 +227,26 @@ async function esegui(win) {
     if(g){ D.dispatchEvent(new W.KeyboardEvent('keydown',{key:'Escape',bubbles:true})); await w(200); }
     return { ok: !!g && /Opera pubblica o privata/i.test(t) && /Documenti del lavoro/i.test(t), dettaglio: g ? capitoli+' voci nell’indice' : 'la guida non si apre' }`)
 
+  // i lavori recenti: si salva nella cartella dei progetti, il file va nei recenti,
+  // e dai recenti si riapre (lo chiede Lavoro, come dalla pagina iniziale)
+  const cartella = path.join(DATI, 'lavori')
+  fs.mkdirSync(cartella, { recursive: true })
+  const cfgFile = path.join(DATI, 'ehub-config.json')
+  const cfg = fs.existsSync(cfgFile) ? JSON.parse(fs.readFileSync(cfgFile, 'utf8')) : {}
+  fs.writeFileSync(cfgFile, JSON.stringify({ ...cfg, projectDir: cartella }))
+  await passo('lavori recenti: salva, compare nei recenti, si riapre da lì', `
+    await window.__quadraSalva(); await w(500);
+    const r1=await window.ehubNative.recenti();
+    if(r1.length!==1) return { ok:false, dettaglio: r1.length+' recenti dopo il salvataggio' };
+    W.lvApriLavoro(r1[0].percorso); await w(4000);
+    const t=document.body.innerText, pulito=!document.querySelector('.js-save-project.dirty');
+    await window.__quadraSalva(); await w(500);
+    const r2=await window.ehubNative.recenti();
+    // riaperto dai recenti, «Salva» riscrive lo stesso file: i recenti restano uno
+    const ok=/SAL 1/.test(t) && pulito && r2.length===1 && r2[0].percorso===r1[0].percorso;
+    W.lvCt('rappresentante','Mario Prova bis'); await w(300);
+    return { ok, dettaglio: r1[0].nome+' in '+r1[0].cartella.split('/').pop()+(pulito?', riaperto':' riaperto ma segnato da salvare')+', '+r2.length+' recente dopo il secondo salvataggio' }`)
+
   // la copia di recupero, poi un «crash»: si esce senza salvare
   const copia = await win.webContents.executeJavaScript('window.__quadraCopiaRecupero()')
   const file = path.join(DATI, 'recupero.quadra')

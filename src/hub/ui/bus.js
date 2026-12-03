@@ -4,7 +4,7 @@ import { APP_REGISTRY } from '../data/registry'
 import { emptyHubProjectState, ensureProjectId, projectStateMessages, setToolProject, sourceForApp } from '../engine/index'
 import { loadUsers, refreshToolVisibility } from './auth.js'
 import { goHome, hideOverlay, launchApp, loadedFrames } from './frames.js'
-import { _collector, markProjectDirty } from './progetto.js'
+import { _collector, apriRecente, inviaRecenti, markProjectDirty, openProgettoQuadra } from './progetto.js'
 import { setAlberoLavoro, setRevisioni, setSezioniLavoro } from './revisioni-nav.js'
 import { setTheme, suiteTheme } from './tema.js'
 
@@ -71,7 +71,12 @@ window.addEventListener('message', event => {
       if (msg.theme !== suiteTheme.mode) setTheme(msg.theme, { user: true, exceptWindow: event.source });
       break;
     }
-    case 'app:ready': hideOverlay(); break;
+    case 'app:ready': hideOverlay(); inviaRecenti(event.source); break;
+    /* La pagina iniziale di un tool: «Apri un lavoro…» o un lavoro recente. */
+    case 'app:apri-progetto':
+      if (typeof msg.percorso === 'string' && msg.percorso) apriRecente(msg.percorso);
+      else openProgettoQuadra();
+      break;
 
     /* Risposta di un tool a hub:collect-state → accumula per il progetto Quadra. */
     case 'app:full-state':

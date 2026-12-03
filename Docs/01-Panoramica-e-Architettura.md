@@ -185,6 +185,7 @@ qui sotto ne è generata, quindi non può divergere:
 | `hub:apri-documento` | `fase`, `tipo` | L'albero in sidebar ha cliccato un ATTO dentro una fase: il tool lo apra. |
 | `hub:comando` | `comando` | L'albero ha chiesto di CREARE qualcosa: un SAL, una perizia, una revisione. |
 | `hub:set-company` | `company` | Intestazione azienda per le stampe (null = nessuna, es. admin). |
+| `hub:recenti` | `elenco` | I lavori aperti o salvati di recente (solo app desktop), per la pagina iniziale. |
 
 **Tool → Hub**
 
@@ -197,6 +198,7 @@ qui sotto ne è generata, quindi non può divergere:
 | `app:full-state` | `appId`, `state` | Risposta a `hub:collect-state`: stato pieno del tool per il progetto Quadra. |
 | `hub:navigate` | `appId` | Il tool chiede all'hub di aprire un altro tool (i "ponti" fra strumenti). |
 | `hub:go-home` | — | Il tool chiede all'hub di tornare alla schermata iniziale. |
+| `app:apri-progetto` | `percorso?` | Il tool chiede all'hub di aprire un lavoro: quel file recente, o (senza percorso) la finestra «Apri». |
 
 <!-- AUTO:bus:messages:END -->
 

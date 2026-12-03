@@ -190,6 +190,7 @@ export async function saveProgettoQuadraAs() {
       if (nuovo && nuovo !== hubState.name) { setHubState(setProjectIdentity(hubState, hubState.id, nuovo)); persistHubState(); }
       ricordaPercorso(hubState.id, res.path);
       markProjectSaved(); hubToast(`Progetto salvato (${c.n} tool) → ${res.path}`);
+      inviaRecenti();
     } else if (res && res.canceled) hubToast('Salvataggio annullato', { warn: true });
     else hubToast('Errore nel salvataggio' + (res && res.error ? `: ${res.error}` : ''), { warn: true });
     return;
@@ -227,7 +228,7 @@ export async function saveProgettoQuadra() {
     const p = window.ehubNative.saveProjectTo && percorsoProgetto(hubState.id);
     let res = p ? await window.ehubNative.saveProjectTo(p, content) : null;
     if (!res || res.error) res = await window.ehubNative.saveProject(filename, content);
-    if (res && res.path) { markProjectSaved(); hubToast(`Progetto salvato (${n} tool) → ${res.path}`); }
+    if (res && res.path) { markProjectSaved(); hubToast(`Progetto salvato (${n} tool) → ${res.path}`); inviaRecenti(); }
     else if (res && res.canceled) hubToast('Salvataggio annullato', { warn: true });
     else hubToast('Errore nel salvataggio' + (res && res.error ? `: ${res.error}` : ''), { warn: true });
     return;
@@ -279,9 +280,48 @@ export async function newProgettoQuadra() {
   hubToast('Nuovo progetto — si riparte da zero');
 }
 
-export function openProgettoQuadra() {
+/* «Apri». App desktop: la finestra del sistema, così si conosce il percorso: il
+   lavoro va nei recenti e «Salva» riscrive lo stesso file. Browser: il selettore. */
+export async function openProgettoQuadra() {
+  if (window.ehubNative && window.ehubNative.apriProgetto) {
+    const res = await window.ehubNative.apriProgetto();
+    if (res && res.content != null) await apriTesto(res.content, res.path);
+    else if (res && res.error) hubToast('Impossibile aprire il file: ' + res.error, { warn: true });
+    return;
+  }
   const inp = document.getElementById('ehub-file');
   if (inp) inp.click();
+}
+
+/** Un lavoro recente (app desktop), dal suo percorso. */
+export async function apriRecente(percorso) {
+  if (!window.ehubNative || !window.ehubNative.leggiProgetto) return;
+  const res = await window.ehubNative.leggiProgetto(percorso);
+  if (res && res.content != null) { await apriTesto(res.content, res.path); return; }
+  hubToast(res && res.mancante ? 'Il file non c\'è più: è stato spostato o cancellato' : 'Impossibile aprire il file' + (res && res.error ? ': ' + res.error : ''), { warn: true });
+  inviaRecenti();
+}
+
+async function apriTesto(testo, percorso) {
+  let bundle;
+  try { bundle = parseProgettoQuadra(String(testo)); }
+  catch (err) { hubToast((err && err.message) || 'File progetto non valido', { warn: true }); return; }
+  // il nome del lavoro è quello del file, come dopo «Salva con nome»
+  const nome = percorso ? percorso.split(/[\\/]/).pop().replace(/\.(quadra|ehub)$/i, '') : null;
+  const ok = await applyProgettoQuadra(nome ? { ...bundle, name: bundle.name || nome } : bundle);
+  if (ok && percorso) ricordaPercorso(hubState.id, percorso);
+  inviaRecenti();
+}
+
+/* I LAVORI RECENTI (app desktop): l'hub li chiede al guscio e li manda ai tool,
+   che li mostrano nella pagina iniziale. Nel browser l'elenco non c'è. */
+export async function inviaRecenti(verso) {
+  if (!window.ehubNative || !window.ehubNative.recenti) return;
+  let elenco = [];
+  try { elenco = (await window.ehubNative.recenti()) || []; } catch (e) { elenco = []; }
+  const msg = { type: 'hub:recenti', elenco };
+  if (verso) { try { verso.postMessage(msg, '*'); } catch (e) { /* frame chiuso */ } }
+  else relayToFrames(msg);
 }
 
 export function onEhubFile(input) {
@@ -302,7 +342,7 @@ export function onEhubFile(input) {
 export async function applyProgettoQuadra(bundle) {
   const tools = bundle.tools || {};
   const ids = Object.keys(tools).filter(id => APP_REGISTRY.some(a => a.id === id));
-  if (!ids.length) { hubToast('Progetto privo di tool riconosciuti', { warn: true }); return; }
+  if (!ids.length) { hubToast('Progetto privo di tool riconosciuti', { warn: true }); return false; }
   // GUARDIA IMPORT a livello Quadra — aprire un progetto con modifiche non salvate chiede
   // conferma esplicita (salva prima / scarta / annulla), così non si perde lavoro né si mescolano
   // istanze. Disponibile solo con conferme native del browser/Electron.
@@ -316,7 +356,7 @@ export async function applyProgettoQuadra(bundle) {
       const scarta = window.confirm(
         'Aprire il nuovo progetto SCARTANDO le modifiche non salvate?\n\n' +
         'OK = scarta e apri\nAnnulla = annulla apertura');
-      if (!scarta) { hubToast('Apertura annullata', { warn: true }); return; }
+      if (!scarta) { hubToast('Apertura annullata', { warn: true }); return false; }
     }
   }
   // Aprire un .ehub stabilisce l'ISTANZA del progetto corrente (nuova identità + nome).
@@ -342,6 +382,7 @@ export async function applyProgettoQuadra(bundle) {
      finché non lo si apriva a mano). Si mostra il primo del progetto. */
   for (const id of ids.slice(1)) await launchApp(id);
   await launchApp(ids[0]);
+  return true;
 }
 
 /* Al caricamento di un frame: se c'è uno stato in attesa per quel tool, applicalo. */

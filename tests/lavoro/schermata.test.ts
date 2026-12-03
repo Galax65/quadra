@@ -81,6 +81,18 @@ describe('la stessa pagina per ogni tappa', () => {
     expect(h).toContain('lvNuovoComputo()')
     expect(h).toContain('lvContabilitaLibera()')
   })
+
+  it('la pagina iniziale apre un lavoro, l\'esempio e i recenti', () => {
+    const senza = paginaVuota(nuovoLavoro({}))
+    expect(senza).toContain('lvApriLavoro()')
+    expect(senza).toContain('lvApriEsempio()')
+    expect(senza).not.toContain('Lavori recenti')
+    const h = paginaVuota(nuovoLavoro({}), [{ percorso: "/Lavori/Scuola d'infanzia.quadra", nome: "Scuola d'infanzia", cartella: '/Lavori', modificato: Date.now() }])
+    expect(h).toContain('Lavori recenti')
+    expect(h).toContain('oggi alle')
+    // il percorso con l'apostrofo resta una stringa JS valida dentro onclick
+    expect(h).toContain("lvApriLavoro(&#39;/Lavori/Scuola d\\&#39;infanzia.quadra&#39;)")
+  })
 })
 
 describe('una voce XPWE diventa articolo e voce', () => {

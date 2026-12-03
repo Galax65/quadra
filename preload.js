@@ -54,6 +54,18 @@ contextBridge.exposeInMainWorld('ehubNative', {
   recupero(azione, content) {
     return ipcRenderer.invoke('ehub:recupero', { azione, content })
   },
+  /** «Apri»: la finestra del sistema. Ritorna { path, content } | { canceled } | { error }. */
+  apriProgetto() {
+    return ipcRenderer.invoke('ehub:apri-progetto')
+  },
+  /** Un lavoro recente, dal percorso. Ritorna { path, content } | { error, mancante? }. */
+  leggiProgetto(absPath) {
+    return ipcRenderer.invoke('ehub:leggi-progetto', { path: absPath })
+  },
+  /** I lavori aperti o salvati di recente: [{ percorso, nome, cartella, modificato }]. */
+  recenti() {
+    return ipcRenderer.invoke('ehub:recenti')
+  },
   /** Forza la scelta di una nuova cartella di salvataggio progetti. */
   chooseProjectDir() {
     return ipcRenderer.invoke('ehub:choose-project-dir')
