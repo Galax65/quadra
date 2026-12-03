@@ -220,3 +220,7 @@ tr.lv-voce:hover .lv-voce-az, tr.lv-voce:focus-within .lv-voce-az { visibility: 
 .lv-pz-schede--mini { padding: 0; margin: 0 0 8px; }
 .lv-pz-schede--mini .lv-pz-scheda { font-size: var(--fs-xs); }
 .lv-pz-body .lv-pz-piede { display: flex; gap: 6px; flex-wrap: wrap; margin: 6px 0 8px; }
+
+/* «Cambia articolo»: la colonna dei prezzi sceglie l'articolo nuovo delle voci */
+.lv-pz-sost { display: flex; align-items: center; gap: 8px; margin: 0 10px 8px; padding: 8px 10px; border: 1px solid var(--accent); border-radius: var(--radius-sm); background: color-mix(in srgb, var(--accent) 10%, var(--panel)); font-size: var(--fs-xs); color: var(--text); }
+.lv-pz-sost > span { flex: 1 1 auto; }

@@ -54,13 +54,13 @@ describe('creaRegistroPdf — pagine, riporti, numerazione', () => {
     const t = (await testi(bytes)).map(visibile)
     // pagina 1: chiude con «a riportare» = somma delle voci in quella pagina
     const voci1 = (t[0].match(/Voce \d+/g) ?? []).length
-    expect(t[0]).toContain('A R I P O R T A R E')
+    expect(t[0]).toContain('A   R I P O R T A R E') // con lo spazio largo dopo la A: non «ARIPORTARE»
     expect(t[0]).toContain(fmtNum(voci1 * 10))
     // pagina 2: apre con lo stesso riporto
     expect(t[1]).toContain('R I P O R T O')
     expect(t[1]).toContain(fmtNum(voci1 * 10))
     // ultima pagina: nessun «a riportare»; numerazione «Pag. n di N»
-    expect(t[pagine - 1]).not.toContain('A R I P O R T A R E')
+    expect(t[pagine - 1]).not.toContain('R I P O R T A R E')
     expect(t[0]).toContain(`Pag. 1 di ${pagine}`)
     expect(t[pagine - 1]).toContain(`Pag. ${pagine} di ${pagine}`)
   })

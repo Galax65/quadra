@@ -116,7 +116,7 @@ export function paginaElencoPrezzi(l: Lavoro, r: Revisione, st: StatoElenco): st
       scrive && perizia && a.origine !== 'np' ? `<button class="ehb-icon-btn" onclick="lvElNP(${q(r.id)},${q(a.id)})" title="Rendilo un nuovo prezzo (NP): poi il prezzo si può concordare">NP</button>` : '',
       scrive && a.usi === 0 ? `<button class="ehb-icon-btn is-pericolo" onclick="lvElTogli(${q(r.id)},${q(a.id)})" title="Elimina l'articolo dall'elenco: nessuna voce lo usa">✕</button>` : '',
     ].join('')
-    return `<tr data-cerca="${esc(testoRicerca(a))}"${st.q && !corrispondeRicerca(testoRicerca(a), st.q) ? ' hidden' : ''} class="${a.usi ? '' : 'is-inutile'}">
+    return `<tr data-cerca="${esc(testoRicerca(a))}" ondblclick="lvElDoppioClic(event,${q(r.id)},${q(a.id)})"${st.q && !corrispondeRicerca(testoRicerca(a), st.q) ? ' hidden' : ''} class="${a.usi ? '' : 'is-inutile'}">
       <td class="lv-ct-n">${a.n}</td>
       ${cella(a.id, 'codice', scrive ? input(a, 'codice') : `<b>${esc(a.codice || '—')}</b>`, 'lv-el-cod')}
       ${cella(a.id, 'descrizione', `${scrive ? input(a, 'descrizione', a.estesa ? ` title="${esc(a.estesa)}"` : '') : `<span title="${esc(a.estesa || a.descrizione)}">${esc(a.descrizione || '(senza descrizione)')}</span>`}`, 'lv-el-des')}

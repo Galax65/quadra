@@ -49,6 +49,12 @@ export function lvElSet(revId: string, artId: string, campo: string, valore: str
   else return
   if (!aggiorna((l) => modificaArticolo(l, revId, artId, patch))) render()
 }
+/** Doppio clic sulla riga dell'articolo, fuori dai campi (lì il doppio clic seleziona una parola): la finestra di ✎. */
+export function lvElDoppioClic(ev: MouseEvent, revId: string, artId: string): void {
+  if ((ev.target as HTMLElement | null)?.closest('input,textarea,select,button,a,label,[contenteditable="true"]')) return
+  window.getSelection()?.removeAllRanges()
+  void lvElModifica(revId, artId)
+}
 export async function lvElModifica(revId: string, artId: string): Promise<void> {
   const r = L.revisioni.find((x) => x.id === revId); if (!r) return
   const a = r.articoli.find((x) => x.id === artId); if (!a) return

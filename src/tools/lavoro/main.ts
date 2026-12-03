@@ -47,16 +47,16 @@ import { lvDocAtto, lvDocPerizia, lvPz } from './comandi-documenti'
 import { paginaEconomie, paginaGiornale, paginaRegistroAtti, paginaRiserve, paginaScadenze, paginaVerbali } from './cantiere'
 import { lvAtto, lvAttoNuovo, lvAttoStampa, lvAttoTogli, lvEco, lvEcoNuova, lvEcoRiga, lvEcoRigaNuova, lvEcoRigaTogli, lvEcoStampa, lvEcoTogli, lvGio, lvGioNuovo, lvGioStampa, lvGioTogli, lvRis, lvRisNuova, lvRisStampa, lvRisTogli, lvScadStampa, stampaPagina } from './comandi-cantiere'
 import { _verifiche, lvAq, lvAqApp, lvAqMax, lvAqNuovo, lvAqTogli, lvContabilitaLibera, lvContabilitaXpwe, lvCt, lvCtCF, lvFatt, lvFattNuova, lvFattStampa, lvFattTogli, lvImportoPattuito, lvProroga, lvProrogaNuova, lvProrogaTogli, lvRegistroAttiStampa, lvSosp, lvSospNuova, lvSospTogli, prospettoRevisione, verificaImpronte } from './comandi-contabilita'
-import { _el, lvAp, lvApAggiorna, lvApApplica, lvApDuplica, lvApFascicolo, lvApNuova, lvApRiga, lvApRigaNuova, lvApRigaTogli, lvApStampa, lvApTogli, lvElCerca, lvElFiltro, lvElModifica, lvElNP, lvElNuovo, lvElPannello, lvElRev, lvElSet, lvElTogli, lvMenuAnalisi, lvElAnalisi } from './comandi-elenco-analisi'
+import { _el, lvElDoppioClic, lvAp, lvApAggiorna, lvApApplica, lvApDuplica, lvApFascicolo, lvApNuova, lvApRiga, lvApRigaNuova, lvApRigaTogli, lvApStampa, lvApTogli, lvElCerca, lvElFiltro, lvElModifica, lvElNP, lvElNuovo, lvElPannello, lvElRev, lvElSet, lvElTogli, lvMenuAnalisi, lvElAnalisi } from './comandi-elenco-analisi'
 import { lvListaDaCompilare, lvOff, lvOffContratto, lvOffDaFile, lvOffNuova, lvOffPrezzi, lvOffTogli, lvQE, lvQENuova, lvQESic, lvQETogli, lvStampaRev } from './comandi-offerte'
-import { _pp, aggiornaPrezzari, destinazionePrezzario, fileAltro, filePrezzario, lvPpAltre, lvPpApri, lvPpCerca, lvPpCopia, lvPpFiltro, lvPpNuova, lvPpPrendi, lvPpScegli, lvPpSet, lvPpTogli, lvPpTogliPrezzario, lvPpVoce, lvPzAlterna, lvPzApri, lvPzApriAltro, lvPzCerca, lvPzChiudi, lvPzDaAltro, lvPzDaPrezzario, lvPzFiltro, lvPzImportaXpwe, lvPzModificaArticolo, lvPzRevAltro, lvPzQuestoLavoro, lvPzAltroVedi, lvPzVoceDaAltro, lvPzVociDaAltro, lvPzScegli, lvPzScheda, lvPzSoloNp, lvPzVoceDaArticolo } from './comandi-pannello'
+import { _pp, lvPzSostAnnulla, aggiornaPrezzari, destinazionePrezzario, fileAltro, filePrezzario, lvPpAltre, lvPpApri, lvPpCerca, lvPpCopia, lvPpFiltro, lvPpNuova, lvPpPrendi, lvPpScegli, lvPpSet, lvPpTogli, lvPpTogliPrezzario, lvPpVoce, lvPzAlterna, lvPzApri, lvPzApriAltro, lvPzCerca, lvPzChiudi, lvPzDaAltro, lvPzDaPrezzario, lvPzFiltro, lvPzImportaXpwe, lvPzModificaArticolo, lvPzRevAltro, lvPzQuestoLavoro, lvPzAltroVedi, lvPzVoceDaAltro, lvPzVociDaAltro, lvPzScegli, lvPzScheda, lvPzSoloNp, lvPzVoceDaArticolo } from './comandi-pannello'
 import { lvConfrontaCodice, lvLibInserisci, lvLibSalvaAnalisi, lvLibSalvaVoce, lvPrezziDaPrezzario, lvRendiNP, lvVariaPrezzi } from './comandi-prezzi'
 import { barraSelezioneHtml, lvIncolla, lvSelCopia, lvSelGiu, lvSelNessuna, lvSelSposta, lvSelStruttura, lvSelSu, lvSelTogli, lvSelTutte, lvSeleziona } from './comandi-selezione'
 import { lvConsegna, lvDescrivi, lvNuovaDaQuesta, lvNuovoComputo, lvRiapri } from './comandi-revisioni'
 import { lvCre, lvDatiSal, lvEmetti, lvMostra, lvNuovaPerizia, lvNuovoSal, lvPrezziUnitari, lvPromuovi, lvRibasso, lvRibassoNp, lvSalFinale, lvSalQta, lvSalQuota, lvSc, lvScEseg, lvScNuova, lvScTogli, lvSetOfferto } from './comandi-sal'
 import { lvAiuto, lvFormatoAperto, lvStampa, stampaDocumento, vociPerStampa } from './comandi-stampe'
 import { lvModApplica, lvModSalva, lvStrElimina, lvStrNuova, lvStrRinomina, lvStrSposta, lvWbsCodice, lvWbsDescr, lvWbsElimina, lvWbsNuovo, modelliStruttura } from './comandi-struttura'
-import { lvCerca, lvDragFine, lvDragSopra, lvDragVoce, lvDropVoce, lvDuplica, lvElimina, lvEspandiTutte, lvMenuAltro, lvMenuPagina, lvMenuVoce, lvMisAggiungi, lvMisCopia, lvMisDaVoce, lvMisDuplica, lvMisElimina, lvMisIncolla, lvMisIncollaTutte, lvMisMenu, lvMisSet, lvMisSposta, lvMisTasti, lvMisVediVoce, lvModificaVoce, lvOrdine, lvPzMenu, lvSetPrezzo, lvSetQta, lvToggleMisure, lvVoceLibera, lvVoceSposta, lvGruppo, lvGruppiTutti } from './comandi-voci'
+import { lvCambiaArticolo, lvCerca, lvVoceDoppioClic, lvDragFine, lvDragSopra, lvDragVoce, lvDropVoce, lvDuplica, lvElimina, lvEspandiTutte, lvMenuAltro, lvMenuPagina, lvMenuVoce, lvMisAggiungi, lvMisCopia, lvMisDaVoce, lvMisDuplica, lvMisElimina, lvMisIncolla, lvMisIncollaTutte, lvMisMenu, lvMisSet, lvMisSposta, lvMisTasti, lvMisVediVoce, lvModificaVoce, lvOrdine, lvPzMenu, lvSetPrezzo, lvSetQta, lvToggleMisure, lvVoceLibera, lvVoceSposta, lvGruppo, lvGruppiTutti } from './comandi-voci'
 import { fileXpwe, importSalPossibile, lvApriDati, lvApriEsempio, lvApriLavoro, lvConfrontaXpwe, lvDato, lvImportaXpwe, lvImportaXpwePerizia, lvImportaXpweSal } from './comandi-xpwe'
 import { paginaContabilita } from './contabilita'
 import { paginaDati } from './dati-pagina'
@@ -266,6 +266,7 @@ export function apri(id: string | null): void {
   if (id && !esiste) return
   impostaCorrente(esiste ? id : null)
   vista.aperte.clear(); vista.chiuse?.clear(); vista.sel?.clear(); vista.ancora = undefined
+  pz.sostituisci = undefined // «Cambia articolo» vale per le voci della tappa da cui si è partiti
   render(); pubblica()
 }
 
@@ -320,14 +321,14 @@ Object.assign(window, {
   lvMisVediVoce, lvMisIncolla, lvMisCopia, lvMisIncollaTutte, lvMisDaVoce, lvMisSposta, lvVoceSposta, lvDragVoce, lvDragSopra, lvDragFine, lvDropVoce,
   lvAq, lvAqMax, lvAqNuovo, lvAqApp, lvAqTogli, lvScNuova, lvSc, lvScTogli, lvScEseg, lvDatiSal, lvCtCF, lvFattNuova, lvFatt, lvFattTogli, lvFattStampa, lvRegistroAttiStampa, lvQE, lvQESic, lvQENuova, lvQETogli, lvOffNuova, lvOff, lvOffPrezzi, lvOffTogli, lvOffContratto, lvStampaRev,
   lvPpScegli, lvPpCerca, lvPpFiltro, lvPpAltre, lvPpSet, lvPpNuova, lvPpTogli, lvPpVoce, lvPpPrendi, lvPpCopia, lvPpTogliPrezzario,
-  lvElRev, lvElFiltro, lvElCerca, lvElSet, lvElModifica, lvElNP, lvElTogli, lvElNuovo, lvElPannello,
+  lvElRev, lvElDoppioClic, lvElFiltro, lvElCerca, lvElSet, lvElModifica, lvElNP, lvElTogli, lvElNuovo, lvElPannello,
   lvApNuova, lvAp, lvApRigaNuova, lvApRiga, lvApRigaTogli, lvApApplica, lvApDuplica, lvApTogli, lvApAggiorna, lvApStampa, lvApFascicolo, lvMenuAnalisi,
   lvDocAtto, lvDocPerizia, lvPz, lvGruppo, lvGruppiTutti, lvElAnalisi,
   lvGioNuovo, lvGio, lvGioTogli, lvGioStampa, lvAttoNuovo, lvAtto, lvAttoTogli, lvAttoStampa, lvRisNuova, lvRis, lvRisTogli, lvRisStampa,
   lvEcoNuova, lvEco, lvEcoTogli, lvEcoRigaNuova, lvEcoRiga, lvEcoRigaTogli, lvEcoStampa, lvScadStampa, lvCt, lvSospNuova, lvSosp, lvSospTogli, lvProrogaNuova, lvProroga, lvProrogaTogli, lvApri: (id: string) => apri(id), lvOffDaFile, lvListaDaCompilare, lvSalQta, lvSalQuota, lvMostra, lvApriDati, lvApriLavoro, lvApriEsempio, lvDato, lvImportaXpwe, lvStampa, lvAiuto,
   lvFileXpwe: fileXpwe,
   lvPzApri, lvPzChiudi, lvPzScheda, lvPzSoloNp, lvPzCerca, lvPzScegli, lvPzVoceDaArticolo, lvPzModificaArticolo, lvPzDaPrezzario,
-  lvSeleziona, lvSelTutte, lvSelNessuna, lvSelStruttura, lvSelSu, lvSelGiu, lvSelSposta, lvSelTogli, lvSelCopia, lvIncolla,
+  lvSeleziona, lvVoceDoppioClic, lvCambiaArticolo, lvPzSostAnnulla, lvSelTutte, lvSelNessuna, lvSelStruttura, lvSelSu, lvSelGiu, lvSelSposta, lvSelTogli, lvSelCopia, lvIncolla,
   lvPzApriAltro, lvPzRevAltro, lvPzQuestoLavoro, lvPzAltroVedi, lvPzVoceDaAltro, lvPzVociDaAltro, lvPzDaAltro, lvPzImportaXpwe, lvFileAltro: fileAltro, lvFilePrezzario: filePrezzario,
   /** Per i test e la console: il lavoro com'è adesso. */
   lvStato: () => ({ lavoro: L, corrente }),

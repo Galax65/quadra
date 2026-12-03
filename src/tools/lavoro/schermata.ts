@@ -188,7 +188,7 @@ function rigaVoce(r: Revisione, v: Voce, a: Articolo, vista: Vista, n: number, c
   const etichettaVediVoce = (k: string): string => { const x = r.voci.find((y) => y.id === k); const ar = x && r.articoli.find((z) => z.id === x.articolo); return ar ? `${ar.codice || 'voce'} ${fmt(quantitaVoce(x!))} ${ar.um}` : 'voce tolta' }
   return {
     classe: `${aperta ? 'lv-voce is-foglio' : 'lv-voce'}${vista.sel?.has(v.id) ? ' is-sel' : ''}`,
-    attributi: `data-voce="${esc(v.id)}" oncontextmenu="lvMenuVoce(event,${q(v.id)})" onclick="lvSeleziona(event,${q(v.id)})"${trascina}`,
+    attributi: `data-voce="${esc(v.id)}" oncontextmenu="lvMenuVoce(event,${q(v.id)})" onclick="lvSeleziona(event,${q(v.id)})" ondblclick="lvVoceDoppioClic(event,${q(v.id)})"${trascina}`,
     sel: `<span class="lv-n" role="checkbox" aria-checked="${!!vista.sel?.has(v.id)}" onclick="lvSeleziona(event,${q(v.id)},true)" title="Clic: seleziona la voce · ⇧ un tratto · ⌘/Ctrl una per una${trascina ? ' · trascina per spostarla' : ''}"${trascina ? ' style="cursor:grab"' : ''}>${n}</span><button class="lv-piega" onclick="lvToggleMisure(${q(v.id)})" title="${aperta ? 'Nascondi' : 'Mostra'} le misure" aria-expanded="${aperta}">${aperta ? '▾' : '▸'}</button>`,
     celle: aperta ? testa : { ...testa, quantita, prezzo, importo },
     dopo: aperta

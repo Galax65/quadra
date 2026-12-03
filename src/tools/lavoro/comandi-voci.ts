@@ -121,6 +121,27 @@ export async function lvModificaVoce(voceId: string): Promise<void> {
   aggiorna((l) => modificaVoce(modificaArticolo(l, r.id, a.id, x.art), r.id, v.id, x.voce))
 }
 
+/**
+ * «⇄ Cambia articolo…»: si apre la colonna dei prezzi (elenco del lavoro,
+ * prezzario, altro progetto) e il ＋ sull'articolo scelto lo aggancia a queste
+ * voci, che restano dove sono con le loro misure. Solo nel computo aperto.
+ */
+export function lvCambiaArticolo(ids: string[]): void {
+  const r = rev(); if (!r || r.tipo !== 'computo' || r.stato !== 'aperta' || !ids.length) return
+  pz.sostituisci = [...ids]
+  pz.aperto = true
+  if (pz.scheda === 'altro' && pz.altro?.vedi === 'voci') pz.altro.vedi = 'articoli'
+  render()
+  requestAnimationFrame(() => (document.getElementById('lv-pz-q') as HTMLInputElement | null)?.focus())
+}
+
+/** Doppio clic sulla voce, fuori da campi e pulsanti: la sua finestra, come ✎ (solo a revisione aperta). */
+export function lvVoceDoppioClic(ev: MouseEvent, voceId: string): void {
+  if ((ev.target as HTMLElement | null)?.closest('input,textarea,select,button,a,label,[contenteditable="true"]')) return
+  const r = rev(); if (!r || av() || r.stato !== 'aperta') return
+  window.getSelection()?.removeAllRanges()
+  void lvModificaVoce(voceId)
+}
 export function lvSetQta(voceId: string, testo: string): void {
   const r = rev(); if (!r) return
   const t = String(testo).trim()
@@ -403,6 +424,7 @@ export function lvMenuVoce(ev: MouseEvent, voceId: string): void {
     apriMenuContestuale(ev.clientX, ev.clientY, [
       ...(scrive ? [
         { etichetta: '⌸ Categoria e WBS…', azione: () => void lvSelStruttura() },
+        ...(r.tipo === 'computo' ? [{ etichetta: `⇄ Cambia articolo a ${sel.length} voci…`, titolo: 'Le voci restano con le loro misure: cambia l\'articolo a cui sono agganciate', azione: () => lvCambiaArticolo(sel) }] : []),
         ...(vista.ordine === 'manuale' ? [
           { etichetta: '↑ Su di un posto', azione: lvSelSu },
           { etichetta: '↓ Giù di un posto', azione: lvSelGiu },
@@ -423,6 +445,7 @@ export function lvMenuVoce(ev: MouseEvent, voceId: string): void {
     misure,
     ...(scrive ? [
       { etichetta: '✎ Modifica la voce…', azione: () => void lvModificaVoce(voceId) },
+      ...(r.tipo === 'computo' ? [{ etichetta: '⇄ Cambia articolo…', titolo: 'La voce resta con le sue misure, categoria e WBS: si aggancia a un altro articolo dell\'elenco o del prezzario', azione: () => lvCambiaArticolo([voceId]) }] : []),
       { etichetta: '＋ Riga di misura', azione: () => { apriMisure(voceId); lvMisAggiungi(voceId, 1) } },
       { etichetta: '− Riga in detrazione', azione: () => { apriMisure(voceId); lvMisAggiungi(voceId, -1) } },
       { etichetta: '⧉ Ripeti la voce', azione: () => lvDuplica(voceId) },

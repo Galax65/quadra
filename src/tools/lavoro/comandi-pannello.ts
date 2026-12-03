@@ -4,7 +4,7 @@
  */
 import { leggiNumeroTesto } from '../../shared/campo-numero'
 import { leggiCampo } from '../../shared/compositore/misure-edit'
-import { type Articolo, type Lavoro, copiaVoci, aggiungiRigaAnalisi, aggiungiVoce, contratto, modificaArticolo, modificaRigaAvanzamento, modificaVoce, registraPrezzario, rigaDi, sigla, tipoDaVoce, voceDaArticolo } from '../../shared/lavoro'
+import { type Articolo, type Lavoro, cambiaArticoloVoci, copiaVoci, aggiungiRigaAnalisi, aggiungiVoce, contratto, modificaArticolo, modificaRigaAvanzamento, modificaVoce, registraPrezzario, rigaDi, sigla, tipoDaVoce, voceDaArticolo } from '../../shared/lavoro'
 import { aggiornaRighePrezzario, fileArchivio, ricordaUltimo, salvaPrezzario, togliPrezzario, ultimoPrezzario } from '../../shared/prezzari/archivio'
 import { caricaPrezzario, cercaNelPrezzario, prezzariDisponibili } from '../../shared/prezzari/carica'
 import { type LibXlsx, leggiPrezzarioFile } from '../../shared/prezzari/leggi-file'
@@ -25,9 +25,9 @@ import { $, L, aggiorna, apriMisure, av, corrente, esc, impostaCorrente, imposta
 /* ── Il pannello prezzi ───────────────────────────────────────────────── */
 
 /** «≡ Prezzi» nella barra: apre e chiude la colonna dei prezzi. */
-export function lvPzAlterna(): void { pz.aperto = !pz.aperto; render() }
+export function lvPzAlterna(): void { pz.aperto = !pz.aperto; if (!pz.aperto) pz.sostituisci = undefined; render() }
 export function lvPzApri(scheda?: SchedaPrezzi): void { pz.aperto = true; if (scheda && scheda !== pz.scheda) { pz.scheda = scheda; pz.q = ''; trova() } render() }
-export function lvPzChiudi(): void { pz.aperto = false; render() }
+export function lvPzChiudi(): void { pz.aperto = false; pz.sostituisci = undefined; render() }
 export function lvPzScheda(s: SchedaPrezzi): void { pz.scheda = s; pz.q = ''; pz.soloNp = false; if (s === 'prezzario' && !pz.prezzario) void scegliIniziale(); render() }
 export function lvPzSoloNp(on: boolean): void { pz.soloNp = on; render() }
 export let _pzT: number | undefined
@@ -80,8 +80,38 @@ export async function lvPzScegli(id: string): Promise<void> {
   render()
 }
 
+/* ── Cambia articolo: il ＋ della colonna aggancia l'articolo alle voci scelte ── */
+
+/** Le voci in attesa dell'articolo nuovo, se la modalità è accesa e il computo è ancora aperto. */
+function vociDaSostituire(): string[] {
+  const r = rev()
+  if (!pz.sostituisci?.length || !r || av() || r.tipo !== 'computo' || r.stato !== 'aperta') { pz.sostituisci = undefined; return [] }
+  return pz.sostituisci.filter((id) => r.voci.some((v) => v.id === id))
+}
+export function lvPzSostAnnulla(): void { pz.sostituisci = undefined; render() }
+/** Aggancia l'articolo (dell'elenco, o da fuori) alle voci in attesa; avvisa se cambia l'unità di misura. */
+async function sostituisciCon(a: string | Omit<Articolo, 'id'>, prezzario?: { id: string; nome: string; regione?: string; anno?: string }): Promise<void> {
+  const r = rev(); const ids = vociDaSostituire(); if (!r || !ids.length) return
+  const nuovo = typeof a === 'string' ? r.articoli.find((x) => x.id === a) : a
+  if (!nuovo) return
+  const vecchie = new Set(ids.map((id) => r.articoli.find((x) => x.id === r.voci.find((v) => v.id === id)?.articolo)?.um ?? ''))
+  const diverse = [...vecchie].filter((u) => u !== nuovo.um)
+  if (diverse.length) {
+    const ok = await openModal({
+      title: 'L\'unità di misura cambia',
+      message: `Da ${diverse.map((u) => `«${u || '—'}»`).join(', ')} a «${nuovo.um || '—'}». Le misure restano quelle che ci sono: controlla che la quantità abbia ancora senso.`,
+      actions: [{ label: 'Annulla', variant: 'ghost', value: false }, { label: 'Cambia lo stesso', variant: 'accent', value: true }],
+    })
+    if (!ok) return
+  }
+  const ok = aggiorna((l) => cambiaArticoloVoci(prezzario ? registraPrezzario(l, prezzario) : l, r.id, ids, a).lavoro,
+    `${ids.length === 1 ? 'La voce ora è' : `${ids.length} voci ora sono`} ${nuovo.codice || nuovo.descrizione.slice(0, 40)}`)
+  if (ok) { pz.sostituisci = undefined; render() }
+}
+
 /** Una voce nuova nella revisione aperta, da un articolo che viene da fuori. */
 export function prendi(a: Omit<Articolo, 'id'>, prezzario?: { id: string; nome: string; regione?: string; anno?: string }): void {
+  if (vociDaSostituire().length) { void sostituisciCon(a, prezzario); return }
   // su una pagina di analisi, la voce diventa una riga dell'analisi
   if (av() && contratto(L)?.contratto?.libero) {
     if (prezzario) aggiorna((l) => registraPrezzario(l, prezzario))
@@ -127,6 +157,7 @@ export function lvPzVoceDaArticolo(artId: string): void {
     requestAnimationFrame(() => document.querySelector(`[data-voce="${CSS.escape(v.id)}"]`)?.scrollIntoView({ block: 'center' }))
     return
   }
+  if (vociDaSostituire().length) { void sostituisciCon(artId); return }
   const r = rev(); if (!r) return
   let voceId = ''
   const ok = aggiorna((l) => {

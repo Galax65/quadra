@@ -747,6 +747,34 @@ export function voceDaArticolo(l: Lavoro, revId: string, a: Omit<Articolo, 'id'>
   return { lavoro: v.lavoro, id: v.id, articolo: artId, nuovo: !uguale }
 }
 
+/**
+ * CAMBIA ARTICOLO: le voci restano le stesse (posto, misure, categoria, WBS) e
+ * si agganciano a un altro articolo. `a` è un articolo dell'elenco (il suo id)
+ * o uno che viene da fuori (prezzario, altro lavoro: se c'è già uguale si
+ * riusa, altrimenti entra nell'elenco). Solo in un computo aperto: in perizia e
+ * nel contratto le voci sono legate a quelle contabilizzate. L'articolo di
+ * prima resta nell'elenco anche se nessuna voce lo usa più.
+ */
+export function cambiaArticoloVoci(l: Lavoro, revId: string, voceIds: string[], a: string | Omit<Articolo, 'id'>): { lavoro: Lavoro; articolo: string; nuovo: boolean } {
+  const r = revisione(l, revId)
+  if (r.tipo !== 'computo') throw new Error('L\'articolo di una voce si cambia nel computo: in perizia e nel contratto le voci sono legate alla contabilità')
+  const ids = new Set(voceIds)
+  if (!ids.size || ![...ids].every((id) => r.voci.some((v) => v.id === id))) throw new Error('Voce non trovata')
+  let lavoro = l, artId: string, nuovo = false
+  if (typeof a === 'string') {
+    if (!r.articoli.some((x) => x.id === a)) throw new Error('Articolo non trovato')
+    artId = a
+  } else {
+    const uguale = a.codice.trim()
+      ? r.articoli.find((x) => x.codice.trim() === a.codice.trim() && x.um === a.um && (x.prezzo ?? null) === (a.prezzo ?? null))
+      : undefined
+    if (uguale) artId = uguale.id
+    else { const n = aggiungiArticolo(l, revId, a); lavoro = n.lavoro; artId = n.id; nuovo = true }
+  }
+  lavoro = conRevisioneAperta(lavoro, revId, (x) => risolviRichiami({ ...x, voci: x.voci.map((v) => (ids.has(v.id) ? { ...v, articolo: artId } : v)) }))
+  return { lavoro, articolo: artId, nuovo }
+}
+
 /** Gli articoli di una revisione con quante voci li usano: l'elenco prezzi a lato. */
 export function elencoArticoli(r: Revisione): (Articolo & { usi: number })[] {
   const usi = new Map<string, number>()

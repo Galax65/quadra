@@ -47,6 +47,8 @@ export interface Pannello {
   } | null
   /** I filtri del prezzario, a cascata (come nel Computo): disciplina › sistema › settore. */
   filtri?: { disciplina?: string; sistema?: string; settore?: string }
+  /** «Cambia articolo»: le voci a cui il ＋ aggancia l'articolo scelto, invece di aggiungere una voce. */
+  sostituisci?: string[]
 }
 
 /** Le voci del prezzario che passano i filtri. */
@@ -188,6 +190,7 @@ export function pannelloPrezziHtml(r: Revisione | null, p: Pannello, o: OpzioniP
       <div class="lv-pz-t">Elenco prezzi<span>${o.perAnalisi ? '＋: la voce entra come riga dell\'analisi' : o.inSal ? (scrive ? '＋: la voce entra nel libretto' : 'il SAL è emesso: si consulta') : scrive ? 'doppio clic o ＋: la voce entra nella tappa aperta' : 'in sola lettura'}</span></div>
       <button class="ehb-icon-btn" onclick="lvPzChiudi()" title="Chiudi il pannello (si riapre da «≡ Prezzi» nella barra)">✕</button>
     </div>
+    ${p.sostituisci?.length ? `<div class="lv-pz-sost" role="status"><span>⇄ <b>Cambia articolo</b> a ${p.sostituisci.length === 1 ? '1 voce' : `${p.sostituisci.length} voci`}: ＋ (o doppio clic) sull'articolo nuovo lo sostituisce. Le misure restano.</span><button class="ehb-btn ehb-btn--sm ehb-btn--ghost" onclick="lvPzSostAnnulla()">Annulla</button></div>` : ''}
     <div class="lv-pz-schede" role="tablist">${schede.map(([id, t]) => `<button role="tab" class="lv-pz-scheda${p.scheda === id ? ' is-on' : ''}" aria-selected="${p.scheda === id}" onclick="lvPzScheda('${id}')">${esc(t)}</button>`).join('')}</div>
     ${selettore(p)}
     <input type="search" class="lv-pz-q" id="lv-pz-q" value="${esc(p.q)}" placeholder="⌕ codice o parole" oninput="lvPzCerca(this.value)" autocomplete="off">

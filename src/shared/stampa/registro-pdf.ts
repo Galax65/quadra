@@ -32,6 +32,9 @@ import { caratteriPdfA, rendiPdfA, salvaPdfA, trovaFontkit } from './pdfa'
    (impostaStileStampaPdf), e ogni PDF le rispetta senza che i singoli atti
    debbano ricordarsi di passarle. Nei test, nessuno le imposta. */
 let _stileCorrente: (() => StileStampa | undefined) | null = null
+/** «A RIPORTARE» spaziato: fra la A e RIPORTARE uno spazio più largo che fra le lettere, altrimenti si legge «ARIPORTARE». */
+export const A_RIPORTARE = 'A   R I P O R T A R E'
+
 export function impostaStileStampaPdf(leggi: (() => StileStampa | undefined) | null): void { _stileCorrente = leggi }
 
 const FORMATI_PT: Record<string, { w: number; h: number }> = {
@@ -373,7 +376,8 @@ export async function creaRegistroPdf(lib: PdfLib, opz: OpzioniRegistro, righe: 
 
   const rigaRiporto = (etichetta: string, valore: number): RigaMisurata => misura({
     celle: { [opz.colonnaEtichetta]: etichetta, [opz.colonnaRiporto]: fmt(valore) },
-    grassetto: true, lineaSopra: true,
+    // l'etichetta non va a capo: andando a capo gli spazi si unirebbero, e «A   RIPORTARE» diventerebbe «ARIPORTARE»
+    grassetto: true, lineaSopra: true, aCapo: opz.colonnaRiporto,
   })
 
   // ── impaginazione ──
@@ -443,7 +447,7 @@ export async function creaRegistroPdf(lib: PdfLib, opz: OpzioniRegistro, righe: 
 
   const fineFoglio = (): void => {
     if (haImporti) {
-      const rr = rigaRiporto('A R I P O R T A R E', progressivo)
+      const rr = rigaRiporto(A_RIPORTARE, progressivo)
       disegnaRiga(page, rr, y); y -= rr.altezza
     }
     chiudiBordi(page, yTabellaTop - hTestata, y)

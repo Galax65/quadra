@@ -269,8 +269,9 @@ export async function computoPdf(lib: unknown, voci: VoceComputo[], dg: DatiGene
       const wbs = riepilogoWbs(l, opz.wbsNodi)
       if (!wbs.length) continue
       if (divisi) titoloSez(t, sic)
+      // un nodo senza descrizione: basta il codice, niente «—» né «›»
       wbs.forEach((w) => righe.push({
-        celle: { tariffa: w.codice, desc: '› '.repeat(w.livello) + (w.descrizione || '—'), tot: fmtEuro(w.importo) },
+        celle: { tariffa: w.codice, desc: w.descrizione ? '› '.repeat(w.livello) + w.descrizione : '', tot: fmtEuro(w.importo) },
         grassetto: w.livello === 0, legaASeguente: true,
       }))
       if (divisi) subtot(l, t)

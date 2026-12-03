@@ -67,6 +67,6 @@ export function paginaDati(l: Lavoro): string {
     </section>`
   return `<section class="lv-page lv-dati">
     ${testataHtml({ titolo: 'Dati del lavoro', sottotitolo: `${pub ? 'opera pubblica' : 'opera privata'} · vanno nelle testate di tutte le stampe · si salvano da soli`, pastiglie: [{ testo: 'dati', tono: 'fase' }] })}
-    <div class="lv-body lv-dati__corpo">${scelta}${riquadri}</div>
+    <div class="lv-body lv-dati__corpo lv-dati__corpo--largo">${scelta}<div class="lv-colonne">${riquadri}</div></div>
   </section>`
 }
