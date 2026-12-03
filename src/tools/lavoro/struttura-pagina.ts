@@ -55,18 +55,19 @@ export function paginaStruttura(r: Revisione, modelli: ModelloStruttura[]): stri
         <button class="ehb-icon-btn" title="Su" onclick="lvStrSposta(${pj(n.percorso)},-1)">↑</button>
         <button class="ehb-icon-btn" title="Giù" onclick="lvStrSposta(${pj(n.percorso)},1)">↓</button>
         ${n.livello < 2 ? `<button class="ehb-icon-btn" title="Un ramo dentro" onclick="lvStrNuova(${pj(n.percorso)})">＋</button>` : ''}
-        <button class="ehb-icon-btn" title="Togli il ramo: le sue voci restano senza questa categoria" onclick="lvStrElimina(${pj(n.percorso)})">✕</button>` : ''}</td>
+        <button class="ehb-icon-btn" title="Elimina il ramo: le sue voci restano senza questa categoria" onclick="lvStrElimina(${pj(n.percorso)})">✕</button>` : ''}</td>
     </tr>`).join('')
   const w = alberoWbs(wbs, st.wbsNodi, importi)
   const righeWbs = w.map((n) => `<tr>
       <td style="padding-left:${8 + n.livello * 18}px">${scrive ? `<input value="${esc(n.codice)}" style="width:110px" onchange="lvWbsCodice(${q(n.codice)},this.value)" title="Cambiare il codice porta con sé i figli e le voci">` : esc(n.codice)}</td>
       <td>${scrive ? `<input value="${esc(n.descrizione)}" placeholder="${n.implicito ? 'nodo senza descrizione' : ''}" onchange="lvWbsDescr(${q(n.codice)},this.value)">` : esc(n.descrizione)}</td>
       <td class="lv-ct-n">${n.voci || '—'}</td><td class="lv-ct-n">${n.importo ? eur(n.importo) : '—'}</td>
-      <td class="lv-str-az">${scrive ? `<button class="ehb-icon-btn" title="Un nodo figlio" onclick="lvWbsNuovo(${q(n.codice)})">＋</button><button class="ehb-icon-btn" title="Togli il nodo e i figli: le voci restano senza WBS" onclick="lvWbsElimina(${q(n.codice)})">✕</button>` : ''}</td>
+      <td class="lv-str-az">${scrive ? `<button class="ehb-icon-btn" title="Un nodo figlio" onclick="lvWbsNuovo(${q(n.codice)})">＋</button><button class="ehb-icon-btn" title="Elimina il nodo e i figli: le voci restano senza WBS" onclick="lvWbsElimina(${q(n.codice)})">✕</button>` : ''}</td>
     </tr>`).join('')
   return `<section class="lv-page lv-dati">
     ${testataHtml({ titolo: 'Categorie e WBS', revisione: sigla(r.numero), sottotitolo: `${nodi.length} rami · ${w.length} nodi WBS${scrive ? '' : ' · in sola lettura'}`, pastiglie: [{ testo: 'struttura', tono: 'fase' }] })}
-    <div class="lv-body lv-dati__corpo">
+    <div class="lv-body lv-dati__corpo lv-dati__corpo--largo">
+     <div class="lv-colonne">
       <section class="lv-ct">
         <h2>Categorie</h2>
         <p class="lv-nota">Supercategoria › Categoria › Subcategoria, con voci e importi. L'ordine che si dà qui con ↑↓ è quello della vista «Categorie» del computo e delle stampe per categoria. Rinominare, spostare o togliere un ramo vale per tutte le sue voci; la categoria della singola voce si sceglie da un elenco, entrando nella voce con ✎.</p>
@@ -79,6 +80,7 @@ export function paginaStruttura(r: Revisione, modelli: ModelloStruttura[]): stri
         ${righeWbs ? `<table class="lv-ct-tab lv-str"><thead><tr><th>Codice</th><th>Descrizione</th><th>Voci</th><th>Importo</th><th></th></tr></thead><tbody>${righeWbs}</tbody></table>` : '<p class="lv-nota">Nessun nodo WBS.</p>'}
         ${scrive ? `<button class="ehb-btn ehb-btn--sm ehb-btn--ghost" onclick="lvWbsNuovo('')">＋ Nodo</button>` : ''}
       </section>
+     </div>
       <section class="lv-ct">
         <h2>Modelli di struttura</h2>
         <p class="lv-nota">Una struttura da riusare in un altro lavoro: si salva da qui e si applica a una revisione aperta (aggiunge i rami e i nodi che mancano). I modelli si gestiscono anche in Amministrazione.</p>

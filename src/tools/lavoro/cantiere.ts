@@ -28,7 +28,7 @@ const area = (cmd: string, id: string, campo: string, valore: string, righe = 3)
 const data = (cmd: string, id: string, campo: string, valore?: string): string => inp(cmd, id, campo, valore || '', 'placeholder="gg/mm/aaaa" class="lv-ct-data"')
 const bottone = (etichetta: string, onclick: string, titolo = '', stile = 'ghost'): string =>
   `<button class="ehb-btn ehb-btn--sm ehb-btn--${stile}" onclick="${esc(onclick)}"${titolo ? ` title="${esc(titolo)}"` : ''}>${esc(etichetta)}</button>`
-const togli = (onclick: string, titolo = 'Togli'): string => `<button class="ehb-icon-btn" title="${esc(titolo)}" onclick="${esc(onclick)}">✕</button>`
+const togli = (onclick: string, titolo = 'Elimina'): string => `<button class="ehb-icon-btn" title="${esc(titolo)}" onclick="${esc(onclick)}">✕</button>`
 
 function pagina(titolo: string, sottotitolo: string, corpo: string, stampa?: { onclick: string; titolo: string }): string {
   return `<section class="lv-page lv-dati">
@@ -48,7 +48,7 @@ export function paginaGiornale(l: Lavoro): string {
       <td>${inp('lvGio', r.id, 'manodopera', r.manodopera || '', 'placeholder="2 operai, 1 capo"')}</td>
       <td>${inp('lvGio', r.id, 'mezzi', r.mezzi || '', 'placeholder="escavatore"')}</td>
       <td>${area('lvGio', r.id, 'note', r.note || '', 2)}</td>
-      <td>${togli(`lvGioTogli(${q(r.id)})`, 'Togli il giorno')}</td>
+      <td>${togli(`lvGioTogli(${q(r.id)})`, 'Elimina il giorno')}</td>
     </tr>`).join('')
   return pagina('Giornale dei lavori', `${g.length} giorn${g.length === 1 ? 'o' : 'i'}${datiContabilita(l).privato ? '' : ' · art. 12 All. II.14'}`, `
     <section class="lv-ct">
@@ -107,7 +107,7 @@ export function paginaVerbali(l: Lavoro): string {
   const altri = v.filter((x) => !x.ricavato).map((x) => {
     const a = libero(x.id)
     return `<div class="lv-atto">
-      <div class="lv-atto__t"><b>${esc(titoloDi(x))}</b>${doc(`lvDocAtto(${q(x.id)})`, `lvDocAtto(${q(x.id)},'docx')`)}${a ? togli(`lvAttoTogli(${q(x.id)})`, "Togli l'atto") : ''}</div>
+      <div class="lv-atto__t"><b>${esc(titoloDi(x))}</b>${doc(`lvDocAtto(${q(x.id)})`, `lvDocAtto(${q(x.id)},'docx')`)}${a ? togli(`lvAttoTogli(${q(x.id)})`, "Elimina l'atto") : ''}</div>
       ${a ? `<div class="lv-righe">
           <label class="lv-f"><span>Data</span>${data('lvAtto', a.id, 'data', a.data)}</label>
           <label class="lv-f"><span>Oggetto</span>${inp('lvAtto', a.id, 'oggetto', a.oggetto || '')}</label>
@@ -153,7 +153,7 @@ export function paginaRiserve(l: Lavoro, oggiIso: string): string {
     const allarme = st.stato === 'inScadenza' || st.stato === 'decaduta'
     return `<div class="lv-atto">
       <div class="lv-atto__t"><b>Riserva n. ${x.numero}</b><span class="lv-chip${allarme ? ' is-oltre' : ''}" title="${esc(st.nota)}">${esc(RISERVA_LABEL[st.stato])}</span>
-        <span class="lv-atto__az">${togli(`lvRisTogli(${q(x.id)})`, 'Togli la riserva')}</span></div>
+        <span class="lv-atto__az">${togli(`lvRisTogli(${q(x.id)})`, 'Elimina la riserva')}</span></div>
       <p class="lv-nota">${esc(st.nota)}</p>
       <label class="lv-f"><span>Oggetto (che cosa chiede l'esecutore)</span>${inp('lvRis', x.id, 'oggetto', x.oggetto)}</label>
       <div class="lv-righe">
@@ -211,7 +211,7 @@ export function paginaEconomie(l: Lavoro): string {
     const chiuso = x.salNumero != null && l.avanzamenti.some((a) => a.n === x.salNumero && a.stato === 'emesso' && a.tipo !== 'cre')
     return `<div class="lv-atto">
       <div class="lv-atto__t"><b>Lista n. ${x.numero}</b>${chiuso ? '<span class="lv-chip">🔒 nel SAL emesso</span>' : ''}<span class="lv-chip">${eur(v.totale)}</span>
-        <span class="lv-atto__az">${bottone('⎙', `lvEcoStampa(${q(x.id)})`, 'Anteprima e stampa della lista')}${chiuso ? '' : togli(`lvEcoTogli(${q(x.id)})`, 'Togli la lista')}</span></div>
+        <span class="lv-atto__az">${bottone('⎙', `lvEcoStampa(${q(x.id)})`, 'Anteprima e stampa della lista')}${chiuso ? '' : togli(`lvEcoTogli(${q(x.id)})`, 'Elimina la lista')}</span></div>
       <div class="lv-righe">
         <label class="lv-f"><span>Settimana del</span>${chiuso ? esc(x.data) : data('lvEco', x.id, 'data', x.data)}</label>
         <label class="lv-f"><span>SAL di competenza</span>${chiuso ? `SAL n. ${x.salNumero}` : SAL_LISTA(l, x)}</label>

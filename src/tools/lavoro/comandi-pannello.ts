@@ -411,7 +411,7 @@ export async function lvPpCopia(): Promise<void> {
 }
 export async function lvPpTogliPrezzario(): Promise<void> {
   const f = ppArchivio(); if (!f) return
-  const ok = await openModal({ title: 'Togliere il prezzario dall\'archivio?', message: `«${f}» non sarà più tra i prezzari del programma su questo computer. Le voci già portate nei lavori restano, con il loro prezzo.`, actions: [{ label: 'Annulla', variant: 'ghost', value: false }, { label: 'Togli', variant: 'accent', value: true }] })
+  const ok = await openModal({ title: 'Eliminare il prezzario dall\'archivio?', message: `«${f}» non sarà più tra i prezzari del programma su questo computer. Le voci già portate nei lavori restano, con il loro prezzo.`, actions: [{ label: 'Annulla', variant: 'ghost', value: false }, { label: 'Elimina', variant: 'accent', value: true }] })
   if (ok !== true) return
   await togliPrezzario(f)
   if (pz.prezzario === _pp.id) { pz.prezzario = null; pz.righe = []; pz.trovate = [] }

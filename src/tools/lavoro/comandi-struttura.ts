@@ -31,7 +31,7 @@ export function lvStrRinomina(p: string, nuovo: string): void {
 }
 export async function lvStrElimina(p: string): Promise<void> {
   const r = strRev(); if (!r) return
-  const ok = await openModal({ title: 'Togliere il ramo?', message: 'Le voci del ramo restano nel computo, senza questa categoria.', actions: [{ label: 'Annulla', variant: 'ghost', value: false }, { label: 'Togli', variant: 'accent', value: true }] })
+  const ok = await openModal({ title: 'Eliminare il ramo?', message: 'Le voci del ramo restano nel computo, senza questa categoria.', actions: [{ label: 'Annulla', variant: 'ghost', value: false }, { label: 'Elimina', variant: 'accent', value: true }] })
   if (ok === true) aggiorna((l) => cambiaStruttura(l, r.id, (x) => { eliminaCategoria(x.categoria, x.s.dichiarate, percorso(p)) }))
 }
 export function lvStrSposta(p: string, delta: number): void {

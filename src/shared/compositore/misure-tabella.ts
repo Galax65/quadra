@@ -21,7 +21,7 @@ import type { MisurazioneRiga } from './misurazioni'
 export type CampoMisura = 'descrizione' | 'n' | 'l1' | 'l2' | 'h'
 
 /** Promemoria dei tasti: uno solo, mostrato identico nei due tool. */
-export const TASTI_MISURE = 'Tab = cella accanto · Invio = riga sotto (dall\'ultima, una riga nuova) · ↑↓ = stessa colonna sopra/sotto · Esc = annulla · Formule: 12+250+65, 2x3,5 · Detrazione: parti uguali col meno (-2) · Alt+↑↓ sposta la riga · Ctrl+D duplica · Ctrl+Canc elimina · incolla righe da Excel'
+export const TASTI_MISURE = 'Invio o Tab = campo accanto (dall\'ultimo, la riga sotto; dall\'ultima riga, una riga nuova) · ⇧Invio = indietro · ↑↓ = stessa colonna sopra/sotto · Esc = annulla · Formule: 12+250+65, 2x3,5 · Detrazione: parti uguali col meno (-2) · Alt+↑↓ sposta la riga · Ctrl+D duplica · Ctrl+Canc elimina · incolla righe da Excel'
 
 const esc = (s: unknown): string => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c] as string))
 

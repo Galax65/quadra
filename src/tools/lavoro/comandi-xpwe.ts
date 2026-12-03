@@ -36,11 +36,9 @@ export async function lvImportaXpwe(): Promise<void> {
     return
   }
   if (contratto(L)) { toast('Il contratto c\'è già: un computo nuovo è una perizia. Importa nella perizia (sidebar, CONTABILITÀ)'); return }
-  if (!r || r.tipo !== 'computo') {
-    const id = await lvNuovoComputo(undefined, { perXpwe: true })
-    if (!id) return
-    r = rev()
-  }
+  // nessun computo ancora: la finestra «Nuova revisione» con «Parti da: un computo XPWE»
+  // già scelto; con «Crea» apre lei il selettore del file
+  if (!r || r.tipo !== 'computo') { await lvNuovoComputo(undefined, { perXpwe: true }); return }
   if (!r || !modificabile(L, r.id)) { toast('La revisione è consegnata: per importare, fanne una nuova'); return }
   ;($('lv-file') as HTMLInputElement | null)?.click()
 }

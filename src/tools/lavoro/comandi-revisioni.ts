@@ -16,6 +16,7 @@ import { $, L, aggiorna, av, oggi, pz, rev, toast } from './stato'
 /** Da dove parte una revisione nuova che viene da fuori: si legge il file dopo averla creata. */
 const DA_QUADRA = '§quadra', DA_XPWE = '§xpwe'
 
+/** `perXpwe`: si arriva da «Importa un computo XPWE»: «Parti da» propone già il file XPWE. */
 export async function lvNuovoComputo(da?: string, o: { aggiornaPrezzi?: boolean; perXpwe?: boolean } = {}): Promise<string | null> {
   if (contratto(L)) { toast('Il contratto c\'è già: un computo nuovo dopo il contratto è una perizia di variante (sidebar, CONTABILITÀ)'); return null }
   const computi = L.revisioni.filter((r) => r.tipo === 'computo').sort((a, b) => a.ordine - b.ordine)
@@ -32,8 +33,9 @@ export async function lvNuovoComputo(da?: string, o: { aggiornaPrezzi?: boolean;
     ${scelta('da', 'Parti da', [
       ['', 'un computo vuoto'],
       ...computi.map((r): [string, string] => [r.id, `${sigla(r.numero)} ${r.nome || NOME_FASE[r.fase || 'PFTE']} (${r.voci.length} voci)`]),
-      ...(o.perXpwe ? [] : [[DA_QUADRA, 'un computo di un altro lavoro (file .quadra)…'], [DA_XPWE, 'un computo XPWE (da un altro programma)…']] as [string, string][]),
-    ], o.perXpwe ? '' : src?.id || '')}
+      [DA_XPWE, 'un computo XPWE (da un altro programma): con «Crea» si sceglie il file…'],
+      [DA_QUADRA, 'un computo di un altro lavoro (file .quadra): con «Crea» si sceglie il file…'],
+    ], o.perXpwe ? DA_XPWE : src?.id || '')}
     ${o.aggiornaPrezzi !== false && !o.perXpwe && pz.prezzari.length ? scelta('prezzi', 'Prezzi', [
       ['', 'come sono nel computo di partenza'],
       ...pz.prezzari.map((p): [string, string] => [p.id, `aggiornati a: ${p.nome}${p.anno && !p.nome.includes(p.anno) ? ` ${p.anno}` : ''}`]),

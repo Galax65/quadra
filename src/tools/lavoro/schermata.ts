@@ -132,7 +132,7 @@ function sottoComputoHtml(r: Revisione, v: Voce, a: Articolo, scrive: boolean): 
   return `<div class="lv-sc">
     <div class="ehb-mis-titolo">Sotto-computo del corpo d'opera — la quota del SAL si ricava da qui</div>
     ${sc.length ? `<table class="lv-ct-tab"><thead><tr><th>Codice</th><th>Lavorazione</th><th>U.M.</th><th>Quantità</th><th>€ unit.</th><th>Importo</th><th></th></tr></thead><tbody>
-      ${sc.map((x, i) => `<tr><td>${cella(i, 'codice', x.codice || '', 'style="width:80px"')}</td><td>${cella(i, 'descrizione', x.descrizione)}</td><td>${cella(i, 'um', x.um || '', 'style="width:50px"')}</td><td>${cella(i, 'qty', nIn(x.qty), 'inputmode="decimal" style="width:80px"')}</td><td>${cella(i, 'prezzo', nIn(x.prezzo), 'inputmode="decimal" style="width:80px"')}</td><td class="lv-ct-n">${eur((x.qty || 0) * (x.prezzo || 0))}</td><td>${scrive ? `<button class="ehb-icon-btn" title="Togli" onclick="lvScTogli(${q(v.id)},${i})">✕</button>` : ''}</td></tr>`).join('')}
+      ${sc.map((x, i) => `<tr><td>${cella(i, 'codice', x.codice || '', 'style="width:80px"')}</td><td>${cella(i, 'descrizione', x.descrizione)}</td><td>${cella(i, 'um', x.um || '', 'style="width:50px"')}</td><td>${cella(i, 'qty', nIn(x.qty), 'inputmode="decimal" style="width:80px"')}</td><td>${cella(i, 'prezzo', nIn(x.prezzo), 'inputmode="decimal" style="width:80px"')}</td><td class="lv-ct-n">${eur((x.qty || 0) * (x.prezzo || 0))}</td><td>${scrive ? `<button class="ehb-icon-btn" title="Elimina" onclick="lvScTogli(${q(v.id)},${i})">✕</button>` : ''}</td></tr>`).join('')}
     </tbody></table>` : `<p class="lv-nota">${scrive ? 'Nessuna lavorazione: senza sotto-computo la quota del SAL si scrive a mano.' : 'Nessun sotto-computo.'}</p>`}
     ${scrive ? `<button class="ehb-btn ehb-btn--sm ehb-btn--ghost" onclick="lvScNuova(${q(v.id)})">＋ Lavorazione</button>` : ''}
     ${sc.length ? `<p class="lv-nota">Sotto-computo ${eur(tot)} su corpo ${eur(corpo)}${Math.abs(tot - corpo) >= 0.005 ? ` — <b>non quadra</b> (${tot > corpo ? '+' : '−'} ${eur(Math.abs(tot - corpo))}): la quota si misura sul sotto-computo` : ' — quadra'}</p>` : ''}
@@ -179,7 +179,7 @@ function rigaVoce(r: Revisione, v: Voce, a: Articolo, vista: Vista, n: number, c
       tipo: 'designazione', testo: a.descrizione, vuoto: 'voce libera — scrivi la descrizione con ✎',
       meta,
       // i comandi della voce, accanto ai suoi dati: modifica, ripeti, togli
-      azioni: scrive ? `<span class="lv-voce-az"><button class="ehb-icon-btn" onclick="lvModificaVoce(${q(v.id)})" title="Codice, descrizione, unità, prezzo, categoria, WBS">✎</button><button class="ehb-icon-btn" onclick="lvDuplica(${q(v.id)})" title="Ripeti la voce: lo stesso articolo, con misure proprie">⧉</button><button class="ehb-icon-btn is-pericolo" onclick="lvElimina(${q(v.id)})" title="Togli la voce dal${r.tipo === 'perizia' ? 'la perizia' : ' computo'} (l'articolo resta nell'elenco prezzi)">✕</button></span>` : '',
+      azioni: scrive ? `<span class="lv-voce-az"><button class="ehb-icon-btn" onclick="lvModificaVoce(${q(v.id)})" title="Codice, descrizione, unità, prezzo, categoria, WBS">✎</button><button class="ehb-icon-btn" onclick="lvDuplica(${q(v.id)})" title="Ripeti la voce: lo stesso articolo, con misure proprie">⧉</button><button class="ehb-icon-btn is-pericolo" onclick="lvElimina(${q(v.id)})" title="Elimina la voce dal${r.tipo === 'perizia' ? 'la perizia' : ' computo'} (l'articolo resta nell'elenco prezzi)">✕</button></span>` : '',
     },
   }
   // nel foglio la quantità sta sulla riga SOMMANO, sotto le sue misure
@@ -266,7 +266,7 @@ export function grigliaRevisione(r: Revisione, vista: Vista, cfr?: ImportiPerizi
     }
   }
   return grigliaHtml({
-    fase: FASE_PROGETTO, righe, selezione: { tutte: 'lvSelTutte(this.checked)' }, idCorpo: 'lv-corpo',
+    fase: FASE_PROGETTO, righe, selezione: { tutte: 'lvSelTutte(this.checked)', piena: r.voci.some((v) => vista.sel?.has(v.id)) }, idCorpo: 'lv-corpo',
     vuoto: vista.q ? 'Nessuna voce corrisponde alla ricerca.'
       : soloVariate ? 'Nessuna voce variata: cambia le quantità in «Tutto il contratto», o porta un nuovo prezzo con «＋» dall\'elenco a destra.'
       : r.stato === 'aperta' ? 'Computo vuoto. Le voci si prendono dal prezzario («≡ Prezzi», scheda Prezzario), si scrivono («＋ Voce libera»), si importano («⇩ XPWE») o si copiano con le misure da un altro computo («≡ Prezzi», scheda Altro progetto → Voci con misure; oppure ⌘/Ctrl+V di voci copiate).' : 'Questa revisione non ha voci.',
@@ -323,12 +323,10 @@ export function paginaRevisione(l: Lavoro, r: Revisione, vista: Vista, selbar = 
     ...(perizia ? {} : { ordine: { valore: vista.ordine, opzioni: OPZ_ORDINE, onclickTpl: "lvOrdine('%v')" } }),
     ...(perizia ? { mostra: { valore: vista.mostra === 'variate' ? 'variate' : 'tutte', opzioni: FASE_PERIZIA.mostra || [], onclickTpl: "lvMostra('%v')" } } : {}),
     espandi: { tutteAperte: !vista.soloVoci, onclick: 'lvEspandiTutte()' },
+    // nelle viste raggruppate, un tasto solo accanto alle misure: chiude tutti i rami (si apre poi solo quello che serve) o li riapre
+    ...(vista.ordine !== 'manuale' && !perizia ? { rami: { chiusi: !!vista.gruppiChiusi?.size, onclick: `lvGruppiTutti(${vista.gruppiChiusi?.size ? 'true' : 'false'})` } } : {}),
     aggiungi: [
       { etichetta: '≡ Prezzi', attiva: !!vista.prezziAperti, titolo: vista.prezziAperti ? "Chiudi la colonna dei prezzi a destra" : "Apri a destra i prezzi da cui pescare: elenco del progetto, prezzario, altro progetto", onclick: 'lvPzAlterna()' },
-      // nelle viste raggruppate, un tasto solo: chiude tutti i rami (si apre poi solo quello che serve) o li riapre
-      ...(vista.ordine !== 'manuale' && !perizia ? [vista.gruppiChiusi?.size
-        ? { etichetta: '▾ Apri i rami', titolo: 'Apre tutte le categorie (o le WBS)', onclick: 'lvGruppiTutti(true)' }
-        : { etichetta: '▸ Chiudi i rami', titolo: 'Chiude tutte le categorie (o le WBS): poi si apre solo quella che serve', onclick: 'lvGruppiTutti(false)' }] : []),
       ...(scrive ? [{ etichetta: '＋ Voce libera', titolo: 'Una voce nuova: codice, descrizione e prezzo si scrivono con ✎', onclick: 'lvVoceLibera()' }, { etichetta: '★ Dalla libreria', titolo: 'Una voce salvata nella libreria dello studio', onclick: "lvLibInserisci('voci')" }] : []),
     ],
     dati: scrive && (r.tipo === 'computo' || perizia) ? [{ etichetta: '⇩ XPWE', titolo: perizia ? 'Importa la perizia preparata con un altro programma (XPWE): i prezzi di contratto restano, gli articoli nuovi sono NP' : 'Importa un computo XPWE (da un altro programma) in questa revisione', onclick: 'lvImportaXpwe()', stile: 'ghost' }] : [],
@@ -384,19 +382,19 @@ export function paginaRevisione(l: Lavoro, r: Revisione, vista: Vista, selbar = 
   </section>`
 }
 
-/** Il lavoro appena aperto, senza revisioni: due strade, dette come sono. */
+/**
+ * Il lavoro appena aperto, senza revisioni: le due strade, e basta. Il resto
+ * (import XPWE, file .quadra) sta nella finestra del nuovo computo, «Parti da»;
+ * contabilità da XPWE e dati del lavoro sono nella barra laterale.
+ */
 export function paginaVuota(l: Lavoro): string {
   return `<section class="lv-page lv-vuoto">
     <div class="lv-vuoto__box">
       <h1>${esc(l.dati.oggetto ? String(l.dati.oggetto) : 'Un lavoro nuovo')}</h1>
-      <p>Il lavoro comincia da un computo, in una fase qualunque: PFTE, definitivo o esecutivo. Quando è pronto si <b>consegna</b> come revisione; da un computo consegnato nasce il contratto, e dal contratto la contabilità.</p>
-      <p>Per un lavoro privato si può partire dalla <b>contabilità</b>, senza computo: si misura quello che si fa, e l'elenco prezzi cresce misurando.</p>
+      <p>Si comincia da un computo (vuoto, copiato o importato da XPWE); per un lavoro privato anche dalla contabilità, senza computo.</p>
       <div class="lv-vuoto__az">
         <button class="ehb-btn ehb-btn--accent-soft" onclick="lvNuovoComputo()">＋ Nuovo computo…</button>
-        <button class="ehb-btn" onclick="lvImportaXpwe()">⇩ Importa un computo XPWE…</button>
         <button class="ehb-btn" onclick="lvContabilitaLibera()">＋ Contabilità senza computo…</button>
-        <button class="ehb-btn ehb-btn--ghost" onclick="lvContabilitaXpwe()">⇩ Contabilità da un file XPWE…</button>
-        <button class="ehb-btn ehb-btn--ghost" onclick="lvApriDati()">Dati del lavoro…</button>
       </div>
     </div>
   </section>`

@@ -68,11 +68,11 @@ export const LAVORO_GUIDE: GuideSection = {
       id: 'computo',
       title: 'Il computo',
       bodyHtml: `<ul>
-        <li>«＋ Nuovo computo…» (fase PFTE, definitivo o esecutivo) oppure «⇩ Importa un computo XPWE…».</li>
+        <li>«＋ Nuovo computo…» (fase PFTE, definitivo o esecutivo): in «Parti da» un computo vuoto, una copia di un altro, o un file XPWE o .quadra, che si sceglie con «Crea».</li>
         <li><b>Le voci</b> si aggiungono dall'elenco prezzi a destra o con «＋ Voce libera». Sotto ogni voce ci sono le sue <b>misure</b>, come nel foglio di computo: Par.ug. · Lung. · Larg. · H/peso, e la riga <b>SOMMANO</b> con quantità, prezzo e importo.</li>
         <li><b>Categorie e WBS</b> (albero, DATI DEL LAVORO): supercategorie, categorie e sottocategorie; la vista e le stampe seguono l'ordine della struttura. Ordinando per <b>Categorie</b> o <b>WBS</b>, ogni ramo dice quante voci contiene e il loro importo, e si apre o si chiude con ▾/▸; «▸ Chiudi i rami» li chiude tutti, per aprire solo quello che serve, e «▾ Apri i rami» li riapre.</li>
         <li><b>Partire da un computo che c'è già</b>: in «Nuova revisione di computo», «Parti da» propone le revisioni di questo lavoro, un computo di un altro lavoro (file .quadra) o un XPWE. Vengono voci, misure, categorie e WBS.</li>
-        <li><b>Più voci insieme</b>: clic sul numero della voce per selezionarla, ⇧ per un tratto, ⌘/Ctrl una per una (anche cliccando la riga); ⌘/Ctrl+A tutte. Sopra la griglia compaiono «⌸ Categoria e WBS…», ↑ ↓, «⇅ Sposta…», «⧉ Copia», «✕ Togli» (Esc deseleziona, Canc toglie, Alt+↑↓ sposta).</li>
+        <li><b>Più voci insieme</b>: clic sul numero della voce per selezionarla, ⇧ per un tratto, ⌘/Ctrl una per una (anche cliccando la riga); ⌘/Ctrl+A tutte. Sopra la griglia compaiono «⌸ Categoria e WBS…», ↑ ↓, «⇅ Sposta…», «⧉ Copia», «✕ Elimina» (Esc deseleziona, Canc elimina, Alt+↑↓ sposta).</li>
         <li><b>Copiare voci con le misure</b>: «⧉ Copia» (⌘/Ctrl+C) anche da una revisione consegnata, poi ⌘/Ctrl+V o «⎘ Incolla qui sotto» in un computo o in una perizia aperti, anche dopo aver aperto un altro file. Dal pannello «≡ Prezzi», scheda «Altro progetto» → «Voci con misure», si prendono voci intere da un altro lavoro o da questo (il computo esecutivo, per una perizia). Se l'articolo c'è già nell'elenco con lo stesso codice, la voce usa quello; in perizia gli articoli nuovi sono NP.</li>
         <li><b>Prezzario nuovo</b> (il comune chiede di aggiornare il computo al prezzario regionale dell'anno dopo): «⟳ Aggiorna prezzi…» nella barra. Gli articoli si abbinano per codice; prima si vede che cosa cambia e che cosa il prezzario nuovo non ha, poi si spunta. Su un computo consegnato si fa prima la revisione nuova; la stessa scelta c'è anche in «Nuova revisione di computo» («Prezzi: aggiornati a…»).</li>
         <li>Dal menu della pagina (tasto destro): «⌸ Quadro economico…», «⌸ Offerte e gara…», «％ Varia i prezzi…», «⟳ Aggiorna i prezzi a un prezzario…».</li>
@@ -84,7 +84,7 @@ export const LAVORO_GUIDE: GuideSection = {
       id: 'misure',
       title: 'Scrivere le misure',
       bodyHtml: `<ul>
-        <li><b>Tab</b> cella accanto · <b>Invio</b> riga sotto (dall'ultima ne apre una nuova) · <b>↑ ↓</b> stessa colonna · <b>Esc</b> annulla la cella.</li>
+        <li><b>Invio</b> (o <b>Tab</b>) campo accanto: descrizione, parti uguali, lunghezza, larghezza, H/peso; dall'ultimo la riga sotto, dall'ultima riga ne apre una nuova · <b>⇧Invio</b> indietro · <b>↑ ↓</b> stessa colonna · <b>Esc</b> annulla la cella.</li>
         <li><b>Alt + ↑ ↓</b> sposta la riga · <b>Cmd/Ctrl + Backspace</b> toglie la riga.</li>
         <li>Si scrivono anche formule: <code>2x3,5</code>, <code>12+250+65</code>. Una <b>detrazione</b> è una riga con le parti uguali negative.</li>
         <li>«☰ Solo voci» mostra una riga per voce; «▾ Apri tutte le sezioni» e «▸ Chiudi le altre» aprono e chiudono i gruppi.</li>

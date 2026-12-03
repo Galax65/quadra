@@ -105,6 +105,12 @@ tr.lv-voce:hover .lv-voce-az, tr.lv-voce:focus-within .lv-voce-az { visibility: 
 
 /* La pagina dei dati della contabilità: riquadri uno sotto l'altro. */
 .lv-dati__corpo { display: flex; flex-direction: column; gap: 14px; padding-top: 14px; max-width: 980px; }
+/* Contratto e Categorie/WBS: tutta la larghezza della finestra, le sezioni in due colonne
+   (una sola quando la finestra è stretta). */
+.lv-dati__corpo--largo { max-width: none; }
+.lv-colonne { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 520px), 1fr)); gap: 14px; align-items: start; }
+.lv-colonna { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+.lv-colonne > .lv-ct { min-width: 0; }
 .lv-ct { display: flex; flex-direction: column; gap: 10px; padding: 14px 16px; border: 1px solid var(--line2); border-radius: var(--radius-sm); background: var(--panel); }
 .lv-ct > h2 { margin: 0; font: 650 var(--fs-base)/1.2 var(--sans); }
 .lv-ct > h3 { margin: 6px 0 0; font: 600 var(--fs-xs)/1.2 var(--sans); text-transform: uppercase; letter-spacing: .06em; color: var(--muted); }

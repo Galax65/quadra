@@ -541,7 +541,7 @@
 .ehb-barra__r2::-webkit-scrollbar { display: none; }
 .ehb-barra__r2 > .ehb-btn, .ehb-barra__r2 > .ehb-barra__g { flex: none; }
 @container barra (max-width: 900px) {
-  .ehb-seg__lab, .ehb-barra__r1 > .ehb-btn .ehb-barra__t { display: none; }
+  .ehb-seg__lab, .ehb-barra__r1 .ehb-btn .ehb-barra__t { display: none; }
 }
 @container azioni (max-width: 1120px) {
   .ehb-barra__g--dati .ehb-barra__t, .ehb-barra__g--strumenti .ehb-barra__t { display: none; }
@@ -718,7 +718,7 @@
    misure nelle stesse colonne (par.ug. × lung. × larg. × H/peso = quantità),
    e la riga SOMMANO con il totale, il prezzo e l'importo. Le misure si
    scrivono come in un foglio di calcolo: celle senza riquadro, che si
-   accendono al fuoco; Invio va alla riga sotto, le frecce su e giù pure. */
+   accendono al fuoco; Invio va al campo accanto (come Tab), le frecce su e giù alla riga sotto. */
 .ehb-gr { font-size: 13px; }
 .ehb-gr > thead th { font-size: 11px; letter-spacing: .02em; }
 .ehb-gr td.ehb-gr-num, .ehb-gr td.ehb-gr-c--codice, .ehb-gr td input:not([type="checkbox"]) { font-size: 13px; }

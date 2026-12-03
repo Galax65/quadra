@@ -321,7 +321,7 @@ function renderCompany() {
         <span>Logo</span>
         ${personalizzato && co.logo ? `<img src="${escA(co.logo)}" alt="logo" class="adm-co__logo">` : '<span class="adm-az__nologo">nessun logo</span>'}
         <button type="button" class="ehb-btn ehb-btn--sm" onclick="document.getElementById('aAzLogo').click()">Scegli immagine…</button>
-        ${personalizzato && co.logo ? '<button type="button" class="ehb-btn ehb-btn--sm ehb-btn--ghost" onclick="aziendaTogliLogo()">Togli</button>' : ''}
+        ${personalizzato && co.logo ? '<button type="button" class="ehb-btn ehb-btn--sm ehb-btn--ghost" onclick="aziendaTogliLogo()">Elimina</button>' : ''}
         <input type="file" id="aAzLogo" accept="image/png,image/jpeg,image/svg+xml,image/webp" hidden onchange="aziendaLogo(this)">
       </div>
       <div class="adm-az__azioni">

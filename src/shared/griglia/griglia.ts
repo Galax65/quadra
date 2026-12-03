@@ -85,8 +85,8 @@ export type RigaGriglia = RigaVoce | RigaGruppo | RigaSezione | RigaTotale | Rig
 export interface OpzioniGriglia {
   fase: StrutturaFase
   righe: RigaGriglia[]
-  /** Colonna di selezione in testa; `tutte` = onchange della casella «tutte». */
-  selezione?: { tutte?: string }
+  /** Colonna di selezione in testa; `tutte` = onchange della casella «tutte»; `piena` = qualcosa è selezionato (la casella è spuntata e un clic deseleziona tutto). */
+  selezione?: { tutte?: string; piena?: boolean }
   /** Messaggio quando non c'è nessuna riga. */
   vuoto?: string
   /** id del <tbody> (per gli aggiornamenti mirati del tool). */
@@ -244,7 +244,7 @@ export function grigliaHtml(o: OpzioniGriglia): string {
   // ogni colonna si allarga trascinandone il bordo destro, tranne la designazione, che prende il resto
   const th = (id: IdColonna, titolo: string, aiuto?: string): string =>
     `<th class="ehb-gr-h ehb-gr-h--${id}${COLONNE_NUMERICHE.has(id) ? ' ehb-gr-num' : ''}${f.scrive === id ? ' ehb-gr-h--scrive' : ''}"${aiuto ? ` title="${esc(aiuto)}"` : ''}>${esc(titolo)}${id === 'designazione' ? '' : manigliaHtml(`--gr-w-${id}`, { min: 40, max: 360 })}</th>`
-  const testa = (s ? `<th class="ehb-gr-h ehb-gr-h--sel">${o.selezione?.tutte ? `<input type="checkbox" class="ehb-gr-selbox" onchange="${esc(o.selezione.tutte)}" title="Seleziona tutte le voci a schermo">` : ''}</th>` : '')
+  const testa = (s ? `<th class="ehb-gr-h ehb-gr-h--sel">${o.selezione?.tutte ? `<input type="checkbox" class="ehb-gr-selbox"${o.selezione.piena ? ' checked' : ''} onchange="${esc(o.selezione.tutte)}" title="${o.selezione.piena ? 'Deseleziona tutte le voci' : 'Seleziona tutte le voci a schermo'}">` : ''}</th>` : '')
     + f.colonne.map((c) => th(c.id, c.titolo, c.aiuto)).join('')
   const corpo = o.righe.length
     ? o.righe.map((r) => rigaHtml(o, r)).join('')

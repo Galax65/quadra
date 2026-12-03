@@ -5,7 +5,7 @@
   schermata le sa tutte.
 
   L'ordine degli slot è fisso e non va cambiato per convenienza di una pagina:
-    ⌕ cerca · VISTA · ORDINA · MOSTRA · espandi/collassa | + voce dal prezzario
+    ⌕ cerca · VISTA · ORDINA · MOSTRA · [misure · rami] | + voce dal prezzario
     · + voce libera · + nuovo prezzo | ⇩ importa XPWE · ⇧ esporta XPWE
     | ⧗ revisioni · ☰ struttura · ⎙ stampe | campi della pagina | azioni di fase | ?
   Uno slot che su una pagina non ha senso resta vuoto: gli altri non si spostano.
@@ -35,6 +35,8 @@ export interface BarraVociOpts {
   mostra?: { valore: string; opzioni: OpzioneOrdine[]; onclickTpl: string }
   /** ⊞ / ⊟ apri o chiudi tutte le misure. */
   espandi?: { tutteAperte: boolean; onclick: string }
+  /** Nelle viste raggruppate (categorie, WBS): apri o chiudi tutti i rami. Sta accanto a «espandi». */
+  rami?: { chiusi: boolean; onclick: string }
   /** Come si aggiunge una voce: prezzario, voce libera, nuovo prezzo. */
   aggiungi?: AzioneBarra[]
   /** Scambio dati: importa / esporta XPWE. Stessa posizione ovunque. */
@@ -83,12 +85,17 @@ export function barraVoci(o: BarraVociOpts): string {
   const espandi = o.espandi
     ? btn({ etichetta: o.espandi.tutteAperte ? '☰ Solo voci' : '▤ Con le misure', titolo: o.espandi.tutteAperte ? 'Nasconde le misure: una riga per voce' : 'Mostra le misure di tutte le voci, come nel foglio di computo', onclick: o.espandi.onclick, stile: 'ghost' })
     : ''
+  const rami = o.rami
+    ? btn({ etichetta: o.rami.chiusi ? '▾ Apri i rami' : '▸ Chiudi i rami', titolo: o.rami.chiusi ? 'Apre tutte le categorie (o le WBS)' : 'Chiude tutte le categorie (o le WBS): poi si apre solo quella che serve', onclick: o.rami.onclick, stile: 'ghost' })
+    : ''
+  // misure e rami: i due comandi che aprono e chiudono, uno accanto all'altro
+  const apriChiudi = espandi || rami ? `<span class="ehb-barra__g ehb-barra__g--apri">${espandi}${rami}</span>` : ''
   const grp = (a: AzioneBarra[] | undefined, nome = ''): string => (a && a.length ? `<span class="ehb-barra__g${nome ? ' ehb-barra__g--' + nome : ''}">${a.map(btn).join('')}</span>` : '')
   const altro = o.altro ? btn({ etichetta: '⋯ Altro', titolo: o.altro.titolo || 'Tutte le azioni di questa pagina (anche col tasto destro)', onclick: o.altro.onclick, stile: 'ghost' }) : ''
   const aiuto = o.aiuto ? btn({ etichetta: '?', titolo: o.aiuto.titolo || 'Come funziona questa schermata', onclick: o.aiuto.onclick, stile: 'ghost' }) : ''
   /* Due righe, sempre le stesse: sopra come si guarda (cerca, vista, ordine,
      mostra), sotto che cosa si fa. I comandi stanno su UNA riga sola, che non va
      mai a capo: quando lo spazio manca si compattano (vedi components.css). */
-  return `<div class="ehb-barra"><div class="ehb-barra__r1">${cerca}${viste}${ordine}${mostra}${espandi}</div>`
+  return `<div class="ehb-barra"><div class="ehb-barra__r1">${cerca}${viste}${ordine}${mostra}${apriChiudi}</div>`
     + `<div class="ehb-barra__r2">${grp(o.aggiungi, 'aggiungi')}${grp(o.dati, 'dati')}${grp(o.strumenti, 'strumenti')}${o.campi || ''}${grp(o.extra, 'extra')}${altro}${aiuto}</div></div>`
 }

@@ -67,7 +67,7 @@ export function paginaPrezzario(st: StatoPrezzario, o: OpzioniPrezzario): string
   const mostrate = vis.slice(0, st.mostra)
 
   const scelta = `<select class="lv-el-rev" onchange="lvPpScegli(this.value)" aria-label="Prezzario">${st.id ? '' : '<option value="">— scegli un prezzario —</option>'}${o.prezzari.map((x) => `<option value="${esc(x.id)}"${x.id === st.id ? ' selected' : ''}>${esc(x.nome)}${x.origine === 'archivio' ? ' · archivio' : ''}${x.n ? ` (${x.n.toLocaleString('it-IT')})` : ''}</option>`).join('')}</select>`
-  const azioni = `${scelta}${p && !scrive ? '<button class="ehb-btn ehb-btn--sm" onclick="lvPpCopia()" title="Il prezzario installato resta com\'è: se ne fa una copia nell\'archivio, e si modifica quella">✎ Copia modificabile…</button>' : ''}${scrive ? '<button class="ehb-btn ehb-btn--sm" onclick="lvPpNuova()" title="Una voce nuova in fondo al prezzario">＋ Voce</button>' : ''}<button class="ehb-btn ehb-btn--sm ehb-btn--ghost" onclick="lvPzImportaXpwe()" title="XML o Excel regionale, XPWE, listino Excel, CSV">⇩ Importa…</button>${scrive ? '<button class="ehb-btn ehb-btn--sm ehb-btn--ghost" onclick="lvPpTogliPrezzario()" title="Togli questo prezzario dall\'archivio del programma">✕ Togli</button>' : ''}`
+  const azioni = `${scelta}${p && !scrive ? '<button class="ehb-btn ehb-btn--sm" onclick="lvPpCopia()" title="Il prezzario installato resta com\'è: se ne fa una copia nell\'archivio, e si modifica quella">✎ Copia modificabile…</button>' : ''}${scrive ? '<button class="ehb-btn ehb-btn--sm" onclick="lvPpNuova()" title="Una voce nuova in fondo al prezzario">＋ Voce</button>' : ''}<button class="ehb-btn ehb-btn--sm ehb-btn--ghost" onclick="lvPzImportaXpwe()" title="XML o Excel regionale, XPWE, listino Excel, CSV">⇩ Importa…</button>${scrive ? '<button class="ehb-btn ehb-btn--sm ehb-btn--ghost" onclick="lvPpTogliPrezzario()" title="Elimina questo prezzario dall\'archivio del programma">✕ Elimina</button>' : ''}`
 
   const f = st.filtri
   const sel = (campo: 'disciplina' | 'sistema' | 'settore', etichetta: string): string => {
@@ -99,7 +99,7 @@ export function paginaPrezzario(st: StatoPrezzario, o: OpzioniPrezzario): string
       <td class="lv-str-az">
         <button class="ehb-icon-btn" onclick="lvPpVoce(${i})" title="${scrive ? 'Tutta la voce: anche la descrizione estesa' : 'La voce per intero, con la descrizione estesa'}">${scrive ? '✎' : '⌕'}</button>
         ${o.destinazione ? `<button class="ehb-btn ehb-btn--sm ehb-btn--accent-soft" onclick="lvPpPrendi(${i})" title="Una voce nuova di questo articolo in ${esc(o.destinazione)}">＋</button>` : ''}
-        ${scrive ? `<button class="ehb-icon-btn is-pericolo" onclick="lvPpTogli(${i})" title="Togli la voce dal prezzario">✕</button>` : ''}
+        ${scrive ? `<button class="ehb-icon-btn is-pericolo" onclick="lvPpTogli(${i})" title="Elimina la voce dal prezzario">✕</button>` : ''}
       </td>
     </tr>`
   }).join('')

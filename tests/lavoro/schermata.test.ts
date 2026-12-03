@@ -79,7 +79,7 @@ describe('la stessa pagina per ogni tappa', () => {
     const h = paginaVuota(nuovoLavoro({ oggetto: 'Scuola' }))
     expect(h).toContain('Scuola')
     expect(h).toContain('lvNuovoComputo()')
-    expect(h).toContain('lvImportaXpwe()')
+    expect(h).toContain('lvContabilitaLibera()')
   })
 })
 

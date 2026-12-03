@@ -51,10 +51,11 @@ export function lvSeleziona(ev: MouseEvent, voceId: string, dalNumero = false): 
   }
   render()
 }
-/** La casella in testa alla griglia: tutte le voci a schermo, o nessuna. */
+/** La casella in testa alla griglia: vuota, un clic seleziona tutte le voci a schermo; spuntata (c'è qualcosa di selezionato), un clic deseleziona tutto. */
 export function lvSelTutte(on: boolean): void {
   const r = rev(); if (!r) return
   vista.sel = new Set(on ? vociVisibili(r, vista).map((x) => x.voce.id) : [])
+  if (!on) vista.ancora = undefined
   render()
 }
 
@@ -103,7 +104,7 @@ export async function lvSelSposta(): Promise<void> {
 /** Toglie le voci scelte (gli articoli restano nell'elenco prezzi). */
 export async function lvSelTogli(): Promise<void> {
   const r = rev(); const ids = selezionate(r); if (!r || !ids.length || r.stato !== 'aperta') return
-  const ok = await openModal({ title: `Togliere ${ids.length} voc${ids.length === 1 ? 'e' : 'i'}?`, message: `Le voci escono dal${r.tipo === 'perizia' ? 'la perizia' : ' computo'} con le loro misure; gli articoli restano nell'elenco prezzi.`, actions: [{ label: 'Annulla', variant: 'ghost', value: false }, { label: 'Togli', variant: 'accent', value: true }] })
+  const ok = await openModal({ title: `Eliminare ${ids.length} voc${ids.length === 1 ? 'e' : 'i'}?`, message: `Le voci escono dal${r.tipo === 'perizia' ? 'la perizia' : ' computo'} con le loro misure; gli articoli restano nell'elenco prezzi.`, actions: [{ label: 'Annulla', variant: 'ghost', value: false }, { label: 'Elimina', variant: 'accent', value: true }] })
   if (ok !== true) return
   if (aggiorna((l) => eliminaVoci(l, r.id, ids), `${ids.length} voc${ids.length === 1 ? 'e tolta' : 'i tolte'}`)) vista.sel?.clear()
 }
@@ -163,7 +164,7 @@ export function barraSelezioneHtml(r: Revisione): string {
     ${scrive && manuale ? b('↑', 'lvSelSu()', 'Su di un posto (Alt+↑)') + b('↓', 'lvSelGiu()', 'Giù di un posto (Alt+↓)') + b('⇅ Sposta…', 'lvSelSposta()', 'Sposta le voci selezionate prima di un\'altra voce, in cima o in fondo') : ''}
     ${b('⧉ Copia', 'lvSelCopia()', 'Copia le voci con le loro misure (⌘/Ctrl+C): si incollano qui, in un\'altra revisione o in un altro lavoro')}
     ${scrive && leggiAppunti() ? b('⎘ Incolla qui sotto', 'lvIncolla()', 'Incolla le voci copiate dopo l\'ultima selezionata (⌘/Ctrl+V)') : ''}
-    ${scrive ? b('✕ Togli', 'lvSelTogli()', 'Toglie le voci selezionate (Canc)', ' ehb-btn--ghost') : ''}
+    ${scrive ? b('✕ Elimina', 'lvSelTogli()', 'Elimina le voci selezionate (Canc)', ' ehb-btn--ghost') : ''}
     <span class="ehb-hdr__spacer"></span>
     ${b('Deseleziona', 'lvSelNessuna()', 'Esc', ' ehb-btn--ghost')}
   </div>`

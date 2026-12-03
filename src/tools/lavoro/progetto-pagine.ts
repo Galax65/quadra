@@ -37,7 +37,7 @@ export function paginaQE(r: Revisione, privato = false): string {
       <td><input value="${num(x.valore)}" inputmode="decimal" onchange="lvQE(${q(id)},${i},'valore',this.value)" style="width:90px"></td>
       <td>${x.tipo === 'percentuale' ? `<input value="${esc(x.base || 'A')}" onchange="lvQE(${q(id)},${i},'base',this.value)" style="width:70px" title="A, A1, A2 o il codice di una riga B prima (anche B2+B3)">` : ''}</td>
       <td class="lv-ct-n">${eur(x.importo)}</td>
-      <td><button class="ehb-icon-btn" title="Togli la riga" onclick="lvQETogli(${q(id)},${i})">✕</button></td>
+      <td><button class="ehb-icon-btn" title="Elimina la riga" onclick="lvQETogli(${q(id)},${i})">✕</button></td>
     </tr>`).join('')
   return pagina(`Quadro economico — ${sigla(r.numero)}`, `totale dell'intervento ${eur(t.totale)}`, `
     <section class="lv-ct">
@@ -116,7 +116,7 @@ export function paginaOfferte(l: Lavoro, r: Revisione, voci: VoceComputo[]): str
       <div class="lv-atto__t"><b>${esc(o.nome || `Offerta ${i + 1}`)}</b>
         ${e.posizione ? `<span class="lv-chip${e.posizione === 1 ? ' is-var' : ''}">${e.posizione === 1 ? 'migliore' : `${e.posizione}ª`}</span>` : ''}
         ${e.mancanti.length ? `<span class="lv-chip is-oltre" title="${esc(e.mancanti.join(', '))}">${e.mancanti.length} prezz${e.mancanti.length === 1 ? 'o' : 'i'} mancant${e.mancanti.length === 1 ? 'e' : 'i'}</span>` : ''}
-        <span class="lv-atto__az">${puoContratto && !e.mancanti.length ? `<button class="ehb-btn ehb-btn--sm ehb-btn--accent-soft" onclick="lvOffContratto(${q(id)},${i})" title="Il contratto nasce da questa offerta: con il suo ribasso o i suoi prezzi">→ Contratto</button>` : ''}<button class="ehb-icon-btn" title="Togli l'offerta" onclick="lvOffTogli(${q(id)},${i})">✕</button></span></div>
+        <span class="lv-atto__az">${puoContratto && !e.mancanti.length ? `<button class="ehb-btn ehb-btn--sm ehb-btn--accent-soft" onclick="lvOffContratto(${q(id)},${i})" title="Il contratto nasce da questa offerta: con il suo ribasso o i suoi prezzi">→ Contratto</button>` : ''}<button class="ehb-icon-btn" title="Elimina l'offerta" onclick="lvOffTogli(${q(id)},${i})">✕</button></span></div>
       <div class="lv-righe">
         <label class="lv-f"><span>Offerente</span><input value="${esc(o.nome)}" onchange="lvOff(${q(id)},${i},'nome',this.value)"></label>
         <label class="lv-f"><span>Data</span><input value="${esc(o.data || '')}" placeholder="gg/mm/aaaa" class="lv-ct-data" onchange="lvOff(${q(id)},${i},'data',this.value)"></label>

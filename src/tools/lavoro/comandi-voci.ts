@@ -263,7 +263,7 @@ export function lvDropVoce(ev: DragEvent, sopra: string): void {
   aggiorna((l) => spostaVoce(l, r.id, id, primaDi))
 }
 
-/** Invio: la riga sotto (o una nuova, in fondo). Esc: chiude le misure. */
+/** Invio: il campo dopo, come Tab (dall'ultimo la riga sotto, o una nuova in fondo); ⇧Invio indietro. Esc: annulla. */
 export function lvMisTasti(ev: KeyboardEvent, voceId: string, i: number, c: string): void {
   const x = misureDi(voceId); if (!x) return
   const el = ev.target as HTMLInputElement
@@ -281,12 +281,25 @@ export function lvMisTasti(ev: KeyboardEvent, voceId: string, i: number, c: stri
   if ((ev.ctrlKey || ev.metaKey) && (ev.key === 'Delete' || ev.key === 'Backspace')) { ev.preventDefault(); impostaFuocoDopo(`mis|${voceId}|${Math.max(0, i - 1)}:${c}`); lvMisElimina(voceId, i); return }
   if (ev.key !== 'Enter') return
   ev.preventDefault()
-  const ultima = i === x.v.misure.length - 1
+  // Invio come Tab: il campo dopo nella riga (descrizione → par.ug. → lung. → larg. → H/peso);
+  // dall'ultimo, la riga sotto; dall'ultima riga, una riga nuova. ⇧Invio torna indietro.
+  const campi = (j: number): string[] => [...(el.closest('tbody')?.querySelectorAll<HTMLInputElement>(`[data-voce="${CSS.escape(voceId)}"] [data-mis-input^="${j}:"]`) ?? [])]
+    .filter((x) => !x.readOnly).map((x) => (x.getAttribute('data-mis-input') || '').split(':')[1] || '')
+    .sort((a, b) => ORDINE_CAMPI.indexOf(a) - ORDINE_CAMPI.indexOf(b))
+  const qui = campi(i), k = qui.indexOf(c)
   lvMisSet(voceId, i, c, el.value)
-  // Invio: la stessa colonna nella riga sotto; dall'ultima riga, una riga nuova
-  if (ultima) lvMisAggiungi(voceId)
-  else { impostaFuocoDopo(`mis|${voceId}|${i + 1}:${c}`); render() }
+  let dest: string | null = null
+  if (ev.shiftKey) {
+    if (k > 0) dest = `${i}:${qui[k - 1]}`
+    else if (i > 0) { const su = campi(i - 1); if (su.length) dest = `${i - 1}:${su[su.length - 1]}` }
+  } else if (k >= 0 && k < qui.length - 1) dest = `${i}:${qui[k + 1]}`
+  else if (i < x.v.misure.length - 1) { const giu = campi(i + 1); dest = `${i + 1}:${giu[0] || 'descrizione'}` }
+  else { lvMisAggiungi(voceId); return }
+  if (dest) impostaFuocoDopo(`mis|${voceId}|${dest}`)
+  render()
 }
+/** L'ordine dei campi di una riga di misura, per Invio. */
+const ORDINE_CAMPI = ['descrizione', 'n', 'l1', 'l2', 'h']
 export function lvToggleMisure(voceId: string): void {
   if (misureAVista(vista, voceId)) { vista.aperte.delete(voceId); vista.chiuse?.add(voceId) } else apriMisure(voceId)
   render()
@@ -401,7 +414,7 @@ export function lvMenuVoce(ev: MouseEvent, voceId: string): void {
       ...(scrive && leggiAppunti() ? [{ etichetta: '⎘ Incolla le voci copiate qui sotto', azione: () => lvIncolla() }] : []),
       'sep',
       { etichetta: 'Deseleziona', azione: lvSelNessuna },
-      ...(scrive ? ['sep' as const, { etichetta: `✕ Togli ${sel.length} voci`, pericolo: true, azione: () => void lvSelTogli() }] : []),
+      ...(scrive ? ['sep' as const, { etichetta: `✕ Elimina ${sel.length} voci`, pericolo: true, azione: () => void lvSelTogli() }] : []),
     ], { titolo: `${sel.length} voci selezionate` })
     return
   }
@@ -434,7 +447,7 @@ export function lvMenuVoce(ev: MouseEvent, voceId: string): void {
     'sep',
     { etichetta: "≡ Mostra nell'elenco prezzi", azione: () => mostraNelPannello(ar.codice) },
     { etichetta: '⧉ Copia il codice', azione: () => copia(ar.codice) },
-    ...(scrive ? ['sep' as const, { etichetta: `✕ Togli ${r.tipo === 'perizia' ? 'dalla perizia' : 'dal computo'}`, pericolo: true, azione: () => lvElimina(voceId) }] : []),
+    ...(scrive ? ['sep' as const, { etichetta: `✕ Elimina ${r.tipo === 'perizia' ? 'dalla perizia' : 'dal computo'}`, pericolo: true, azione: () => lvElimina(voceId) }] : []),
     'sep',
     azioniDellaTappa(ev),
   ], { titolo: ar.codice || ar.descrizione })

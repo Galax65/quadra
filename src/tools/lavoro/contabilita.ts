@@ -44,14 +44,14 @@ export function paginaContabilita(l: Lavoro, oggi: string, revisioni: RigaRevisi
       <td><input value="${esc(s.al || '')}" placeholder="in corso" onchange="lvSosp(${q(s.id)},'al',this.value)"></td>
       <td><input value="${esc(s.motivo || '')}" placeholder="motivo (es. condizioni meteo)" onchange="lvSosp(${q(s.id)},'motivo',this.value)"></td>
       <td class="lv-ct-n">${s.giorni == null ? '<i>in corso</i>' : giorni(s.giorni)}</td>
-      <td><button class="ehb-icon-btn" title="Togli" onclick="lvSospTogli(${q(s.id)})">✕</button></td>
+      <td><button class="ehb-icon-btn" title="Elimina" onclick="lvSospTogli(${q(s.id)})">✕</button></td>
     </tr>`).join('')
   const prg = d.proroghe.map((p) => `<tr>
       <td><input value="${esc(p.data || '')}" placeholder="gg/mm/aaaa" onchange="lvProroga(${q(p.id)},'data',this.value)"></td>
       <td><input value="${num(p.giorni)}" inputmode="numeric" onchange="lvProroga(${q(p.id)},'giorni',this.value)"></td>
       <td><input value="${esc(p.motivo || '')}" placeholder="motivo" onchange="lvProroga(${q(p.id)},'motivo',this.value)"></td>
       <td class="lv-ct-n">${giorni(Math.max(0, Math.round(p.giorni || 0)))}</td>
-      <td><button class="ehb-icon-btn" title="Togli" onclick="lvProrogaTogli(${q(p.id)})">✕</button></td>
+      <td><button class="ehb-icon-btn" title="Elimina" onclick="lvProrogaTogli(${q(p.id)})">✕</button></td>
     </tr>`).join('')
 
   const quadro = `<table class="lv-cfr lv-ct-quadro"><tbody>
@@ -67,7 +67,9 @@ export function paginaContabilita(l: Lavoro, oggi: string, revisioni: RigaRevisi
 
   return `<section class="lv-page lv-dati">
     ${testataHtml({ titolo: 'Contratto, tempi e pagamenti', sottotitolo: 'i dati della contabilità: si salvano da soli', pastiglie: [{ testo: 'contabilità', tono: 'fase' }] })}
-    <div class="lv-body lv-dati__corpo">
+    <div class="lv-body lv-dati__corpo lv-dati__corpo--largo">
+     <div class="lv-colonne">
+      <div class="lv-colonna">
       <section class="lv-ct">
         <h2>Il contratto</h2>
         <p class="lv-nota">${d.privato ? '<b>Opera privata</b>' : '<b>Opera pubblica</b>'}: si sceglie nei <a href="#" onclick="lvApri('dati');return false">Dati del lavoro</a>, con l'anagrafica delle parti.</p>
@@ -104,7 +106,8 @@ export function paginaContabilita(l: Lavoro, oggi: string, revisioni: RigaRevisi
         <h3>Il quadro</h3>
         ${quadro}
       </section>
-
+      </div>
+      <div class="lv-colonna">
       <section class="lv-ct">
         <h2>I pagamenti</h2>
         <div class="lv-righe">
@@ -134,6 +137,8 @@ export function paginaContabilita(l: Lavoro, oggi: string, revisioni: RigaRevisi
           <tr><td colspan="5"><b>Totale revisione prezzi</b></td><td class="lv-ct-n"><b>${eur(revisioni.reduce((t, r) => t + r.importo, 0))}</b></td></tr>
         </tbody></table>` : '<p class="lv-nota">Nessun SAL ancora.</p>'}` : ''}
       </section>`}
+      </div>
+     </div>
 
       <section class="lv-ct">
         <h2>La chiusura</h2>
@@ -165,7 +170,7 @@ export function paginaContabilita(l: Lavoro, oggi: string, revisioni: RigaRevisi
           const max = aq.importoMassimo || 0
           return `<div class="lv-righe"><label class="lv-f"><span>Importo massimo €</span><input value="${num(aq.importoMassimo)}" inputmode="decimal" style="width:160px" onchange="lvAqMax(this.value)"></label></div>
             ${aq.applicativi.length ? `<table class="lv-ct-tab"><thead><tr><th>N.</th><th>Data</th><th>Oggetto</th><th>Importo €</th><th></th></tr></thead><tbody>
-              ${aq.applicativi.map((x, i) => `<tr><td>${x.numero}</td><td><input value="${esc(x.data || '')}" placeholder="gg/mm/aaaa" class="lv-ct-data" onchange="lvAqApp(${i},'data',this.value)"></td><td><input value="${esc(x.oggetto || '')}" onchange="lvAqApp(${i},'oggetto',this.value)"></td><td><input value="${num(x.importo)}" inputmode="decimal" style="width:120px" onchange="lvAqApp(${i},'importo',this.value)"></td><td><button class="ehb-icon-btn" title="Togli" onclick="lvAqTogli(${i})">✕</button></td></tr>`).join('')}
+              ${aq.applicativi.map((x, i) => `<tr><td>${x.numero}</td><td><input value="${esc(x.data || '')}" placeholder="gg/mm/aaaa" class="lv-ct-data" onchange="lvAqApp(${i},'data',this.value)"></td><td><input value="${esc(x.oggetto || '')}" onchange="lvAqApp(${i},'oggetto',this.value)"></td><td><input value="${num(x.importo)}" inputmode="decimal" style="width:120px" onchange="lvAqApp(${i},'importo',this.value)"></td><td><button class="ehb-icon-btn" title="Elimina" onclick="lvAqTogli(${i})">✕</button></td></tr>`).join('')}
             </tbody></table>` : '<p class="lv-nota">Nessun contratto applicativo.</p>'}
             <button class="ehb-btn ehb-btn--sm ehb-btn--ghost" onclick="lvAqNuovo()">＋ Contratto applicativo</button>
             <p class="lv-nota${max && impegnato > max ? ' lv-eccede' : ''}">Impegnato ${eur(impegnato)}${max ? ` su ${eur(max)} (${fmt(impegnato / max * 100)}%) · residuo ${eur(max - impegnato)}${impegnato > max ? ' — <b>oltre l\'importo massimo</b>' : ''}` : ''}</p>`
@@ -181,7 +186,7 @@ export function paginaContabilita(l: Lavoro, oggi: string, revisioni: RigaRevisi
               <td><input value="${num(f.importo)}" inputmode="decimal" style="width:100px" onchange="lvFatt(${q(f.id)},'importo',this.value)"></td>
               <td><input value="${esc(f.vistoData || '')}" placeholder="non vistata" class="lv-ct-data" onchange="lvFatt(${q(f.id)},'vistoData',this.value)"></td>
               <td><input value="${esc(f.rilievi || '')}" onchange="lvFatt(${q(f.id)},'rilievi',this.value)"></td>
-              <td><button class="ehb-btn ehb-btn--sm ehb-btn--ghost" title="Il visto sulla fattura" onclick="lvFattStampa(${q(f.id)})">⎙</button><button class="ehb-icon-btn" title="Togli" onclick="lvFattTogli(${q(f.id)})">✕</button></td>
+              <td><button class="ehb-btn ehb-btn--sm ehb-btn--ghost" title="Il visto sulla fattura" onclick="lvFattStampa(${q(f.id)})">⎙</button><button class="ehb-icon-btn" title="Elimina" onclick="lvFattTogli(${q(f.id)})">✕</button></td>
             </tr>`).join('')}</tbody></table>` : '<p class="lv-nota">Nessuna fattura.</p>'}
           <button class="ehb-btn ehb-btn--sm ehb-btn--ghost" onclick="lvFattNuova()">＋ Fattura</button>` : ''}`}
       </section>
