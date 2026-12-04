@@ -274,7 +274,8 @@ tr.lv-voce:hover .lv-voce-az, tr.lv-voce:focus-within .lv-voce-az { visibility: 
 .lv-bim-ok { color: var(--accent); }
 .lv-bim-non { color: var(--muted); }
 .lv-bim-parte { color: var(--text); }
-.lv-bim-piani { color: var(--muted); }
+.lv-bim-piani { color: var(--muted); white-space: nowrap; }
+.lv-bim-piani > span { display: block; max-width: 10em; overflow: hidden; text-overflow: ellipsis; }
 .lv-bim-tab tr.lv-bim-riga > td:nth-child(3) { white-space: nowrap; }
 .lv-bim-memoria { display: flex; flex-direction: column; gap: 6px; padding: 6px 10px; border: 1px solid var(--line2); border-radius: var(--radius-sm); }
 .lv-bim-memoria > p { margin: 0; }

@@ -284,7 +284,7 @@ function tabellaMateriali(l: Lavoro, d: DatiPaginaBim): string {
       <td>${freccia(aperto, `lvBimApri(${q(ka)})`)} <b>${esc(g.materiale)}</b><div class="lv-bim-dove">${esc(categorieDi(strati.map((x) => x.e)))}</div></td>
       <td class="lv-ct-n">${rifs.length}</td><td class="lv-ct-n"${area == null ? ' title="Il modello non dà la superficie di questi strati (es. i componenti dei profili complessi: solo sezione e volume)"' : ''}>${area == null ? '—' : n2(area)}</td><td class="lv-ct-n">${vol == null ? '—' : n2(vol)}</td>
       <td class="lv-bim-stato">${statoComputo(fatti, g.rifs.length)}</td><td>${voci(codici, g.rifs.map((r) => `${r.guid}|${r.strato}`))}</td>
-      <td class="lv-bim-piani">${esc(g.piani.filter(Boolean).join(', '))}</td>
+      <td class="lv-bim-piani" title="${esc(g.piani.filter(Boolean).join(', '))}"><span>${esc(g.piani.filter(Boolean).join(', '))}</span></td>
     </tr>`)
     if (aperto) for (const { e, s } of strati) righe.push(rigaStrato(e, s, d))
   }
@@ -298,7 +298,7 @@ function rigaStrato(e: ElementoBim, s: StratoBim, d: DatiPaginaBim): string {
     <td>${spunta(d.vista.sel.has(k), `lvBimSpunta(${q(k)},this.checked)`, `${e.id} · ${s.materiale}`)}</td>
     <td class="lv-bim-rientro"><span class="lv-bim-cat">${esc(singolare(e))}</span> <b>${esc(e.id)}</b> <span class="lv-bim-nulla">${esc(e.nome)}</span></td>
     <td class="lv-ct-n">${s.q.spessore != null ? `${n2(s.q.spessore * 100)} cm` : ''}</td><td class="lv-ct-n">${n2(s.q.area)}</td><td class="lv-ct-n">${n2(s.q.volume)}</td>
-    <td></td><td>${voci(d.mis.get(k), [k])}</td><td class="lv-bim-piani">${esc(e.piano)}</td>
+    <td></td><td>${voci(d.mis.get(k), [k])}</td><td class="lv-bim-piani" title="${esc(e.piano)}"><span>${esc(e.piano)}</span></td>
   </tr>`
 }
 
