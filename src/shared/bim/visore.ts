@@ -7,7 +7,7 @@
  *
  * Il disegno (three.js, web-ifc) è in tools/lavoro/visore-bim.ts.
  */
-import { NOME_CATEGORIA, SENZA_PIANO, computato, passaFiltro, statoElemento, type CategoriaBim, type ElementoBim, type FiltroBim, type ModelloBim } from './modello'
+import { NOME_CATEGORIA, SENZA_PIANO, passaFiltro, statoElemento, type CategoriaBim, type ElementoBim, type FiltroBim, type ModelloBim } from './modello'
 
 /** Come si colora un pezzo: lo stato del computo, o «scelto», o «fuori» (non è nel modello letto: terreno, annotazioni…). */
 export type StatoVisore = 'scelto' | 'computato' | 'parziale' | 'da computare' | 'fuori'
@@ -52,7 +52,8 @@ export function pezzoVisore(
   // fuori dal modello: si vede solo senza filtri (fa da contesto), mai nell'isola
   if (!e) return { stato: 'fuori', visibile: !f.piano && !f.categoria && !f.stato && !f.nome && !f.materiale && !f.soloNonComputati && !f.isola }
   const strato = rif!.strato !== undefined && e.strati.some((s) => s.chiave === rif!.strato) ? rif!.strato : undefined
-  const fatto = strato !== undefined ? mis.has(`${e.guid}|${strato}`) || mis.has(`${e.guid}|`) : computato(e, mis)
+  // un pezzo senza strato è «fatto» solo se tutto l'elemento è misurato (non basta uno strato)
+  const fatto = strato !== undefined ? mis.has(`${e.guid}|${strato}`) || mis.has(`${e.guid}|`) : statoElemento(e, mis) === 'computato'
   const stato: StatoVisore = scelto(e, strato, sel) ? 'scelto'
     : strato !== undefined ? (fatto ? 'computato' : 'da computare')
     : statoElemento(e, mis)

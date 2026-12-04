@@ -101,6 +101,7 @@ function datiVisore(): visore.DatiVisore | null {
 }
 /** Dopo ogni ridisegno della pagina del modello (main.ts): la tela torna al suo posto, con i colori di adesso. */
 export function dopoDisegnoBim(): void {
+  seguiInAssegnazione()
   const d = vistaBim.d3.aperta ? datiVisore() : null
   if (d) visore.dopoDisegno(d)
   const k = daMostrare; daMostrare = null
@@ -284,6 +285,7 @@ function collegatoArchicad(): boolean {
 export async function lvBimMostraInArchicad(silenzioso = false, nessuno = false): Promise<void> {
   const m = L.bim; if (!m) return
   const scelti = nessuno ? new Set<string>() : new Set([...vistaBim.sel].map((k) => k.split('|')[0]!))
+  clearTimeout(_inAssT); _inAss = firmaScelti(scelti)
   try {
     const es = await scriviArchicad(chiama, m.elementi.map((e) => ({ guid: e.guid, inAssegnazione: scelti.has(e.guid) })))
     if (silenzioso) return
@@ -293,6 +295,24 @@ export async function lvBimMostraInArchicad(silenzioso = false, nessuno = false)
     }
     toast(`In Archicad: ${scelti.size} ${scelti.size === 1 ? 'elemento' : 'elementi'} «In assegnazione»${es.falliti.length ? ` · ${es.falliti.length} non scrivibili (layer bloccato, modulo collegato o Teamwork)` : ''}. Con la sostituzione grafica si vedono subito.`, 6000)
   } catch (e) { if (!silenzioso) toast((e as Error).message || String(e), 8000) }
+}
+
+/** La scelta scritta per ultima in «In assegnazione» (i GUID, in ordine): si riscrive solo se cambia. */
+let _inAss = ''
+let _inAssT: ReturnType<typeof setTimeout> | undefined
+const firmaScelti = (guid: Set<string>): string => [...guid].sort().join(',')
+/**
+ * «IN ASSEGNAZIONE» SEGUE LE SPUNTE: mentre l'elenco prezzi è aperto sulla
+ * pagina del modello, ogni cambio delle spunte (tabella, 3D, selezione di
+ * Archicad, spunte tolte dopo una voce) si riporta in Archicad, con un attimo
+ * di ritardo per non scrivere a ogni clic. «Fine» la svuota.
+ */
+function seguiInAssegnazione(): void {
+  if (!collegatoArchicad() || corrente !== '§modello' || !pz.aperto) return
+  const firma = firmaScelti(new Set([...vistaBim.sel].map((k) => k.split('|')[0]!)))
+  if (firma === _inAss) return
+  clearTimeout(_inAssT)
+  _inAssT = setTimeout(() => { void lvBimMostraInArchicad(true, !firma) }, 600)
 }
 
 let _scrittura: ReturnType<typeof setTimeout> | undefined

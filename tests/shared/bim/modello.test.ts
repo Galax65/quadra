@@ -284,3 +284,39 @@ describe('piani in ordine, filtri, voci ai simili', () => {
     expect(propagaAiSimili(voci, m, ['A|'], { filtro: { piano: '0 PT' } }).voci[0]!.misure.map((r) => r.bim!.guid)).toEqual(['A', 'C'])
   })
 })
+
+describe('pagina del modello: computato vuol dire tutti gli strati', () => {
+  it('un elemento con voce su uno strato solo è «in parte», non computato', async () => {
+    const { corpoModello, nuovaVistaBim } = await import('../../../src/tools/lavoro/bim-pagina')
+    const m = modello()
+    const mis = misuratoDa([{ articolo: 'a', misure: righeDaModello(m, [{ guid: 'A', strato: 'Mattone#1' }, { guid: 'B', strato: 'Mattone#1' }], 'strato-area').righe }], () => 'MU.01')
+    expect(statoElemento(m.elementi[0]!, mis)).toBe('parziale') // M1: 1 di 2 strati
+    expect(statoElemento(m.elementi[1]!, mis)).toBe('computato') // M2: il suo unico strato
+    const v = { ...nuovaVistaBim(), modo: 'elementi' as const }
+    v.aperti.add('el|muro|Muratura')
+    const html = corpoModello({ bim: m } as never, { vista: v, mis, destinazione: null, archicad: false, inAssegnazione: 0, daRiprendere: [] })
+    expect(html).toContain('1 di 2')
+    expect(html).toContain('1 in parte')
+    expect(html).toContain('1 di 2 strati')
+    expect(html).toMatch(/lv-bim-riga is-parziale[^>]*data-chiave="A\|"/)
+    expect(html).toMatch(/lv-bim-riga is-fatto[^>]*data-chiave="B\|"/)
+    // «solo non computati»: resta M1 (in parte) e la porta, non M2
+    const solo = corpoModello({ bim: m } as never, { vista: { ...v, soloNonComputati: true }, mis, destinazione: null, archicad: false, inAssegnazione: 0, daRiprendere: [] })
+    expect(solo).toContain('data-chiave="A|"')
+    expect(solo).not.toContain('data-chiave="B|"')
+  })
+})
+
+describe('pagina del modello: «⇉ simili» solo se c\'è qualcosa da dare', () => {
+  it('compare finché un simile non ha la voce, poi sparisce', async () => {
+    const { corpoModello, nuovaVistaBim } = await import('../../../src/tools/lavoro/bim-pagina')
+    const m = modello()
+    const v = { ...nuovaVistaBim(), modo: 'elementi' as const }
+    v.aperti.add('el|muro|Muratura')
+    const pagina = (rifs: { guid: string; strato?: string }[]) => corpoModello({ bim: m } as never, {
+      vista: v, mis: misuratoDa([{ articolo: 'a', misure: righeDaModello(m, rifs, 'strato-area').righe }], () => 'MU.01'),
+      destinazione: null, archicad: false, inAssegnazione: 0, daRiprendere: [] })
+    expect(pagina([{ guid: 'A', strato: 'Mattone#1' }]).match(/lv-bim-propaga/g)?.length).toBe(2) // il gruppo e M1
+    expect(pagina([{ guid: 'A', strato: 'Mattone#1' }, { guid: 'B', strato: 'Mattone#1' }])).not.toContain('lv-bim-propaga')
+  })
+})
