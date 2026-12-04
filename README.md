@@ -306,7 +306,7 @@ CDN, niente rete.
 Le release si costruiscono da sole su GitHub Actions a ogni tag `v*`.
 
 <!-- VERSIONS:START — auto-generato da versions.js (`npm run sync:readme`). NON editare a mano. -->
-**Quadra v1.5.0**
+**Quadra v1.5.1**
 <!-- VERSIONS:END -->
 
 ---
