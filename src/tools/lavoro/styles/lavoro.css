@@ -249,6 +249,7 @@ tr.lv-voce:hover .lv-voce-az, tr.lv-voce:focus-within .lv-voce-az { visibility: 
 .lv-bim-tab .lv-bim-apri { margin-right: 4px; }
 .lv-bim-tab tr.lv-bim-gruppo > td { border-top: 1px solid var(--line2); padding-top: 5px; padding-bottom: 5px; }
 .lv-bim-tab tr.lv-bim-riga.is-fatto > td { color: var(--muted); }
+.lv-bim-tab tr.lv-bim-riga.is-parziale > td:first-child { box-shadow: inset 3px 0 0 color-mix(in srgb, var(--warn) 80%, transparent); }
 .lv-bim-apri { width: 20px; height: 20px; font-size: var(--fs-xs); }
 .lv-bim-rientro { padding-left: 26px !important; }
 .lv-bim-rientro2 { padding-left: 52px !important; color: var(--muted); }

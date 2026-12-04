@@ -5,7 +5,8 @@
  *
  * Provato su Archicad 29: elementi e tipi, quantità native, strati
  * (componenti) con materiale e quantità, il piano da una proprietà
- * espressione «Piano Ospite» (l'interfaccia non dà quello nativo).
+ * espressione «Quadra / Piano Ospite», numero e nome del piano (l'interfaccia
+ * non dà quello nativo).
  *
  * Modulo PURO: nessuna rete qui dentro.
  */
@@ -109,7 +110,7 @@ export async function leggiArchicad(chiama: ChiamaArchicad, nome = 'Archicad'): 
   const native = new Set(nomi.filter((n) => n.type === 'BuiltIn').map((n) => n.nonLocalizedName))
   const voluti = [...new Set([...DESCRITTIVE, ...QUOTE, ...QUANTITA.flatMap(([, n]) => n), ...DI_STRATO])].filter((n) => native.has(n))
   const defPiano = proprietaPiano(nomi)
-  if (!defPiano) avvisi.push('Piano: manca in Archicad una proprietà espressione «Piano Ospite» (valore: Piano Ospite / Nome), disponibile per tutte le classificazioni')
+  if (!defPiano) avvisi.push('Piano: manca in Archicad la proprietà «Quadra / Piano Ospite» (Stringa, espressione: CONCAT ( STR ( Numero Piano Ospite; 0 ); " "; Nome Piano Ospite )), disponibile per tutte le classificazioni')
   const quadra = proprietaQuadra(nomi)
   const mancanti = proprietaMancanti(quadra)
   const richiesta = [...voluti.map((n) => ({ type: 'BuiltIn', nonLocalizedName: n })), ...(defPiano ? [defPiano] : []), ...(quadra.assegnazioni ? [quadra.assegnazioni] : [])]
