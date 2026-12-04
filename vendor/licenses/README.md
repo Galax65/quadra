@@ -10,6 +10,8 @@ minificate di software di terzi, quindi i testi vivono qui.
 | `JSZip-LICENSE.txt` | JSZip (dual MIT/GPLv3 — si usa il ramo MIT) |
 | `pdf-lib-LICENSE.txt` | pdf-lib |
 | `fontkit-LICENSE.txt` | fontkit (`@pdf-lib/fontkit`) |
+| `three-LICENSE.txt` | three.js, in `visore-ifc.min.js` |
+| `web-ifc-LICENSE.md` | web-ifc (MPL-2.0), in `visore-ifc.min.js` e `web-ifc-wasm.js`: senza modifiche, sorgente su <https://github.com/ThatOpen/engine_web-ifc> |
 | `OFL-1.1.txt` | i **font** ridistribuiti: Inter, JetBrains Mono, Cormorant, Fredoka, Pixelify Sans, Arimo |
 
 I font non stanno tutti qui sotto `vendor/`: alcuni vivono in `src/shared/ui/fonts/`, e

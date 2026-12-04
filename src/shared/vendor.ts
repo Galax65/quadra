@@ -61,3 +61,13 @@ export const loadPdfJs = async (inject?: Injector): Promise<void> => {
   const lib = (globalThis as unknown as { pdfjsLib?: { GlobalWorkerOptions: { workerSrc: string } } }).pdfjsLib
   if (lib && !lib.GlobalWorkerOptions.workerSrc) lib.GlobalWorkerOptions.workerSrc = 'vendor/pdf.worker.min.js'
 }
+/**
+ * Il visore IFC: three.js + web-ifc (vendor/visore-ifc.min.js, globale
+ * QuadraVisoreLib) e il motore WebAssembly di web-ifc in base64
+ * (vendor/web-ifc-wasm.js, globale QuadraWebIfcWasm). Pesano qualche MB: si
+ * caricano solo quando si apre la vista 3D. Li costruisce `npm run vendor:visore`.
+ */
+export const loadVisoreIfc = async (inject?: Injector): Promise<void> => {
+  if (!giaPresente('QuadraVisoreLib')) await loadScript('vendor/visore-ifc.min.js', inject)
+  if (!giaPresente('QuadraWebIfcWasm')) await loadScript('vendor/web-ifc-wasm.js', inject)
+}

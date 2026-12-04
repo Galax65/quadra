@@ -14,6 +14,7 @@ import {
   type Articolo, type Lavoro, type Revisione, aggiungiVoce, eliminaVoce, revisione, conRevisioneAperta, modificaVoce, registraPrezzario, risolviRichiami, sigla, voceDaArticolo,
 } from '../../shared/lavoro'
 import { corpoModello, nuovaVistaBim, paginaModello, type DatiPaginaBim, type VistaBim } from './bim-pagina'
+import * as visore from './visore-bim'
 import { salvaFile } from '../../shared/ui/scarica'
 import type { MisurazioneRiga } from '../../shared/compositore/misurazioni'
 import { openModal } from '../../shared/ui/components/modal'
@@ -55,6 +56,7 @@ function datiBim(): DatiPaginaBim {
   return {
     vista: vistaBim, mis, destinazione: revAperta(), archicad: !!ponteArchicad(), inAssegnazione: pz.assegnaBim && pz.aperto ? vistaBim.sel.size : 0,
     daRiprendere: L.bim ? daRiprendere(L.bim, mis) : [],
+    visore: { pronto: visore.caricamento.pezzi > 0 && !visore.caricamento.inCorso, ...visore.caricamento },
   }
 }
 export function paginaBim(): string { return paginaModello(L, datiBim()) }
@@ -82,6 +84,79 @@ export function lvBimSpunta(chiavi: string, on: boolean): void {
 }
 export function lvBimNessuno(): void { vistaBim.sel.clear(); pz.assegnaBim = undefined; render() }
 
+/* ── La vista 3D ──────────────────────────────────────────────────────── */
+
+function datiVisore(): visore.DatiVisore | null {
+  if (!L.bim) return null
+  const v = vistaBim
+  return {
+    modello: L.bim, mis: misurati(), sel: v.sel, modo: v.modo, colori: v.d3.colori, taglio: v.d3.taglio,
+    filtri: { piano: v.piano, categoria: v.categoria, soloNonComputati: v.soloNonComputati, isola: v.d3.isola && v.sel.size > 0 },
+  }
+}
+/** Dopo ogni ridisegno della pagina del modello (main.ts): la tela torna al suo posto, con i colori di adesso. */
+export function dopoDisegnoBim(): void {
+  const d = vistaBim.d3.aperta ? datiVisore() : null
+  if (d) visore.dopoDisegno(d)
+}
+
+// il clic su un elemento nel 3D: si spunta (o si toglie) come nella tabella, e il suo gruppo si apre
+visore.impostaClic((k) => {
+  const on = !vistaBim.sel.has(k)
+  if (on) vistaBim.sel.add(k); else vistaBim.sel.delete(k)
+  const e = L.bim?.elementi.find((x) => `${x.guid}|` === k || k.startsWith(`${x.guid}|`))
+  if (e && on) {
+    if (vistaBim.modo === 'elementi') vistaBim.aperti.add(`el|${e.categoria}|${e.nome}`)
+    else { const s = e.strati.find((x) => k === `${e.guid}|${x.chiave}`); if (s) vistaBim.aperti.add(`mat|${s.materiale}`) }
+  }
+  if (!vistaBim.sel.size) { pz.assegnaBim = undefined; vistaBim.d3.isola = false }
+  render()
+})
+
+async function apriGeometria(caricare?: () => Promise<unknown>): Promise<void> {
+  const t = performance.now()
+  const lavoro = caricare ?? (() => visore.caricaInAttesa(L.bim ?? null))
+  render() // «Lettura della geometria…»
+  try {
+    await lavoro()
+    const c = visore.caricamento
+    toast(`Vista 3D: ${c.pezzi} pezzi in ${((performance.now() - t) / 1000).toLocaleString('it-IT', { maximumFractionDigits: 1 })} s${c.collegati < c.pezzi ? ` · ${c.pezzi - c.collegati} non sono elementi del modello letto (in grigio chiaro)` : ''}`)
+  } catch (e) { toast(`Vista 3D: ${(e as Error).message || String(e)}`, 8000) }
+  render()
+}
+
+/** Apre o chiude la vista 3D; all'apertura, se il file IFC di questa sessione c'è, la geometria si legge subito. */
+export function lvBim3d(): void {
+  vistaBim.d3.aperta = !vistaBim.d3.aperta
+  if (vistaBim.d3.aperta && !visore.caricamento.pezzi && visore.haFileIfc() && !visore.caricamento.inCorso) { void apriGeometria(); return }
+  render()
+}
+/** Un file IFC solo per la geometria (anche per un modello letto da Archicad). */
+export function lvBim3dApri(): void {
+  const inp = document.createElement('input')
+  inp.type = 'file'; inp.accept = '.ifc'
+  inp.onchange = async (): Promise<void> => {
+    const f = inp.files?.[0]; if (!f) return
+    const testo = await f.text()
+    if (!/^\s*ISO-10303-21/.test(testo.slice(0, 200))) { toast('Non è un file IFC in formato testo (STEP)', 6000); return }
+    vistaBim.d3.aperta = true
+    visore.caricamento.nome = f.name
+    await apriGeometria(() => visore.caricaFile(f.name, testo, L.bim ?? null))
+  }
+  inp.click()
+}
+export function lvBim3dInquadra(scelti: boolean): void { if (scelti) visore.inquadraScelti(); else visore.inquadra() }
+export function lvBim3dVista(dove: 'alto' | 'assonometria'): void { visore.vista(dove) }
+export function lvBim3dIsola(on: boolean): void { vistaBim.d3.isola = on; render(); visore.inquadra() }
+export function lvBim3dColori(c: string): void { vistaBim.d3.colori = c === 'originali' ? 'originali' : 'stato'; render() }
+/** Il taglio si muove col cursore: niente ridisegno della pagina, solo della tela. */
+export function lvBim3dTaglio(v: string): void { vistaBim.d3.taglio = Math.max(0, Math.min(100, Number(v) || 0)); dopoDisegnoBim() }
+export function lvBim3dImmagine(): void {
+  const url = visore.immagine(); if (!url) return
+  const bin = Uint8Array.from(atob(url.split(',')[1] ?? ''), (c) => c.charCodeAt(0))
+  salvaFile(`${(L.bim?.nome ?? 'modello').replace(/\.ifc$/i, '')} - vista 3D.png`, bin, 'image/png')
+}
+
 /* ── Lettura ──────────────────────────────────────────────────────────── */
 
 /** Il modello nuovo entra nel lavoro; le scelte che non esistono più si tolgono. */
@@ -108,7 +183,9 @@ export function lvBimIfc(): void {
       if (!/^\s*ISO-10303-21/.test(testo.slice(0, 200))) throw new Error('Non è un file IFC in formato testo (STEP)')
       const m = leggiIfc(testo, f.name)
       if (!m.elementi.length) throw new Error('Nel file non ci sono elementi costruttivi')
+      visore.ricordaFileIfc(f.name, testo) // la vista 3D si apre senza sceglierlo di nuovo
       impostaModello(m, performance.now() - t)
+      if (vistaBim.d3.aperta) void apriGeometria()
     } catch (e) { toast((e as Error).message || String(e), 6000) }
   }
   inp.click()

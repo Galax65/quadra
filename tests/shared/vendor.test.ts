@@ -1,5 +1,6 @@
 import { describe, it, expect, beforeEach } from 'vitest'
-import { loadScript, loadXLSX, loadPdfLib, _resetVendorCache } from '../../src/shared/vendor'
+import { existsSync } from 'node:fs'
+import { loadScript, loadXLSX, loadPdfLib, loadVisoreIfc, _resetVendorCache } from '../../src/shared/vendor'
 
 describe('loadScript — idempotenza del loader vendor', () => {
   beforeEach(() => _resetVendorCache())
@@ -34,6 +35,14 @@ describe('loadScript — idempotenza del loader vendor', () => {
     const seen: string[] = []
     await loadPdfLib((src) => { seen.push(src); return Promise.resolve() })
     expect(seen).toEqual(['vendor/pdf-lib.min.js', 'vendor/fontkit.min.js'])
+  })
+
+  it('il visore IFC: three.js + web-ifc, poi il motore wasm; i file ci sono in vendor/', async () => {
+    const seen: string[] = []
+    await loadVisoreIfc((src) => { seen.push(src); return Promise.resolve() })
+    expect(seen).toEqual(['vendor/visore-ifc.min.js', 'vendor/web-ifc-wasm.js'])
+    for (const f of seen) expect(existsSync(f)).toBe(true)
+    for (const f of ['vendor/licenses/three-LICENSE.txt', 'vendor/licenses/web-ifc-LICENSE.md']) expect(existsSync(f)).toBe(true)
   })
 
   it('se fontkit non si carica si stampa lo stesso', async () => {

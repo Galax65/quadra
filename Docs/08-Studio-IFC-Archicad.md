@@ -190,10 +190,26 @@ lettura successiva propone il confronto del § 4.1.
 
 Serve quando Archicad non è aperto, o il modello viene da un altro programma.
 
-- **Visore** dentro Quadra: **web-ifc** con **That Open Engine** (three.js),
-  licenze MPL-2.0 e MIT compatibili con quella di Quadra. Scartato **xeokit**,
-  perché la sua licenza AGPL obbligherebbe Quadra a cambiare la propria.
-  IfcOpenShell (Python) più avanti, per le quantità dalla geometria.
+- **Visore** dentro Quadra (fatto): **web-ifc** per la geometria e **three.js**
+  per il disegno, usati direttamente, senza That Open Components (più strumenti
+  pronti, ma più pesante e con più dipendenze); licenze MPL-2.0 e MIT
+  compatibili con quella di Quadra. Scartato **xeokit**, perché la sua licenza
+  AGPL obbligherebbe Quadra a cambiare la propria. IfcOpenShell (Python) più
+  avanti, per le quantità dalla geometria. Com'è fatto:
+  - le librerie stanno in `vendor/` (`npm run vendor:visore`) e si caricano
+    solo all'apertura della vista; il motore WebAssembly è in base64 dentro uno
+    script, perché l'app desktop apre le pagine da `file://`, dove `fetch()`
+    non legge i file locali;
+  - la geometria di ogni entità del file si lega all'elemento del modello con
+    le stesse regole della lettura (`leggiIfc` con la mappa della geometria:
+    stesso GUID, le parti esplose portano al loro strato, i pezzi di un assieme
+    all'assieme);
+  - colori, visibilità e clic vengono da un modulo puro
+    (`src/shared/bim/visore.ts`, con i test); il disegno è in
+    `src/tools/lavoro/visore-bim.ts`. La tela è una sola: a ogni ridisegno della
+    pagina torna nel suo posto con i colori aggiornati;
+  - il `.quadra` non conserva la geometria: dopo aver riaperto un lavoro, per
+    la vista 3D si riapre il file IFC.
 - **Stesse regole e stessi gruppi di voci** del collegamento diretto: cambia
   solo da dove arrivano gli elementi e le quantità.
 - **Ritorno verso il programma di modellazione**:

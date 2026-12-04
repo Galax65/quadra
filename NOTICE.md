@@ -19,6 +19,14 @@ nessun gestore di pacchetti, le aggiorna chi mantiene il progetto.
 | tslib (incluso nel bundle di pdf-lib) | — | Apache-2.0 (Microsoft) | runtime TypeScript |
 | [fontkit](https://github.com/foliojs/fontkit) | 1.1.x | MIT | metriche font per l'export PDF |
 | [JSZip](https://stuk.github.io/jszip/) | 3.10.1 | MIT (dual MIT/GPLv3, si usa il ramo MIT) | archivi .zip/.docx |
+| [three.js](https://threejs.org/) | 0.187.0 | MIT | vista 3D del modello BIM (in `vendor/visore-ifc.min.js`) |
+| [web-ifc](https://github.com/ThatOpen/engine_web-ifc) (That Open Company) | 0.0.81 | MPL-2.0 | geometria dei file IFC per la vista 3D (in `vendor/visore-ifc.min.js` e, il motore WebAssembly, in `vendor/web-ifc-wasm.js`) |
+
+> **three.js e web-ifc** si ricostruiscono con `npm run vendor:visore` dalle versioni in
+> `devDependencies` (scripts/vendor-visore.mjs). web-ifc è sotto MPL-2.0: Quadra lo
+> ridistribuisce **senza modifiche**, e il sorgente è quello pubblicato su GitHub al link
+> qui sopra, alla versione indicata. L'MPL-2.0 vale file per file e non si estende al resto
+> di Quadra, che resta MIT.
 
 > **pdf.js resta alla 3.11.174** perché la 4.x è solo ESM e qui la libreria è iniettata come
 > script globale (`window.pdfjsLib`). La falla nota di quel ramo (CVE-2024-4367: JavaScript

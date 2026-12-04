@@ -6,6 +6,7 @@
  *  - Docs/screenshots/modello-bim.png      la pagina del modello, per materiali
  *  - Docs/screenshots/modello-misura.png   «come si misura», con un correttivo
  *  - Docs/screenshots/modello-computo.png  le righe nate dal modello nel computo
+ *  - Docs/screenshots/modello-3d.png       la vista 3D, colorata secondo il computo, con due materiali scelti
  *
  *   npm run build:web && npx electron scripts/esempi/foto-bim.cjs
  */
@@ -107,6 +108,11 @@ async function foto(win) {
   // la pagina del modello: per materiali, con le voci e lo stato
   await js(`W.lvBimNessuno(); W.lvPzChiudi && W.lvPzChiudi(); await w(200); await spunta('Intonaco esterno'); await spunta('Tegole in laterizio'); D.querySelector('.lv-bim-memoria')?.removeAttribute('open'); await w(300)`)
   await scatta('modello-bim.png')
+
+  // la vista 3D: i colori del computo, i due materiali scelti accesi
+  await js(`W.lvBim3d(); for(let i=0;i<80&&!D.querySelector('#lv-bim-3d-posto canvas');i++) await w(250); await w(4500); D.getElementById('lv-bim-3d-posto').scrollIntoView({block:'start'}); D.querySelector('.lv-body').scrollTop-=150; await w(300)`)
+  await scatta('modello-3d.png')
+  await js(`W.lvBim3d(); await w(300)`)
 
   // le righe nel computo: la voce del ferro, con il volume in PAR.UG. e il correttivo in H/PESO
   await js(`
