@@ -28,6 +28,8 @@ export interface VistaBim {
   sel: Set<string>
   /** I gruppi e gli elementi aperti (per vederne le righe o gli strati). */
   aperti: Set<string>
+  /** Dopo ogni voce assegnata le spunte si tolgono: niente voci date per sbaglio a cose scelte prima e non più in vista. */
+  togliDopo: boolean
   /**
    * La vista 3D: aperta, fissata in alto (resta visibile mentre scorre la tabella), colori (per stato
    * del computo o quelli del file), isola le cose scelte, taglio orizzontale 0–100.
@@ -36,7 +38,7 @@ export interface VistaBim {
 }
 
 export const nuovaVistaBim = (): VistaBim => ({
-  modo: 'materiali', piano: '', categoria: '', soloNonComputati: false, q: '', sel: new Set(), aperti: new Set(),
+  modo: 'materiali', piano: '', categoria: '', soloNonComputati: false, q: '', sel: new Set(), aperti: new Set(), togliDopo: true,
   d3: { aperta: false, fissa: true, colori: 'stato', isola: false, taglio: 100 },
 })
 
@@ -144,9 +146,19 @@ export function paginaModello(l: Lavoro, d: DatiPaginaBim): string {
     <input type="search" class="lv-bim-q" value="${esc(v.q)}" placeholder="⌕ ID, tipo, materiale" oninput="lvBimCerca(this.value)" autocomplete="off">
   </div>`
   const nSel = v.sel.size
+  // le cose scelte che i filtri di adesso nascondono: si dice, perché la voce andrebbe anche a loro
+  const perGuid = new Map(m.elementi.map((e) => [e.guid, e]))
+  const nascoste = [...v.sel].filter((k) => {
+    const e = perGuid.get(k.split('|')[0]!)
+    return !e || (v.piano && (e.piano || '(senza piano)') !== v.piano) || (v.categoria && e.categoria !== v.categoria)
+  }).length
+  const scelti = nSel
+    ? `<label class="lv-bim-campo lv-bim-tutti" title="Toglie tutte le spunte"><input type="checkbox" checked onchange="lvBimNessuno()"> <b>${nSel}</b>&nbsp;${nSel === 1 ? 'scelto' : 'scelti'}</label>${nascoste ? ` <span class="lv-bim-avvisi" title="Sono spuntati ma i filtri di piano o di tipo li nascondono: la voce andrebbe anche a loro">⚠ ${nascoste} non in vista</span>` : ''}`
+    : 'Spunta elementi, strati o materiali interi'
   const azioni = `<div class="lv-bim-azioni${nSel ? ' is-on' : ''}">
-    <span>${nSel ? `<b>${nSel}</b> ${nSel === 1 ? 'scelto' : 'scelti'}` : 'Spunta elementi, strati o materiali interi'} · ${destinazione}</span>
-    ${nSel ? bottone(d.inAssegnazione ? '≡ Elenco prezzi aperto: ＋ sull\'articolo' : '＋ Assegna una voce…', 'lvBimAssegna()', 'Si apre l\'elenco prezzi: ＋ sull\'articolo crea la voce, con una riga di misura per ogni elemento scelto. Si possono assegnare più voci di fila.', 'accent') : ''}
+    <span>${scelti} · ${destinazione}</span>
+    <label class="lv-bim-campo" title="Dopo ogni voce assegnata si tolgono le spunte. Spento: la stessa scelta resta per più voci di fila (per esempio calcestruzzo e ferro)"><input type="checkbox"${v.togliDopo ? ' checked' : ''} onchange="lvBimTogliDopo(this.checked)"> togli le spunte dopo ogni voce</label>
+    ${nSel ? bottone(d.inAssegnazione ? '≡ Elenco prezzi aperto: ＋ sull\'articolo' : '＋ Assegna una voce…', 'lvBimAssegna()', 'Si apre l\'elenco prezzi: ＋ sull\'articolo crea la voce, con una riga di misura per ogni elemento scelto.', 'accent') : ''}
     ${nSel && d.archicad && m.fonte === 'archicad' ? bottone('⊙ Mostra in Archicad', 'lvBimMostraInArchicad()', 'Scrive «sì» in «Quadra / In assegnazione» sugli elementi scelti (e lo toglie agli altri): con una sostituzione grafica su quella proprietà si vedono subito in Archicad') : ''}
     ${nSel ? bottone('Nessuno', 'lvBimNessuno()', 'Toglie tutte le spunte') : ''}
   </div>`

@@ -54,7 +54,7 @@ function misurati(): Map<string, Set<string>> {
 function datiBim(): DatiPaginaBim {
   const mis = misurati()
   return {
-    vista: vistaBim, mis, destinazione: revAperta(), archicad: !!ponteArchicad(), inAssegnazione: pz.assegnaBim && pz.aperto ? vistaBim.sel.size : 0,
+    vista: vistaBim, mis, destinazione: revAperta(), archicad: !!ponteArchicad(), inAssegnazione: inAssegnazioneBim() ? vistaBim.sel.size : 0,
     daRiprendere: L.bim ? daRiprendere(L.bim, mis) : [],
     visore: { pronto: visore.caricamento.pezzi > 0 && !visore.caricamento.inCorso, ...visore.caricamento },
   }
@@ -82,6 +82,7 @@ export function lvBimSpunta(chiavi: string, on: boolean): void {
   if (!vistaBim.sel.size) pz.assegnaBim = undefined
   render()
 }
+export function lvBimTogliDopo(on: boolean): void { vistaBim.togliDopo = on; render() }
 export function lvBimNessuno(): void { vistaBim.sel.clear(); pz.assegnaBim = undefined; render() }
 
 /* ── La vista 3D ──────────────────────────────────────────────────────── */
@@ -253,8 +254,9 @@ export function lvBimAssegna(): void {
   render()
   if (collegatoArchicad()) void lvBimMostraInArchicad(true) // in Archicad si vede a che cosa si assegna
 }
+/** «Fine»: le assegnazioni sono finite, l'elenco prezzi si chiude (si riapre con «Assegna una voce…»). */
 export function lvBimAssegnaFine(): void {
-  pz.assegnaBim = undefined; render()
+  pz.assegnaBim = undefined; pz.aperto = false; render()
   if (collegatoArchicad()) void lvBimMostraInArchicad(true, true)
 }
 
@@ -306,9 +308,24 @@ function scriviDopo(): void {
 }
 
 /** In attesa dell'articolo, sulla pagina del modello. */
+/**
+ * Il ＋ dell'elenco prezzi assegna la voce alle cose scelte nel modello. Basta essere
+ * sulla pagina del modello, con l'elenco aperto, qualcosa di spuntato e un computo in
+ * lavorazione: anche dopo la prima voce, quando si spunta altro senza ripremere
+ * «Assegna una voce…» (prima il ＋ finiva nel percorso del computo e diceva
+ * «Apri prima una revisione»).
+ */
 export function inAssegnazioneBim(): boolean {
-  if (!pz.assegnaBim) return false
-  if (corrente !== '§modello' || !vistaBim.sel.size || !L.bim || !revAperta()) { pz.assegnaBim = undefined; return false }
+  if (corrente !== '§modello' || !pz.aperto || !vistaBim.sel.size || !L.bim || !revAperta()) { pz.assegnaBim = undefined; return false }
+  pz.assegnaBim = true
+  return true
+}
+/** Il ＋ sulla pagina del modello senza niente da assegnare: si dice che cosa manca (vero = gestito qui). */
+export function bimSenzaScelta(): boolean {
+  if (corrente !== '§modello') return false
+  toast(!L.bim ? 'Prima leggi il modello: un file IFC o Archicad'
+    : !revAperta() ? 'Per assegnare le voci serve un computo in lavorazione (o una perizia in bozza)'
+    : 'Spunta prima elementi, strati o materiali: la voce nasce con le loro misure', 6000)
   return true
 }
 
@@ -330,7 +347,7 @@ export async function assegnaArticoloBim(a: string | Omit<Articolo, 'id'>, prezz
   const { righe, senzaValore } = righeDaModello(m, rifs, me.id, { k, ...(val.nota ? { nota: val.nota } : {}) })
   if (!righe.length) { toast('Nessuna quantità da leggere per la scelta', 6000); return }
   const tot = righe.reduce((s, x) => s + x.quantita, 0)
-  aggiorna((l) => {
+  const ok = aggiorna((l) => {
     let x = prezzario ? registraPrezzario(l, prezzario) : l
     let voceId: string
     if (typeof a === 'string') { const v = aggiungiVoce(x, r.id, { articolo: a }); x = v.lavoro; voceId = v.id }
@@ -341,6 +358,8 @@ export async function assegnaArticoloBim(a: string | Omit<Articolo, 'id'>, prezz
     }
     return modificaVoce(x, r.id, voceId, { misure: righe })
   }, `${art.codice || 'Voce'} in ${sigla(r.numero)}: ${righe.length} righe, ${tot.toLocaleString('it-IT', { maximumFractionDigits: 2 })} ${k === 1 ? me.dim : art.um || ''}${senzaValore.length ? ` · ${senzaValore.length} senza quantità nel modello, non misurati` : ''}`)
+  // le spunte si tolgono (se l'opzione è attiva): la voce dopo si dà a una scelta nuova, non a quella di prima
+  if (ok && vistaBim.togliDopo) { vistaBim.sel.clear(); vistaBim.d3.isola = false; render() }
   scriviDopo()
 }
 
