@@ -12,8 +12,8 @@
 import { testataHtml } from '../../shared/griglia'
 import { sigla, type Lavoro, type Revisione } from '../../shared/lavoro'
 import {
-  NOME_CATEGORIA, PROPRIETA_QUADRA, computato, categorieDiModello, type CategoriaBim, type DaRiprendere, gruppiElementi, gruppiMateriali, pianiDi,
-  type ElementoBim, type QuantitaElemento, type StratoBim,
+  NOME_CATEGORIA, PROPRIETA_QUADRA, SENZA_PIANO, computato, categorieDiModello, type CategoriaBim, type DaRiprendere, gruppiElementi, gruppiMateriali, passaFiltro, pianiDi,
+  valoriFiltro, type ElementoBim, type FiltroBim, type QuantitaElemento, type StratoBim,
 } from '../../shared/bim/modello'
 
 export interface VistaBim {
@@ -22,6 +22,10 @@ export interface VistaBim {
   piano: string
   /** '' = tutti i tipi di elemento. */
   categoria: CategoriaBim | ''
+  /** Stato di ristrutturazione, struttura (struttura composta, profilo, oggetto), materiale: '' = tutti. */
+  stato: string
+  nome: string
+  materiale: string
   soloNonComputati: boolean
   q: string
   /** Le chiavi scelte: «guid|» per un elemento, «guid|strato» per uno strato. */
@@ -38,9 +42,14 @@ export interface VistaBim {
 }
 
 export const nuovaVistaBim = (): VistaBim => ({
-  modo: 'materiali', piano: '', categoria: '', soloNonComputati: false, q: '', sel: new Set(), aperti: new Set(), togliDopo: true,
+  modo: 'materiali', piano: '', categoria: '', stato: '', nome: '', materiale: '', soloNonComputati: false, q: '', sel: new Set(), aperti: new Set(), togliDopo: true,
   d3: { aperta: false, fissa: true, colori: 'stato', isola: false, taglio: 100 },
 })
+
+/** I filtri della vista, per il modello (shared/bim). */
+export const filtroVista = (v: VistaBim): FiltroBim => ({ piano: v.piano, categoria: v.categoria, stato: v.stato, nome: v.nome, materiale: v.materiale })
+/** C'è almeno un filtro attivo (la ricerca e «solo non computati» a parte). */
+export const filtriAttivi = (v: VistaBim): boolean => !!(v.piano || v.categoria || v.stato || v.nome || v.materiale)
 
 /** Com'è la geometria della vista 3D (visore-bim.ts). */
 export interface StatoVisorePagina {
@@ -130,8 +139,14 @@ export function paginaModello(l: Lavoro, d: DatiPaginaBim): string {
   }
   const piani = pianiDi(m)
   // i tipi del piano scelto (per materiali, solo quelli con strati); quello scelto resta in elenco anche se qui non c'è
-  const tipi = categorieDiModello(m, v.piano || undefined, v.modo === 'materiali')
+  const f = filtroVista(v)
+  const tipi = categorieDiModello(m, f, v.modo === 'materiali')
   if (v.categoria && !tipi.includes(v.categoria)) tipi.push(v.categoria)
+  const stati = valoriFiltro(m, f, 'stato'), nomi = valoriFiltro(m, f, 'nome'), materiali = valoriFiltro(m, f, 'materiale')
+  // lo stato si offre se il modello lo dà (non solo «non indicato»)
+  const conStato = m.elementi.some((e) => e.stato)
+  const tendina = (et: string, fn: string, l: [string, string][], val: string, titolo = ''): string =>
+    `<label class="lv-bim-campo"${titolo ? ` title="${esc(titolo)}"` : ''}>${et} <select onchange="${fn}(this.value)"><option value="">tutti</option>${l.map(([x, t]) => `<option value="${esc(x)}"${x === val ? ' selected' : ''}>${esc(t)}</option>`).join('')}</select></label>`
   const destinazione = d.destinazione
     ? `le voci nascono in <b>${esc(destinazione_(d.destinazione))}</b>`
     : '<span class="lv-bim-nulla">per assegnare le voci serve un computo in lavorazione (o una perizia in bozza)</span>'
@@ -140,25 +155,32 @@ export function paginaModello(l: Lavoro, d: DatiPaginaBim): string {
       <button role="tab" class="lv-pz-scheda${v.modo === 'materiali' ? ' is-on' : ''}" aria-selected="${v.modo === 'materiali'}" onclick="lvBimModo('materiali')">Materiali</button>
       <button role="tab" class="lv-pz-scheda${v.modo === 'elementi' ? ' is-on' : ''}" aria-selected="${v.modo === 'elementi'}" onclick="lvBimModo('elementi')">Elementi</button>
     </div>
-    <label class="lv-bim-campo">Piano <select onchange="lvBimPiano(this.value)"><option value="">tutti</option>${piani.map((p) => `<option value="${esc(p)}"${p === v.piano ? ' selected' : ''}>${esc(p)}</option>`).join('')}</select></label>
-    <label class="lv-bim-campo" title="Con il piano e il materiale fa le combinazioni: per esempio il calcestruzzo dei pilastri dell'interrato">Tipo <select onchange="lvBimCategoria(this.value)"><option value="">tutti</option>${tipi.map((c) => `<option value="${c}"${c === v.categoria ? ' selected' : ''}>${esc(NOME_CATEGORIA[c])}</option>`).join('')}</select></label>
+    ${tendina('Piano', 'lvBimPiano', piani.map((p) => [p, p]), v.piano, 'Dal piano più basso al più alto')}
+    ${tendina('Tipo', 'lvBimCategoria', tipi.map((c) => [c, NOME_CATEGORIA[c]]), v.categoria, 'I filtri si combinano: per esempio il calcestruzzo dei pilastri nuovi dell\'interrato')}
+    ${conStato ? tendina('Stato', 'lvBimStato', stati.map((x) => [x, x]), v.stato, 'Lo stato di ristrutturazione: nuovo, esistente, da demolire') : ''}
+    ${tendina('Struttura', 'lvBimNome', nomi.map((x) => [x, x]), v.nome, 'Struttura composta, profilo, oggetto di libreria: ciò che descrive l\'elemento')}
+    ${materiali.length ? tendina('Materiale', 'lvBimMateriale', materiali.map((x) => [x, x]), v.materiale, 'Gli elementi che hanno almeno uno strato di questo materiale (per materiali: solo quel materiale)') : ''}
     <label class="lv-bim-campo"><input type="checkbox"${v.soloNonComputati ? ' checked' : ''} onchange="lvBimSoloNon(this.checked)"> solo non computati</label>
     <input type="search" class="lv-bim-q" value="${esc(v.q)}" placeholder="⌕ ID, tipo, materiale" oninput="lvBimCerca(this.value)" autocomplete="off">
+    ${filtriAttivi(v) ? bottone('✕ Filtri', 'lvBimFiltriVia()', 'Toglie tutti i filtri (piano, tipo, stato, struttura, materiale)') : ''}
   </div>`
   const nSel = v.sel.size
   // le cose scelte che i filtri di adesso nascondono: si dice, perché la voce andrebbe anche a loro
   const perGuid = new Map(m.elementi.map((e) => [e.guid, e]))
   const nascoste = [...v.sel].filter((k) => {
     const e = perGuid.get(k.split('|')[0]!)
-    return !e || (v.piano && (e.piano || '(senza piano)') !== v.piano) || (v.categoria && e.categoria !== v.categoria)
+    return !e || !passaFiltro(e, f)
   }).length
+  // fra le cose scelte, quelle con voci: da lì le voci si danno ai simili
+  const conVoci = [...v.sel].some((k) => { const e = perGuid.get(k.split('|')[0]!); return d.mis.has(k) || (!!e && k.endsWith('|') && computato(e, d.mis)) })
   const scelti = nSel
-    ? `<label class="lv-bim-campo lv-bim-tutti" title="Toglie tutte le spunte"><input type="checkbox" checked onchange="lvBimNessuno()"> <b>${nSel}</b>&nbsp;${nSel === 1 ? 'scelto' : 'scelti'}</label>${nascoste ? ` <span class="lv-bim-avvisi" title="Sono spuntati ma i filtri di piano o di tipo li nascondono: la voce andrebbe anche a loro">⚠ ${nascoste} non in vista</span>` : ''}`
+    ? `<label class="lv-bim-campo lv-bim-tutti" title="Toglie tutte le spunte"><input type="checkbox" checked onchange="lvBimNessuno()"> <b>${nSel}</b>&nbsp;${nSel === 1 ? 'scelto' : 'scelti'}</label>${nascoste ? ` <span class="lv-bim-avvisi" title="Sono spuntati ma i filtri li nascondono: la voce andrebbe anche a loro">⚠ ${nascoste} non in vista</span>` : ''}`
     : 'Spunta elementi, strati o materiali interi'
   const azioni = `<div class="lv-bim-azioni${nSel ? ' is-on' : ''}">
     <span>${scelti} · ${destinazione}</span>
     <label class="lv-bim-campo" title="Dopo ogni voce assegnata si tolgono le spunte. Spento: la stessa scelta resta per più voci di fila (per esempio calcestruzzo e ferro)"><input type="checkbox"${v.togliDopo ? ' checked' : ''} onchange="lvBimTogliDopo(this.checked)"> togli le spunte dopo ogni voce</label>
     ${nSel ? bottone(d.inAssegnazione ? '≡ Elenco prezzi aperto: ＋ sull\'articolo' : '＋ Assegna una voce…', 'lvBimAssegna()', 'Si apre l\'elenco prezzi: ＋ sull\'articolo crea la voce, con una riga di misura per ogni elemento scelto.', 'accent') : ''}
+    ${conVoci ? bottone('⇉ Voci ai simili…', 'lvBimPropaga()', 'Le voci già assegnate alle cose scelte si danno agli elementi simili (stesso tipo e stessa struttura), con lo stesso metodo di misura e lo stesso correttivo') : ''}
     ${nSel && d.archicad && m.fonte === 'archicad' ? bottone('⊙ Mostra in Archicad', 'lvBimMostraInArchicad()', 'Scrive «sì» in «Quadra / In assegnazione» sugli elementi scelti (e lo toglie agli altri): con una sostituzione grafica su quella proprietà si vedono subito in Archicad') : ''}
     ${nSel ? bottone('Nessuno', 'lvBimNessuno()', 'Toglie tutte le spunte') : ''}
   </div>`
@@ -231,7 +253,7 @@ function tabellaMateriali(l: Lavoro, d: DatiPaginaBim): string {
   const m = l.bim!; const v = d.vista
   const el = new Map(m.elementi.map((e) => [e.guid, e]))
   const righe: string[] = []
-  for (const g of gruppiMateriali(m, v.piano || undefined, v.categoria || undefined)) {
+  for (const g of gruppiMateriali(m, filtroVista(v))) {
     const rifs = g.rifs.filter((r) => !v.soloNonComputati || !d.mis.has(`${r.guid}|${r.strato}`))
       .filter((r) => { const e = el.get(r.guid); return corrisponde(`${g.materiale} ${e?.id} ${e?.nome} ${e ? NOME_CATEGORIA[e.categoria] : ''}`, v.q) })
     if (!rifs.length) continue
@@ -267,6 +289,10 @@ function rigaStrato(e: ElementoBim, s: StratoBim, d: DatiPaginaBim): string {
   </tr>`
 }
 
+/** Il pulsantino «⇉ simili»: le voci delle cose date (chiavi «guid|» o «guid|strato») agli elementi simili. */
+const propaga = (chiavi: string[], titolo: string): string =>
+  `<button type="button" class="lv-bim-voce lv-bim-propaga" onclick="${esc(`lvBimPropaga(${q(chiavi.join('\n'))})`)}" title="${esc(titolo)}">⇉ simili</button>`
+
 const singolare = (e: ElementoBim): string => e.categoria.charAt(0).toUpperCase() + e.categoria.slice(1)
 /** Di che elementi sono gli strati di un materiale: «2 solai, 1 muro (S001, S002, M004)». */
 function categorieDi(els: ElementoBim[]): string {
@@ -286,7 +312,7 @@ function statoComputo(fatti: number, tutti: number): string {
 function tabellaElementi(l: Lavoro, d: DatiPaginaBim): string {
   const m = l.bim!; const v = d.vista
   const righe: string[] = []
-  for (const g of gruppiElementi(m, v.piano || undefined, v.categoria || undefined)) {
+  for (const g of gruppiElementi(m, filtroVista(v))) {
     const els = g.elementi.filter((e) => !v.soloNonComputati || !computato(e, d.mis)).filter((e) => corrisponde(`${e.id} ${e.nome} ${e.tipo} ${NOME_CATEGORIA[e.categoria]}`, v.q))
     if (!els.length) continue
     const chiavi = els.map((e) => `${e.guid}|`)
@@ -294,10 +320,13 @@ function tabellaElementi(l: Lavoro, d: DatiPaginaBim): string {
     const codici = new Set(g.elementi.flatMap((e) => [...(d.mis.get(`${e.guid}|`) ?? [])]))
     const kg = `el|${g.categoria}|${g.nome}`
     const aperto = v.aperti.has(kg)
+    // in parte computato: le voci dei computati si possono dare agli altri del gruppo (sono simili)
+    const daGruppo = fatti > 0 && fatti < g.elementi.length
+      ? ` ${propaga(g.elementi.filter((e) => computato(e, d.mis)).map((e) => `${e.guid}|`), `Le voci dei ${fatti} computati agli altri ${g.elementi.length - fatti} di questo gruppo`)}` : ''
     righe.push(`<tr class="lv-bim-gruppo">
       <td>${spunta(statoSel(chiavi, v.sel), `lvBimSpunta(${q(chiavi.join('\n'))},this.checked)`, `Tutti: ${g.nome}`)}</td>
       <td colspan="3">${freccia(aperto, `lvBimApri(${q(kg)})`)} <span class="lv-bim-cat">${esc(NOME_CATEGORIA[g.categoria])}</span> <b>${esc(g.nome)}</b></td>
-      <td class="lv-ct-n">${els.length}</td><td>${voci(codici, g.elementi.map((e) => `${e.guid}|`))}</td><td class="lv-bim-stato">${statoComputo(fatti, g.elementi.length)}</td>
+      <td class="lv-ct-n">${els.length}</td><td>${voci(codici, g.elementi.map((e) => `${e.guid}|`))}</td><td class="lv-bim-stato">${statoComputo(fatti, g.elementi.length)}${daGruppo}</td>
     </tr>`)
     if (!aperto) continue
     for (const e of els) {
@@ -307,8 +336,8 @@ function tabellaElementi(l: Lavoro, d: DatiPaginaBim): string {
       righe.push(`<tr class="lv-bim-riga${computato(e, d.mis) ? ' is-fatto' : ''}" data-chiave="${esc(k)}">
         <td>${spunta(v.sel.has(k), `lvBimSpunta(${q(k)},this.checked)`, e.id)}</td>
         <td class="lv-bim-rientro">${e.strati.length ? freccia(ae, `lvBimApri(${q(`e|${e.guid}`)})`) : ''} ${esc(e.id)}${e.stato && e.stato !== 'Nuovo' ? ` <span class="lv-bim-cat">${esc(e.stato)}</span>` : ''}</td>
-        <td>${esc(e.piano)}</td><td>${quantitaBrevi(e)}</td>
-        <td class="lv-ct-n">${e.strati.length ? `${e.strati.length} strati` : ''}</td><td>${voci(codE, [k, ...e.strati.map((s) => `${e.guid}|${s.chiave}`)])}</td><td></td>
+        <td>${esc(e.piano || SENZA_PIANO)}</td><td>${quantitaBrevi(e)}</td>
+        <td class="lv-ct-n">${e.strati.length ? `${e.strati.length} strati` : ''}</td><td>${voci(codE, [k, ...e.strati.map((s) => `${e.guid}|${s.chiave}`)])}</td><td>${codE.size && g.elementi.length > 1 ? propaga([k], `Le voci di ${e.id} agli elementi simili`) : ''}</td>
       </tr>`)
       if (ae) {
         for (const s of e.strati) {

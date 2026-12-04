@@ -190,6 +190,12 @@ export function leggiIfc(testo: string, nomeFile = 'modello.ifc', geometria?: Ma
     const p = nomePiano(g)
     for (const x of refs(a[5])) { genitore.set(x, g); if (p) piano.set(x, p) } // le zone stanno nel piano per aggregazione
   }
+  // le quote dei piani (Elevation), per metterli in ordine dal basso
+  const quotePiani: Record<string, number> = {}
+  for (const id of di('IFCBUILDINGSTOREY')) {
+    const n = nomePiano(id); const z = numeroDi(args(id)[9])
+    if (n && z !== null && !(n in quotePiani)) quotePiani[n] = z
+  }
   // proprietà, quantità, tipo, materiale
   const definizioni = new Map<number, number[]>()
   for (const r of di('IFCRELDEFINESBYPROPERTIES')) {
@@ -360,7 +366,7 @@ export function leggiIfc(testo: string, nomeFile = 'modello.ifc', geometria?: Ma
   if (senzaPiano) avvisi.push(`${senzaPiano} elementi senza piano`)
   const senzaQuantita = elementi.filter((x) => !Object.keys(x.q).length && !x.strati.length).length
   if (senzaQuantita) avvisi.push(`${senzaQuantita} elementi senza quantità nel file (esportare con le quantità IFC attive)`)
-  return { fonte: 'ifc', nome: nomeFile, letto: new Date().toISOString(), elementi, ...(avvisi.length ? { avvisi } : {}) }
+  return { fonte: 'ifc', nome: nomeFile, letto: new Date().toISOString(), elementi, ...(avvisi.length ? { avvisi } : {}), ...(Object.keys(quotePiani).length ? { quotePiani } : {}) }
 }
 
 /* ── Le assegnazioni dentro il file IFC ─────────────────────────────────── */

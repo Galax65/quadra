@@ -219,3 +219,68 @@ describe('le colonne e la misura composta', () => {
     expect(correttivoRiga(righe[0]!)).toBe(0.85)
   })
 })
+
+describe('piani in ordine, filtri, voci ai simili', () => {
+  it('i piani dal basso: il numero nel nome, poi le quote, poi le parole; «(senza piano)» in fondo', async () => {
+    const { ordinaPiani } = await import('../../../src/shared/bim/modello')
+    expect(ordinaPiani(['1 Piano Primo', '0 Piano Terra', '2 Copertura', '-1 Parcheggio', '-2 Fondazioni'])).toEqual(['-2 Fondazioni', '-1 Parcheggio', '0 Piano Terra', '1 Piano Primo', '2 Copertura'])
+    // il numero nel nome vince sulle quote
+    expect(ordinaPiani(['1 A', '0 B'], { '1 A': -5, '0 B': 0 })).toEqual(['0 B', '1 A'])
+    // senza numeri: le quote
+    expect(ordinaPiani(['Primo', 'Terra', 'Interrato', '(senza piano)'], { Primo: 3, Terra: 0, Interrato: -3 })).toEqual(['Interrato', 'Terra', 'Primo', '(senza piano)'])
+    // né numeri né quote: le parole
+    expect(ordinaPiani(['Copertura', 'Primo piano', 'Piano terra', 'Piano interrato'])).toEqual(['Piano interrato', 'Piano terra', 'Primo piano', 'Copertura'])
+    expect(ordinaPiani(['10 Attico', '2 Secondo', '-1 Box'])).toEqual(['-1 Box', '2 Secondo', '10 Attico'])
+  })
+
+  const m3 = (): ModelloBim => ({
+    fonte: 'archicad', nome: 'prova', letto: '2026-01-01T00:00:00Z',
+    elementi: [
+      { guid: 'A', id: 'M1', categoria: 'muro', tipo: 'Wall', nome: 'Muratura', piano: '0 PT', stato: 'Nuovo', q: { facciaInterna: 10 },
+        strati: [{ chiave: 'Mattone#1', materiale: 'Mattone', q: { area: 12, volume: 2.4 } }] },
+      { guid: 'B', id: 'M2', categoria: 'muro', tipo: 'Wall', nome: 'Muratura', piano: '1 P1', stato: 'Nuovo', q: { facciaInterna: 5 },
+        strati: [{ chiave: 'Mattone#1', materiale: 'Mattone', q: { area: 6, volume: 1.2 } }] },
+      { guid: 'C', id: 'M3', categoria: 'muro', tipo: 'Wall', nome: 'Muratura', piano: '0 PT', stato: 'Da demolire', q: { facciaInterna: 7 },
+        strati: [{ chiave: 'Mattone#1', materiale: 'Mattone', q: { area: 7, volume: 1.4 } }] },
+      { guid: 'D', id: 'M4', categoria: 'muro', tipo: 'Wall', nome: 'Cartongesso', piano: '0 PT', stato: 'Nuovo', q: { facciaInterna: 3 }, strati: [] },
+      { guid: 'E', id: 'M5', categoria: 'muro', tipo: 'Wall', nome: 'Muratura', piano: '0 PT', stato: 'Nuovo', q: {}, strati: [] },
+    ],
+  })
+
+  it('filtri per stato, struttura e materiale, combinati', async () => {
+    const { passaFiltro, valoriFiltro } = await import('../../../src/shared/bim/modello')
+    const m = m3()
+    const ids = (f: Parameters<typeof passaFiltro>[1]) => m.elementi.filter((e) => passaFiltro(e, f)).map((e) => e.id)
+    expect(ids({ stato: 'Da demolire' })).toEqual(['M3'])
+    expect(ids({ nome: 'Muratura', piano: '0 PT', stato: 'Nuovo' })).toEqual(['M1', 'M5'])
+    expect(ids({ materiale: 'Mattone', stato: 'Nuovo' })).toEqual(['M1', 'M2'])
+    expect(valoriFiltro(m, {}, 'stato')).toEqual(['Nuovo', 'Da demolire'])
+    expect(valoriFiltro(m, { stato: 'Da demolire' }, 'nome')).toEqual(['Muratura'])
+    expect(gruppiElementi(m, { stato: 'Nuovo', nome: 'Muratura' }).map((g) => g.elementi.map((e) => e.id))).toEqual([['M1', 'M2', 'M5']])
+    expect(gruppiMateriali(m, { stato: 'Da demolire' }).map((g) => g.rifs.map((r) => r.guid))).toEqual([['C']])
+  })
+
+  it('le voci di un elemento vanno ai simili: stesso metodo, strato e correttivo, nella stessa voce', async () => {
+    const { propagaAiSimili } = await import('../../../src/shared/bim/modello')
+    const m = m3()
+    const voci = [
+      { id: 'v1', articolo: 'a1', misure: righeDaModello(m, [{ guid: 'A' }], 'faccia-interna').righe },
+      { id: 'v2', articolo: 'a2', misure: righeDaModello(m, [{ guid: 'A', strato: 'Mattone#1' }], 'strato-volume', { k: 100, nota: 'ferro' }).righe },
+    ]
+    // stesso stato: M2 (P1) sì, M3 (da demolire) no, M4 (altra struttura) no, M5 senza quantità
+    const es = propagaAiSimili(voci, m, ['A|'], { stessoStato: true })
+    expect(es.voci[0]!.misure.map((r) => [r.bim!.guid, r.quantita])).toEqual([['A', 10], ['B', 5]])
+    expect(es.voci[1]!.misure.map((r) => [r.bim!.guid, r.bim!.strato, r.quantita, r.bim!.nota])).toEqual([['A', 'Mattone#1', 240, 'ferro'], ['B', 'Mattone#1', 120, 'ferro']])
+    expect([es.righe, es.elementi, es.senzaValore]).toEqual([2, 1, 2])
+    // senza «stesso stato» anche M3; con «stesso piano» solo M3 e M5
+    expect(propagaAiSimili(voci, m, ['A|']).elementi).toBe(2)
+    expect(propagaAiSimili(voci, m, ['A|'], { stessoPiano: true }).voci[0]!.misure.map((r) => r.bim!.guid)).toEqual(['A', 'C'])
+    // una seconda volta non aggiunge niente: sono già misurati
+    const due = propagaAiSimili(es.voci, m, ['A|'], { stessoStato: true })
+    expect([due.righe, due.saltati]).toEqual([0, 2])
+    // solo uno strato: va solo la voce di quello strato
+    expect(propagaAiSimili(voci, m, ['A|Mattone#1'], { stessoStato: true }).perVoce.map((x) => x.voce)).toEqual(['v2'])
+    // con un filtro: solo i simili che lo passano
+    expect(propagaAiSimili(voci, m, ['A|'], { filtro: { piano: '0 PT' } }).voci[0]!.misure.map((r) => r.bim!.guid)).toEqual(['A', 'C'])
+  })
+})
