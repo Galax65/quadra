@@ -3,7 +3,7 @@
  * scritte con quelle del prezzario.
  */
 import { describe, it, expect } from 'vitest'
-import { cercaSimili, legame, distanza } from '../../src/shared/prezzari/cerca-simile'
+import { cercaSimili, legame, distanza, intervalliEvidenza, nelTitolo, ordinaTrovate } from '../../src/shared/prezzari/cerca-simile'
 import { cercaNelPrezzario } from '../../src/shared/prezzari/carica'
 import type { PriceRow } from '../../src/tools/computo/engine/types'
 
@@ -74,5 +74,29 @@ describe('velocità', () => {
     expect(r.length).toBe(80)
     expect(tDiz).toBeLessThan(3000)
     expect(tCerca).toBeLessThan(400)
+  })
+})
+
+describe('trovate nel titolo, poi le altre', () => {
+  const V = [
+    R('9.2', 'MASSETTO IN CALCESTRUZZO', 'armato con rete in ferro elettrosaldata'),
+    R('3.10', 'FERRO TONDO PER CEMENTO ARMATO', ''),
+    R('3.2', 'FERRO LAVORATO PER CARPENTERIA', ''),
+    R('7.1', 'PALIFICATA IN LEGNAME', 'chiodatura con staffe di ferro'),
+  ]
+  it('prima il titolo in ordine di codice (3.2 prima di 3.10), poi la descrizione estesa', () => {
+    const { titolo, altre } = ordinaTrovate(V, 'ferro')
+    expect(titolo.map((r) => r.codice)).toEqual(['3.2', '3.10'])
+    expect(altre.map((r) => r.codice)).toEqual(['9.2', '7.1'])
+  })
+  it('vale l\'inizio di parola e il sinonimo; le cifre alla lettera', () => {
+    expect(nelTitolo(V[1]!, 'fer ton')).toBe(true)
+    expect(nelTitolo(R('X', 'GETTO DI CALCESTRUZZO'), 'cls')).toBe(true)
+    expect(nelTitolo(V[0]!, 'ferro')).toBe(false)
+    expect(nelTitolo(V[1]!, '3.10')).toBe(true)
+  })
+  it('evidenzia le parole cercate', () => {
+    const t = 'Ferro tondo e ferri lavorati'
+    expect(intervalliEvidenza(t, 'ferr').map(([a, b]) => t.slice(a, b))).toEqual(['Ferr', 'ferr'])
   })
 })

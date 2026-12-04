@@ -18,7 +18,7 @@ const VALORI: Record<string, Record<string, unknown>> = {
 const pv = (v: unknown) => (v === undefined ? { propertyValue: { status: 'notAvailable' } }
   : typeof v === 'object' ? { propertyValue: { status: 'normal', ...(v as object) } } : { propertyValue: { status: 'normal', value: v } })
 
-function finto(conPiano = true, conQuadra = true) {
+function finto(conPiano = true, conQuadra = true, conIn = false) {
   const chiamate: string[] = []
   const scritte: any[] = [] // eslint-disable-line @typescript-eslint/no-explicit-any
   const chiama = async (comando: string, p?: any): Promise<any> => { // eslint-disable-line @typescript-eslint/no-explicit-any
@@ -27,7 +27,7 @@ function finto(conPiano = true, conQuadra = true) {
       case 'API.GetAllElements': return { elements: Object.values(ELEMENTI).map(el) }
       case 'API.GetTypesOfElements': return { typesOfElements: p.elements.map((e: any) => ({ typeOfElement: { elementType: TIPI[e.elementId.guid] } })) } // eslint-disable-line @typescript-eslint/no-explicit-any
       case 'API.GetAllPropertyNames': return { properties: [...NATIVE.map((n) => ({ type: 'BuiltIn', nonLocalizedName: n })), ...(conPiano ? [{ type: 'UserDefined', localizedName: ['00_COMPUTO', 'Piano Ospite'] }] : []),
-        ...(conQuadra ? ['Assegnazioni', 'Voci EP', 'Stato computo'].map((n) => ({ type: 'UserDefined', localizedName: ['QUADRA', n] })) : [])] }
+        ...(conQuadra ? ['Assegnazioni', 'Voci EP', 'Stato computo', ...(conIn ? ['In assegnazione'] : [])].map((n) => ({ type: 'UserDefined', localizedName: ['QUADRA', n] })) : [])] }
       case 'API.GetPropertyIds': return { properties: p.properties.map((x: any) => ({ propertyId: { guid: x.type === 'BuiltIn' ? x.nonLocalizedName : x.localizedName.at(-1) === 'Piano Ospite' ? 'piano' : x.localizedName.at(-1).toLowerCase() } })) } // eslint-disable-line @typescript-eslint/no-explicit-any
       case 'API.GetPropertyValuesOfElements': return {
         propertyValuesForElements: p.elements.map((e: any) => ({ propertyValues: p.properties.map((x: any) => pv(VALORI[e.elementId.guid]?.[x.propertyId.guid])) })), // eslint-disable-line @typescript-eslint/no-explicit-any
@@ -103,5 +103,14 @@ describe('le assegnazioni nel progetto Archicad', () => {
   })
   it('senza le proprietà non scrive, e dice quali creare', async () => {
     await expect(scriviArchicad(finto(true, false).chiama, [])).rejects.toThrow(/Quadra \/ Voci EP/)
+  })
+  it('«In assegnazione»: solo quella, sì o vuoto; facoltativa (senza, lo dice e non scrive altro)', async () => {
+    const f = finto(true, true, true)
+    const es = await scriviArchicad(f.chiama, [{ guid: 'G1', inAssegnazione: true }, { guid: 'G2', inAssegnazione: false }])
+    expect(es.senzaInAssegnazione).toBeUndefined()
+    expect(f.scritte.map((x) => [x.elementId.guid, x.propertyId.guid, x.propertyValue.value])).toEqual([['G1', 'in assegnazione', 'sì'], ['G2', 'in assegnazione', '']])
+    const g = finto()
+    expect((await scriviArchicad(g.chiama, [{ guid: 'G1', inAssegnazione: true }])).senzaInAssegnazione).toBe(true)
+    expect(g.scritte).toEqual([])
   })
 })

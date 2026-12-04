@@ -298,3 +298,47 @@ export function cercaSimili(righe: PriceRow[], query: string, max = 0): Trovata[
   out.sort((a, b) => b.punti - a.punti || a.indice - b.indice)
   return max ? out.slice(0, max) : out
 }
+
+/* ── Trovate nel titolo, o altrove ─────────────────────────────────────── */
+
+/** Le forme di una ricerca da riconoscere a colpo d'occhio: le parole e i loro sinonimi di una parola. */
+export function formeRicerca(query: string): string[][] {
+  return termini(query).map((t) => (t.letterale ? [t.testo] : t.forme.filter((f) => f.parole.length === 1).map((f) => f.parole[0]!)))
+}
+
+/**
+ * TROVATA NEL TITOLO: ogni parola della ricerca (o un suo sinonimo) è
+ * l'inizio di una parola della descrizione breve o del codice. Le altre voci
+ * trovate lo sono per la descrizione estesa, le parole chiave o una parola
+ * simile: si mostrano dopo, separate.
+ */
+export function nelTitolo(r: PriceRow, query: string): boolean {
+  const forme = formeRicerca(query)
+  if (!forme.length) return false
+  const testo = senzaAccenti(`${r.codice} ${r.desc_short || ''}`)
+  const ww = parole(testo)
+  return forme.every((ff) => ff.some((f) => (/\d/.test(f) ? testo.includes(f) : ww.some((w) => w.startsWith(f)))))
+}
+
+/** Le voci trovate in due gruppi: prima quelle col termine nel titolo, in ordine di codice; poi le altre, per pertinenza. */
+export function ordinaTrovate(trovate: PriceRow[], query: string): { titolo: PriceRow[]; altre: PriceRow[] } {
+  const titolo: PriceRow[] = [], altre: PriceRow[] = []
+  for (const r of trovate) (nelTitolo(r, query) ? titolo : altre).push(r)
+  titolo.sort((a, b) => a.codice.localeCompare(b.codice, 'it', { numeric: true }))
+  return { titolo, altre }
+}
+
+/** Le parole di un testo che iniziano con una forma della ricerca, come intervalli [inizio, fine). */
+export function intervalliEvidenza(testo: string, query: string): [number, number][] {
+  const forme = formeRicerca(query).flat().filter((f) => f.length >= 2)
+  if (!forme.length) return []
+  const out: [number, number][] = []
+  const re = /[\p{L}\p{N}]+/gu
+  let m: RegExpExecArray | null
+  while ((m = re.exec(testo))) {
+    const w = senzaAccenti(m[0])
+    const f = forme.find((x) => w.startsWith(x))
+    if (f) out.push([m.index, m.index + Math.min(m[0].length, f.length)])
+  }
+  return out
+}

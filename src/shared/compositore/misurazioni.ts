@@ -46,7 +46,7 @@ export interface MisurazioneRiga {
    * lo strato se misura uno strato, il metodo di misura. «Aggiorna dal
    * modello» rilegge da qui la quantità.
    */
-  bim?: { guid: string; strato?: string; metodo: string; nota?: string }
+  bim?: { guid: string; strato?: string; metodo: string; col?: ('n' | 'l1' | 'l2' | 'h')[]; nota?: string }
 }
 
 /** Le partite del libretto di una voce: gruppi di righe consecutive (vedi `nuovaPartita`). */

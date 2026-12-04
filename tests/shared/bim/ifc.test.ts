@@ -126,3 +126,15 @@ describe('le assegnazioni nel file IFC', () => {
     expect(due.testo.trimEnd().endsWith('END-ISO-10303-21;')).toBe(true)
   })
 })
+
+describe('il modello dimostrativo (esempi/Modello-dimostrativo.ifc)', () => {
+  it('si legge: piani, elementi, strati, zone con perimetro e altezza', async () => {
+    const { readFileSync } = await import('node:fs')
+    const m = leggiIfc(readFileSync('esempi/Modello-dimostrativo.ifc', 'utf8'), 'Modello-dimostrativo.ifc')
+    expect(m.avvisi).toBeUndefined()
+    expect(m.elementi).toHaveLength(58)
+    expect([...new Set(m.elementi.map((e) => e.piano))]).toEqual(['Fondazioni', 'Piano Terra', 'Piano Primo', 'Copertura'])
+    expect(m.elementi.find((e) => e.id === 'MU01')!.strati.map((s) => s.materiale)).toEqual(['Intonaco esterno', 'Isolante EPS', 'Laterizio portante', 'Intonaco interno'])
+    expect(m.elementi.find((e) => e.id === '1 Soggiorno')!.q).toMatchObject({ perimetro: 22, altezza: 2.7, pavimento: 30 })
+  })
+})

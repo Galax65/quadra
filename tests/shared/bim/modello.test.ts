@@ -5,6 +5,7 @@
 import { describe, it, expect } from 'vitest'
 import {
   assegnazioniDaComputo, codificaAssegnazioni, daRiprendere, leggiAssegnazioni, statoElemento,
+  colonneMetodo, correttivoRiga, metodiFattore, metodo,
   aggiornaDaModello, chiaviStrati, computato, dimensioneUm, gruppiElementi, gruppiMateriali, metodiPer,
   misuratoDa, pianiDi, quantitaDi, righeDaModello, type ModelloBim,
 } from '../../../src/shared/bim/modello'
@@ -60,18 +61,18 @@ describe('righe di misura e aggiornamento', () => {
   it('una riga per elemento, legata al modello; senza valore resta fuori', () => {
     const { righe, senzaValore } = righeDaModello(modello(), [{ guid: 'A', strato: 'Mattone#1' }, { guid: 'B', strato: 'Mattone#1' }, { guid: 'A', strato: 'Gesso#1' }], 'strato-volume')
     expect(righe).toEqual([
-      { descrizione: 'M1 · PT · Mattone', l1: 2.4, quantita: 2.4, bim: { guid: 'A', strato: 'Mattone#1', metodo: 'strato-volume' } },
-      { descrizione: 'M2 · P1 · Mattone', l1: 1.2, quantita: 1.2, bim: { guid: 'B', strato: 'Mattone#1', metodo: 'strato-volume' } },
+      { descrizione: 'M1 · PT · Mattone', n: 2.4, quantita: 2.4, bim: { guid: 'A', strato: 'Mattone#1', metodo: 'strato-volume', col: ['n'] } },
+      { descrizione: 'M2 · P1 · Mattone', n: 1.2, quantita: 1.2, bim: { guid: 'B', strato: 'Mattone#1', metodo: 'strato-volume', col: ['n'] } },
     ])
     expect(senzaValore).toEqual([{ guid: 'A', strato: 'Gesso#1' }])
   })
   it('le misure hanno due decimali, come quelle scritte a mano', () => {
     const m = modello(30.16875)
-    expect(righeDaModello(m, [{ guid: 'A' }], 'faccia-interna').righe[0]).toMatchObject({ l1: 30.17, quantita: 30.17 })
+    expect(righeDaModello(m, [{ guid: 'A' }], 'faccia-interna').righe[0]).toMatchObject({ n: 30.17, quantita: 30.17 })
   })
   it('a numero: uno strato conta come il suo elemento, una volta', () => {
     const { righe } = righeDaModello(modello(), [{ guid: 'A', strato: 'Mattone#1' }, { guid: 'A', strato: 'Gesso#1' }], 'pezzi')
-    expect(righe).toEqual([{ descrizione: 'M1 · PT', n: 1, quantita: 1, bim: { guid: 'A', metodo: 'pezzi' } }])
+    expect(righe).toEqual([{ descrizione: 'M1 · PT', n: 1, quantita: 1, bim: { guid: 'A', metodo: 'pezzi', col: ['n'] } }])
   })
   it('aggiorna le quantità, segna gli elementi spariti, non tocca le righe a mano', () => {
     const { righe } = righeDaModello(modello(), [{ guid: 'A' }, { guid: 'B' }], 'faccia-interna')
@@ -129,24 +130,24 @@ describe('le assegnazioni memorizzate nel modello', () => {
 })
 
 describe('i correttivi', () => {
-  it('ferro per m³ di calcestruzzo: il correttivo è L2, la nota va nella descrizione', () => {
+  it('ferro per m³ di calcestruzzo: il volume in PAR.UG., il correttivo in H/PESO, la nota nella descrizione', () => {
     const { righe } = righeDaModello(modello(), [{ guid: 'A', strato: 'Mattone#1' }], 'strato-volume', { k: 100, nota: '100 kg/m³' })
-    expect(righe).toEqual([{ descrizione: 'M1 · PT · Mattone · 100 kg/m³', l1: 2.4, l2: 100, quantita: 240,
-      bim: { guid: 'A', strato: 'Mattone#1', metodo: 'strato-volume', nota: '100 kg/m³' } }])
+    expect(righe).toEqual([{ descrizione: 'M1 · PT · Mattone · 100 kg/m³', n: 2.4, h: 100, quantita: 240,
+      bim: { guid: 'A', strato: 'Mattone#1', metodo: 'strato-volume', col: ['n'], nota: '100 kg/m³' } }])
   })
   it('anche a numero; un correttivo non valido vale 1', () => {
-    expect(righeDaModello(modello(), [{ guid: 'C' }], 'pezzi', { k: 2.5 }).righe[0]).toMatchObject({ n: 1, l2: 2.5, quantita: 2.5 })
-    for (const k of [0, NaN, Infinity, 1]) expect(righeDaModello(modello(), [{ guid: 'C' }], 'pezzi', { k }).righe[0]).not.toHaveProperty('l2')
+    expect(righeDaModello(modello(), [{ guid: 'C' }], 'pezzi', { k: 2.5 }).righe[0]).toMatchObject({ n: 1, h: 2.5, quantita: 2.5 })
+    for (const k of [0, NaN, Infinity, 1]) expect(righeDaModello(modello(), [{ guid: 'C' }], 'pezzi', { k }).righe[0]).not.toHaveProperty('h')
   })
   it('l\'aggiornamento rilegge solo la misura del modello: i fattori aggiunti restano', () => {
     const { righe } = righeDaModello(modello(), [{ guid: 'A' }], 'faccia-interna', { k: 0.5 })
-    const scritta = { ...righe[0]!, h: 3, quantita: 15, formule: { l1: '5+5', h: '1+2' } } // H messo a mano
+    const scritta = { ...righe[0]!, l1: 3, quantita: 15, formule: { n: '5+5', l1: '1+2' } } // L1 messo a mano
     const es = aggiornaDaModello([{ articolo: 'x', misure: [scritta] }], modello(12))
-    expect(es.voci[0]!.misure[0]).toMatchObject({ l1: 12, l2: 0.5, h: 3, quantita: 18, formule: { h: '1+2' } })
+    expect(es.voci[0]!.misure[0]).toMatchObject({ n: 12, h: 0.5, l1: 3, quantita: 18, formule: { l1: '1+2' } })
     expect(es.cambiate).toBe(1)
     // a numero: N torna 1, gli altri fattori restano
     const p = righeDaModello(modello(), [{ guid: 'C' }], 'pezzi', { k: 4 }).righe
-    expect(aggiornaDaModello([{ articolo: 'x', misure: p }], modello()).voci[0]!.misure[0]).toMatchObject({ n: 1, l2: 4, quantita: 4 })
+    expect(aggiornaDaModello([{ articolo: 'x', misure: p }], modello()).voci[0]!.misure[0]).toMatchObject({ n: 1, h: 4, quantita: 4 })
   })
   it('si memorizzano nel modello e si riprendono', () => {
     const a = [{ codice: 'F.01', metodo: 'strato-volume', strato: 'Mattone#1', k: 100, nota: 'kg/m³' }, { codice: 'F.02', metodo: 'volume', k: 0.8 },
@@ -164,5 +165,46 @@ describe('i correttivi', () => {
     m.elementi[0]!.assegnazioni = [{ codice: 'F', metodo: 'volume', k: 100 }]
     m.elementi[1]!.assegnazioni = [{ codice: 'F', metodo: 'volume', k: 120 }]
     expect(daRiprendere(m, new Map()).map((g) => [g.k, g.rifs.length])).toEqual([[100, 1], [120, 1]])
+  })
+})
+
+describe('le colonne e la misura composta', () => {
+  const zona = (): ModelloBim => ({ ...modello(), elementi: [
+    { guid: 'Z', id: '1 Soggiorno', categoria: 'zona', tipo: 'Zone', nome: 'Soggiorno', piano: 'PT', q: { perimetro: 18.4, altezza: 2.7, pavimento: 20 }, strati: [] },
+    { guid: 'W', id: 'M9', categoria: 'muro', tipo: 'Wall', nome: 'Muro', piano: 'PT', q: { lunghezza: 5, altezza: 3, spessore: 0.3 }, strati: [{ chiave: 'Cls#1', materiale: 'Cls', q: { area: 15 } }] },
+  ] })
+  it('ogni quantità nella sua colonna, il correttivo nella prima libera', () => {
+    expect(colonneMetodo('volume')).toEqual({ parti: ['n'], correttivo: 'h' })
+    expect(colonneMetodo('lunghezza')).toEqual({ parti: ['l1'], correttivo: 'h' })
+    expect(colonneMetodo('altezza')).toEqual({ parti: ['h'], correttivo: 'n' })
+    expect(colonneMetodo('perimetro*altezza')).toEqual({ parti: ['l1', 'h'], correttivo: 'n' })
+    expect(colonneMetodo('lunghezza*spessore*altezza')).toEqual({ parti: ['l1', 'l2', 'h'], correttivo: 'n' })
+    expect(colonneMetodo('lunghezza*perimetro')).toEqual({ parti: ['l1', 'l2'], correttivo: 'h' })
+  })
+  it('perimetro × altezza × correttivo: una zona, vuoto per pieno', () => {
+    const { righe } = righeDaModello(zona(), [{ guid: 'Z' }], 'perimetro*altezza', { k: 0.85 })
+    expect(righe[0]).toMatchObject({ n: 0.85, l1: 18.4, h: 2.7, quantita: 42.23, bim: { metodo: 'perimetro*altezza', col: ['l1', 'h'] } })
+    expect(metodo('perimetro*altezza')).toMatchObject({ dim: 'm²', etichetta: 'Perimetro × Altezza' })
+  })
+  it('composte impossibili: pezzi, ripetute, oltre i m³', () => {
+    expect(metodo('pezzi*altezza')).toBeUndefined()
+    expect(metodo('altezza*altezza')).toBeUndefined()
+    expect(metodo('volume*altezza')).toBeUndefined()
+    expect(metodo('lunghezza*altezza*spessore*perimetro')).toBeUndefined()
+  })
+  it('uno strato per un fattore dell\'elemento; manca un fattore → niente riga', () => {
+    expect(righeDaModello(zona(), [{ guid: 'W', strato: 'Cls#1' }], 'strato-area*spessore').righe[0]).toMatchObject({ n: 15, l2: 0.3, quantita: 4.5 })
+    expect(righeDaModello(zona(), [{ guid: 'Z' }], 'perimetro*spessore').senzaValore).toEqual([{ guid: 'Z' }])
+    expect(metodiFattore(zona(), [{ guid: 'Z' }]).map((x) => x.id)).toEqual(['pavimento', 'perimetro', 'altezza'])
+  })
+  it('l\'aggiornamento rilegge tutti i fattori del modello, e rifà nelle colonne giuste le righe della 1.1', () => {
+    const { righe } = righeDaModello(zona(), [{ guid: 'Z' }], 'perimetro*altezza', { k: 0.85 })
+    const m2 = zona(); m2.elementi[0]!.q = { perimetro: 20, altezza: 3 }
+    expect(aggiornaDaModello([{ misure: righe }], m2).voci[0]!.misure[0]).toMatchObject({ n: 0.85, l1: 20, h: 3, quantita: 51 })
+    const vecchia = { descrizione: 'x', l1: 10, l2: 2, quantita: 20, bim: { guid: 'A', metodo: 'faccia-interna' } }
+    // la riga della 1.1 si rifà nelle colonne giuste: la superficie in PAR.UG., il correttivo in H/PESO
+    expect(aggiornaDaModello([{ misure: [vecchia] }], modello(12)).voci[0]!.misure[0]).toEqual({ descrizione: 'x', n: 12, h: 2, quantita: 24, bim: { guid: 'A', metodo: 'faccia-interna', col: ['n'] } })
+    expect(correttivoRiga(vecchia)).toBe(2)
+    expect(correttivoRiga(righe[0]!)).toBe(0.85)
   })
 })

@@ -149,13 +149,15 @@ export function paginaElencoPrezzi(l: Lavoro, r: Revisione, st: StatoElenco): st
       azioni: `${sceltaRev}${scrive ? `<button class="ehb-btn ehb-btn--sm" onclick="lvElNuovo(${q(r.id)})" title="Un articolo nuovo nell'elenco, scritto a mano">＋ ${perizia ? 'Nuovo prezzo' : 'Articolo'}…</button>` : ''}<button class="ehb-btn ehb-btn--sm ehb-btn--ghost" onclick="lvElPannello(${q(r.id)})" title="Il pannello a destra: per pescare dal prezzario o da un altro lavoro">≡ Prezzario…</button>${r.tipo === 'computo' ? `<button class="ehb-btn ehb-btn--sm ehb-btn--ghost" onclick="lvPrezziDaPrezzario(undefined,${q(r.id)})" title="Porta i prezzi a un prezzario (il regionale nuovo), per codice: prima si vede che cosa cambia">⟳ Aggiorna prezzi…</button>` : ''}`,
       stampa: { onclick: `lvStampaRev(${q(r.id)},'elenco-prezzi')`, titolo: 'Stampa l\'elenco prezzi di questa revisione' },
     })}
-    <div class="lv-body lv-el">
+    <div class="lv-el-testa">
       <p class="lv-nota">${esc(nota)}</p>
       <div class="lv-el-barra">
         <input type="search" id="lv-el-q" class="lv-el-q" value="${esc(st.q)}" placeholder="⌕ codice, parole o unità" oninput="lvElCerca(this.value)" autocomplete="off">
         <select onchange="lvElFiltro(this.value)" aria-label="Quali articoli">${filtri.map(([v, t]) => `<option value="${v}"${st.filtro === v ? ' selected' : ''}>${esc(t)}</option>`).join('')}</select>
         <span class="lv-nota" id="lv-el-conta"></span>
       </div>
+    </div>
+    <div class="lv-body lv-el">
       ${righe.length ? `<table class="lv-ct-tab lv-el-tab">
         <thead><tr><th class="lv-ct-n">N.</th><th>Codice</th><th>Descrizione</th><th>U.M.</th><th class="lv-el-pr">Prezzo €</th>${offerti ? '<th class="lv-el-pr">Offerto €</th>' : ''}<th>Origine</th><th title="Oneri della sicurezza">Sic.</th><th class="lv-ct-n">Voci</th><th class="lv-ct-n">Importo</th><th></th></tr></thead>
         <tbody>${corpo}</tbody>

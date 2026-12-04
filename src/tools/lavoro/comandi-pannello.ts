@@ -7,6 +7,7 @@ import { leggiCampo } from '../../shared/compositore/misure-edit'
 import { type Articolo, type Lavoro, cambiaArticoloVoci, copiaVoci, aggiungiRigaAnalisi, aggiungiVoce, contratto, modificaArticolo, modificaRigaAvanzamento, modificaVoce, registraPrezzario, rigaDi, sigla, tipoDaVoce, voceDaArticolo } from '../../shared/lavoro'
 import { aggiornaRighePrezzario, fileArchivio, ricordaUltimo, salvaPrezzario, togliPrezzario, ultimoPrezzario } from '../../shared/prezzari/archivio'
 import { caricaPrezzario, cercaNelPrezzario, prezzariDisponibili } from '../../shared/prezzari/carica'
+import { ordinaTrovate } from '../../shared/prezzari/cerca-simile'
 import { type LibXlsx, leggiPrezzarioFile } from '../../shared/prezzari/leggi-file'
 import { parseProgettoQuadra } from '../../shared/progetto-quadra'
 import { openModal } from '../../shared/ui/components/modal'
@@ -41,7 +42,11 @@ export function lvPzCerca(testo: string): void {
 export const MAX_SFOGLIA = 200
 export function trova(): void {
   const base = filtraPrezzario(pz.righe, pz.filtri)
-  pz.trovate = pz.q.trim() ? cercaNelPrezzario(base, pz.q, 80) : base.slice(0, MAX_SFOGLIA)
+  if (!pz.q.trim()) { pz.trovate = base.slice(0, MAX_SFOGLIA); pz.nelTitolo = undefined; return }
+  // prima le voci con le parole nel titolo, in ordine di codice; poi le altre (descrizione estesa, parole simili)
+  const { titolo, altre } = ordinaTrovate(cercaNelPrezzario(base, pz.q, 80), pz.q)
+  pz.trovate = [...titolo, ...altre]
+  pz.nelTitolo = titolo.length
 }
 /** Un filtro del prezzario (vuoto = tolti tutti); scegliendo più in alto si azzera quello sotto. */
 export function lvPzFiltro(campo: string, valore: string): void {

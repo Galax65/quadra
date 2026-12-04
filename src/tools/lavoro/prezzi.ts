@@ -16,6 +16,7 @@ import { manigliaHtml } from '../../shared/ui/ridimensiona'
 import { elencoArticoli, quantitaVoce, sigla, type Lavoro, type Revisione } from '../../shared/lavoro'
 import type { PrezzarioDisponibile } from '../../shared/prezzari/archivio'
 import type { PriceRow } from '../computo/engine/types'
+import { intervalliEvidenza } from '../../shared/prezzari/cerca-simile'
 import { fmt } from './schermata'
 
 const esc = (s: unknown): string => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c] as string))
@@ -36,6 +37,8 @@ export interface Pannello {
   prezzario: string | null
   righe: PriceRow[]
   trovate: PriceRow[]
+  /** Con una ricerca: quante delle trovate (le prime) hanno le parole nel titolo. */
+  nelTitolo?: number
   stato: string
   /** Un altro lavoro aperto da file. */
   altro: {
@@ -71,7 +74,16 @@ export function nuovoPannello(): Pannello {
 /** La prima scheda si chiama come l'elenco che mostra. */
 export const nomePrimaScheda = (r: Revisione | null): string => (r && r.tipo !== 'computo' ? 'Contratto' : 'Progetto')
 
-const riga = (o: { codice: string; descrizione: string; estesa?: string; um: string; prezzo: number | null; usi?: number; np?: boolean; sic?: boolean; aggiungi?: string; modifica?: string }): string => `
+/** Il testo con le parole cercate evidenziate (già sicuro per l'HTML). */
+function evidenziato(testo: string, query: string): string {
+  const iv = query.trim() ? intervalliEvidenza(testo, query) : []
+  if (!iv.length) return esc(testo)
+  let out = '', da = 0
+  for (const [a, b] of iv) { out += esc(testo.slice(da, a)) + '<mark class="lv-pz-mark">' + esc(testo.slice(a, b)) + '</mark>'; da = b }
+  return out + esc(testo.slice(da))
+}
+
+const riga = (o: { codice: string; descrizione: string; estesa?: string; cerca?: string; um: string; prezzo: number | null; usi?: number; np?: boolean; sic?: boolean; aggiungi?: string; modifica?: string }): string => `
   <div class="lv-pz-riga${o.aggiungi ? ' is-prendibile' : ''}"${o.aggiungi ? ` ondblclick="${esc(o.aggiungi)}"` : ''} title="${esc(o.estesa || o.descrizione)}"
     data-codice="${esc(o.codice)}" data-descrizione="${esc(o.descrizione)}" oncontextmenu="lvPzMenu(event,this)">
     <div class="lv-pz-riga__su">
@@ -82,7 +94,7 @@ const riga = (o: { codice: string; descrizione: string; estesa?: string; um: str
       ${o.modifica ? `<button class="ehb-icon-btn lv-pz-cmd" onclick="${esc(o.modifica)}" title="Modifica l'articolo">✎</button>` : ''}
       ${o.aggiungi ? `<button class="ehb-btn ehb-btn--sm ehb-btn--accent-soft lv-pz-cmd" onclick="${esc(o.aggiungi)}" title="Una voce nuova di questo articolo (anche doppio clic)">＋</button>` : ''}
     </div>
-    <div class="lv-pz-desc">${esc(o.descrizione || '(senza descrizione)')}</div>
+    <div class="lv-pz-desc">${o.descrizione ? evidenziato(o.descrizione, o.cerca ?? '') : '(senza descrizione)'}</div>
   </div>`
 
 function schedaProgetto(r: Revisione | null, p: Pannello, o: OpzioniPannello): string {
@@ -95,6 +107,7 @@ function schedaProgetto(r: Revisione | null, p: Pannello, o: OpzioniPannello): s
   const righe = art.map((a) => riga({
     codice: a.codice, descrizione: a.descrizione, estesa: a.estesa, um: a.um, prezzo: a.prezzo, usi: a.usi,
     np: a.origine === 'np' || a.origine === 'analisi', sic: a.sicurezza,
+    cerca: p.q,
     aggiungi: scrive ? `lvPzVoceDaArticolo(${q(a.id)})` : undefined,
     modifica: scrive && !o.inSal ? `lvPzModificaArticolo(${q(a.id)})` : undefined,
   })).join('')
@@ -110,10 +123,17 @@ function schedaPrezzario(r: Revisione | null, p: Pannello, o: OpzioniPannello): 
       <p class="lv-pz-nota">Si importa il prezzario ufficiale della regione (XML o Excel, come si scarica dal portale), un elenco prezzi XPWE, o il listino di un fornitore in Excel: resta nell'archivio del programma.</p>
       <button class="ehb-btn ehb-btn--sm" onclick="lvPzImportaXpwe()">⇩ Importa un prezzario…</button>`
   }
-  const righe = p.trovate.map((x, i) => riga({
-    codice: x.codice, descrizione: x.desc_short || x.declaratoria, estesa: x.declaratoria, um: x.um, prezzo: x.prezzo,
-    aggiungi: scrive ? `lvPzDaPrezzario(${i})` : undefined,
-  })).join('')
+  const nt = p.q.trim() ? p.nelTitolo : undefined
+  const righe = p.trovate.map((x, i) => {
+    // con una ricerca, due gruppi: le parole nel titolo, poi le altre trovate
+    const testa = nt == null ? ''
+      : i === 0 && nt > 0 ? '<p class="lv-pz-gruppo">Nel titolo · in ordine di codice</p>'
+        : i === nt ? '<p class="lv-pz-gruppo">Nella descrizione estesa o con parole simili</p>' : ''
+    return testa + riga({
+      codice: x.codice, descrizione: x.desc_short || x.declaratoria, estesa: x.declaratoria, um: x.um, prezzo: x.prezzo, cerca: p.q,
+      aggiungi: scrive ? `lvPzDaPrezzario(${i})` : undefined,
+    })
+  }).join('')
   const f = p.filtri || {}
   const attivi = !!(f.disciplina || f.sistema || f.settore)
   const nota = (p.q.trim() || attivi) && p.righe.length ? `${p.trovate.length} trovat${p.trovate.length === 1 ? 'a' : 'e'} su ${p.righe.length.toLocaleString('it-IT')} voci` : p.stato

@@ -104,11 +104,21 @@ export interface LegameBim {
   guid: string
   /** La chiave dello strato, se la riga misura uno strato. */
   strato?: string
-  /** Il metodo di misura (METODI). */
+  /** Il metodo di misura (METODI), o una misura composta «perimetro*altezza». */
   metodo: string
-  /** La nota del correttivo («100 kg/m³»); il coefficiente sta nei fattori della riga (L2). */
+  /**
+   * Le colonne della riga che vengono dal modello, una per fattore del metodo
+   * (vedi colonneMetodo). Le altre colonne sono di chi computa: il correttivo
+   * e i fattori scritti a mano, che «Aggiorna dal modello» non tocca.
+   * Assente nelle righe della 1.1: il fattore stava in L1 (N per i pezzi).
+   */
+  col?: Colonna[]
+  /** La nota del correttivo («100 kg/m³»). */
   nota?: string
 }
+
+/** Le colonne di una riga di misura: PAR.UG. (n), LUNG. (l1), LARG. (l2), H/PESO (h). */
+export type Colonna = 'n' | 'l1' | 'l2' | 'h'
 
 /** Un riferimento scelto nella pagina: un elemento intero o un suo strato. */
 export interface RifBim { guid: string; strato?: string }
@@ -130,6 +140,7 @@ export interface MetodoMisura {
 export const METODI: readonly MetodoMisura[] = [
   { id: 'strato-area', etichetta: 'Superficie dello strato', dim: 'm²', ambito: 'strato', q: 'area' },
   { id: 'strato-volume', etichetta: 'Volume dello strato', dim: 'm³', ambito: 'strato', q: 'volume' },
+  { id: 'strato-spessore', etichetta: 'Spessore dello strato', dim: 'm', ambito: 'strato', q: 'spessore' },
   { id: 'pezzi', etichetta: 'Numero (uno per elemento)', dim: 'cad', ambito: 'elemento' },
   { id: 'volume', etichetta: 'Volume netto', dim: 'm³', ambito: 'elemento', q: 'volume' },
   { id: 'faccia-interna', etichetta: 'Muro: faccia interna, netta', dim: 'm²', ambito: 'elemento', q: 'facciaInterna' },
@@ -146,14 +157,55 @@ export const METODI: readonly MetodoMisura[] = [
   { id: 'lunghezza', etichetta: 'Lunghezza', dim: 'm', ambito: 'elemento', q: 'lunghezza' },
   { id: 'perimetro', etichetta: 'Perimetro', dim: 'm', ambito: 'elemento', q: 'perimetro' },
   { id: 'altezza', etichetta: 'Altezza', dim: 'm', ambito: 'elemento', q: 'altezza' },
+  { id: 'larghezza', etichetta: 'Larghezza', dim: 'm', ambito: 'elemento', q: 'larghezza' },
+  { id: 'spessore', etichetta: 'Spessore', dim: 'm', ambito: 'elemento', q: 'spessore' },
   { id: 'grondaie', etichetta: 'Copertura: gronde', dim: 'm', ambito: 'elemento', q: 'grondaie' },
   { id: 'colmi', etichetta: 'Copertura: colmi', dim: 'm', ambito: 'elemento', q: 'colmi' },
   { id: 'displuvi', etichetta: 'Copertura: displuvi', dim: 'm', ambito: 'elemento', q: 'displuvi' },
   { id: 'compluvi', etichetta: 'Copertura: compluvi', dim: 'm', ambito: 'elemento', q: 'compluvi' },
 ]
 
-export function metodo(id: string): MetodoMisura | undefined {
-  return METODI.find((m) => m.id === id)
+/**
+ * Un metodo di misura per id. Una MISURA COMPOSTA è il prodotto di due o tre
+ * quantità dello stesso elemento, scritto «perimetro*altezza»: la sua
+ * dimensione è il prodotto delle dimensioni (m × m = m²), le sue parti sono i
+ * fattori della riga, ognuno nella sua colonna.
+ */
+export function metodo(id: string): MetodoComposto | undefined {
+  const ids = String(id ?? '').split('*')
+  const parti = ids.map((x) => METODI.find((m) => m.id === x))
+  if (!parti.length || parti.length > 3 || parti.some((x) => !x)) return undefined
+  const pp = parti as MetodoMisura[]
+  if (pp.length === 1) return { ...pp[0]!, parti: pp }
+  if (pp.some((x) => x.id === 'pezzi') || new Set(ids).size !== ids.length) return undefined
+  const esp = pp.reduce((t, x) => t + ESPONENTE[x.dim], 0)
+  const dim = (Object.keys(ESPONENTE) as Dimensione[]).find((d) => ESPONENTE[d] === esp)
+  if (!dim) return undefined
+  return { id: ids.join('*'), etichetta: pp.map((x) => x.etichetta).join(' × '), dim, ambito: pp.some((x) => x.ambito === 'strato') ? 'strato' : 'elemento', parti: pp }
+}
+export interface MetodoComposto extends MetodoMisura { parti: MetodoMisura[] }
+const ESPONENTE: Record<Dimensione, number> = { cad: 0, m: 1, 'm²': 2, 'm³': 3 }
+
+/**
+ * LE COLONNE DI UNA RIGA DAL MODELLO, come una misura scritta a mano:
+ *  - lunghezze, perimetri, gronde, colmi → LUNG.;
+ *  - larghezze e spessori → LARG.;
+ *  - altezze → H/PESO;
+ *  - superfici, volumi, pezzi (non sono una dimensione) → PAR.UG.;
+ * se la colonna è già presa, la prima libera. Il correttivo va nella prima
+ * libera tra H/PESO, PAR.UG., LARG., LUNG. (con tre fattori al più, c'è sempre).
+ */
+export function colonneMetodo(id: string): { parti: Colonna[]; correttivo: Colonna } | null {
+  const me = metodo(id)
+  if (!me) return null
+  const prese: Colonna[] = []
+  const libera = (pref: Colonna[]): Colonna => pref.find((c) => !prese.includes(c)) ?? (['l1', 'l2', 'h', 'n'] as Colonna[]).find((c) => !prese.includes(c))!
+  for (const x of me.parti) {
+    const c = libera(x.dim !== 'm' ? ['n'] : x.q === 'altezza' ? ['h'] : x.q === 'larghezza' || x.q === 'spessore' ? ['l2'] : ['l1'])
+    prese.push(c)
+  }
+  const parti = [...prese]
+  return { parti, correttivo: libera(['h', 'n', 'l2', 'l1']) }
 }
 
 /** La dimensione di un'unità di misura dell'elenco prezzi («m2», «mq», «m³», «cad», «nr»…), o null. */
@@ -173,19 +225,41 @@ export function elementoDi(m: ModelloBim, guid: string): ElementoBim | undefined
   return m.elementi.find((e) => e.guid === guid)
 }
 
-/** La quantità di un riferimento con un metodo; null se il modello non la dà. */
+/** La quantità di un riferimento con un metodo (il prodotto dei fattori, se composto); null se il modello non la dà. */
 export function quantitaDi(m: ModelloBim, rif: RifBim, metodoId: string): number | null {
+  const f = fattoriDi(m, rif, metodoId)
+  return f ? f.reduce((p, x) => p * x, 1) : null
+}
+/** I fattori di un riferimento con un metodo, uno per parte; null se ne manca anche uno. */
+export function fattoriDi(m: ModelloBim, rif: RifBim, metodoId: string): number[] | null {
   const me = metodo(metodoId); const e = elementoDi(m, rif.guid)
   if (!me || !e) return null
+  const out: number[] = []
+  for (const x of me.parti) {
+    const v = quantitaSemplice(e, rif, x, me.parti.length > 1)
+    if (v === null) return null
+    out.push(v)
+  }
+  return out
+}
+function quantitaSemplice(e: ElementoBim, rif: RifBim, me: MetodoMisura, composto: boolean): number | null {
   if (me.id === 'pezzi') return 1
   if (me.ambito === 'strato') {
     const s = rif.strato ? e.strati.find((x) => x.chiave === rif.strato) : undefined
     const v = s?.q[me.q as QuantitaStrato]
     return typeof v === 'number' && Number.isFinite(v) ? v : null
   }
-  if (rif.strato) return null // un metodo d'elemento non misura uno strato
+  // un metodo d'elemento non misura uno strato, salvo come fattore di una misura composta (strato × altezza del muro)
+  if (rif.strato && !composto) return null
   const v = e.q[me.q as QuantitaElemento]
   return typeof v === 'number' && Number.isFinite(v) ? v : null
+}
+
+/** I metodi che possono fare da fattore di una misura composta, con almeno un valore per la scelta (niente pezzi). */
+export function metodiFattore(m: ModelloBim, rifs: RifBim[]): MetodoMisura[] {
+  const strati = rifs.some((r) => r.strato)
+  return METODI.filter((me) => me.id !== 'pezzi' && (me.ambito === 'elemento' || strati))
+    .filter((me) => rifs.some((r) => { const e = elementoDi(m, r.guid); return !!e && quantitaSemplice(e, r, me, true) !== null }))
 }
 
 /** I metodi utili per una scelta: dell'ambito giusto, della dimensione dell'articolo, con almeno un valore. */
@@ -251,7 +325,8 @@ function descrizioneRiga(e: ElementoBim, s?: StratoBim): string {
  */
 export function righeDaModello(m: ModelloBim, rifs: RifBim[], metodoId: string, c: Correttivo = {}): { righe: MisurazioneRiga[]; senzaValore: RifBim[] } {
   const me = metodo(metodoId)
-  if (!me) throw new Error('Metodo di misura sconosciuto: ' + metodoId)
+  const cc = colonneMetodo(metodoId)
+  if (!me || !cc) throw new Error('Metodo di misura sconosciuto: ' + metodoId)
   const k = correttivo(c.k)
   const nota = c.nota?.trim() || undefined
   const righe: MisurazioneRiga[] = []; const senzaValore: RifBim[] = []
@@ -261,17 +336,23 @@ export function righeDaModello(m: ModelloBim, rifs: RifBim[], metodoId: string, 
     const chiave = `${r.guid}|${r.strato ?? ''}`
     if (visti.has(chiave)) continue
     visti.add(chiave)
-    const q = quantitaDi(m, r, me.id)
+    const f = fattoriDi(m, r, me.id)
     const e = elementoDi(m, r.guid)
-    if (q === null || !e) { senzaValore.push(r); continue }
+    if (!f || !e) { senzaValore.push(r); continue }
     const s = r.strato ? e.strati.find((x) => x.chiave === r.strato) : undefined
-    const bim: LegameBim = { guid: r.guid, metodo: me.id, ...(r.strato ? { strato: r.strato } : {}), ...(nota ? { nota } : {}) }
-    const descrizione = [descrizioneRiga(e, me.id === 'pezzi' ? undefined : s), nota].filter(Boolean).join(' · ')
-    const f = me.id === 'pezzi' ? { n: 1 } : { l1: misura(q) }
-    const riga = { ...f, ...(k !== 1 ? { l2: k } : {}) }
+    const bim: LegameBim = { guid: r.guid, metodo: me.id, ...(r.strato ? { strato: r.strato } : {}), col: cc.parti, ...(nota ? { nota } : {}) }
+    const descrizione = [descrizioneRiga(e, s), nota].filter(Boolean).join(' · ')
+    const riga: Pick<MisurazioneRiga, Colonna> = {}
+    cc.parti.forEach((col, i) => { riga[col] = me.parti[i]!.id === 'pezzi' ? 1 : misura(f[i]!) })
+    if (k !== 1) riga[cc.correttivo] = k
     righe.push({ descrizione, ...riga, quantita: calcolaRigaMisurazione(riga), bim })
   }
   return { righe, senzaValore }
+}
+
+/** Le colonne che vengono dal modello in una riga legata (le righe della 1.1 non le dicono: L1, o N per i pezzi). */
+export function colonneModello(b: LegameBim): Colonna[] {
+  return b.col?.length ? b.col : b.metodo === 'pezzi' ? ['n'] : ['l1']
 }
 
 /** Il correttivo valido: un numero finito diverso da zero, altrimenti 1. */
@@ -281,7 +362,8 @@ export function correttivo(k: unknown): number {
 /** Il correttivo di una riga legata al modello: il prodotto dei fattori che non vengono dal modello. */
 export function correttivoRiga(r: MisurazioneRiga): number {
   if (!r.bim) return 1
-  const f = (r.bim.metodo === 'pezzi' ? [r.l1, r.l2, r.h] : [r.l2, r.h, r.n]).filter((x): x is number => x != null && Number.isFinite(x))
+  const dal = colonneModello(r.bim)
+  const f = (['n', 'l1', 'l2', 'h'] as Colonna[]).filter((c) => !dal.includes(c)).map((c) => r[c]).filter((x): x is number => x != null && Number.isFinite(x))
   return Number(f.reduce((p, x) => p * x, 1).toPrecision(12))
 }
 
@@ -302,17 +384,31 @@ export function aggiornaDaModello<T extends { misure: MisurazioneRiga[] }>(voci:
     const misure = v.misure.map((r) => {
       if (!r.bim) return r
       righe++
-      const q = quantitaDi(m, { guid: r.bim.guid, ...(r.bim.strato ? { strato: r.bim.strato } : {}) }, r.bim.metodo)
+      const f = fattoriDi(m, { guid: r.bim.guid, ...(r.bim.strato ? { strato: r.bim.strato } : {}) }, r.bim.metodo)
       const descr = (r.descrizione ?? '').replace(SEGNO, '')
-      if (q === null) {
+      if (f === null) {
         mancanti++
         return { ...r, descrizione: SEGNO + descr }
       }
-      // si rilegge solo la misura del modello (L1, o N per i pezzi): i correttivi
-      // (L2, H, N…) li ha messi chi computa e restano
-      const f = r.bim.metodo === 'pezzi' ? { n: 1 } : { l1: misura(q) }
-      const formule = r.formule ? Object.fromEntries(Object.entries(r.formule).filter(([x]) => !(x in f))) : undefined
-      const nr: MisurazioneRiga = { ...r, ...f, descrizione: descr }
+      // si rileggono solo le colonne del modello: il correttivo e i fattori scritti a mano restano
+      const me = metodo(r.bim.metodo)!
+      if (!r.bim.col?.length) {
+        // una riga della 1.1 (il modello in LUNG., il correttivo dopo): si rifà nelle colonne giuste, a pari correttivo
+        const cc = colonneMetodo(r.bim.metodo)!
+        const k = correttivoRiga(r)
+        const nuova: MisurazioneRiga = { descrizione: descr, quantita: 0, bim: { ...r.bim, col: cc.parti } }
+        if (r.nuovaPartita) nuova.nuovaPartita = true
+        if (r.sal != null) nuova.sal = r.sal
+        cc.parti.forEach((col, i) => { nuova[col] = me.parti[i]?.id === 'pezzi' ? 1 : misura(f[i]!) })
+        if (k !== 1) nuova[cc.correttivo] = k
+        nuova.quantita = calcolaRigaMisurazione(nuova)
+        cambiate++
+        return nuova
+      }
+      const cols = colonneModello(r.bim)
+      const nr: MisurazioneRiga = { ...r, descrizione: descr }
+      cols.forEach((col, i) => { nr[col] = me.parti[i]?.id === 'pezzi' ? 1 : misura(f[i]!) })
+      const formule = r.formule ? Object.fromEntries(Object.entries(r.formule).filter(([x]) => !cols.includes(x as Colonna))) : undefined
       if (formule && Object.keys(formule).length) nr.formule = formule; else delete nr.formule
       nr.quantita = calcolaRigaMisurazione(nr)
       if (Math.abs(nr.quantita - r.quantita) > 1e-9 || descr !== r.descrizione) cambiate++
@@ -364,6 +460,8 @@ export const PROPRIETA_QUADRA = {
   assegnazioni: 'Assegnazioni',
   voci: 'Voci EP',
   stato: 'Stato computo',
+  /** Facoltativa: «sì» sugli elementi scelti in Quadra, per vederli in Archicad con una sostituzione grafica. */
+  inAssegnazione: 'In assegnazione',
 } as const
 
 export type StatoComputo = 'computato' | 'parziale' | 'da computare'

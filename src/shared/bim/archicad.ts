@@ -62,11 +62,11 @@ export function proprietaPiano(nomi: NomeProprieta[]): NomeProprieta | null {
 }
 
 const norm = (s: string | undefined): string => String(s ?? '').toLowerCase().replace(/[^a-z0-9]/g, '')
-export type ChiaveQuadra = 'assegnazioni' | 'voci' | 'stato'
+export type ChiaveQuadra = 'assegnazioni' | 'voci' | 'stato' | 'inAssegnazione'
 /** Le proprietà di Quadra trovate nel progetto (gruppo «Quadra», nomi senza badare a maiuscole e spazi). */
 export function proprietaQuadra(nomi: NomeProprieta[]): Partial<Record<ChiaveQuadra, NomeProprieta>> {
   const out: Partial<Record<ChiaveQuadra, NomeProprieta>> = {}
-  for (const k of ['assegnazioni', 'voci', 'stato'] as const) {
+  for (const k of ['assegnazioni', 'voci', 'stato', 'inAssegnazione'] as const) {
     const p = nomi.find((n) => n.type !== 'BuiltIn' && (n.localizedName?.length ?? 0) >= 2
       && norm(n.localizedName!.at(-2)) === norm(PROPRIETA_QUADRA.gruppo) && norm(n.localizedName!.at(-1)) === norm(PROPRIETA_QUADRA[k]))
     if (p) out[k] = p
@@ -196,8 +196,21 @@ export async function leggiArchicad(chiama: ChiamaArchicad, nome = 'Archicad'): 
 
 /* ── Scrittura: le assegnazioni nel progetto Archicad ───────────────────── */
 
-export interface ScritturaElemento { guid: string; assegnazioni: AssegnazioneBim[]; stato: StatoComputo }
-export interface EsitoScrittura { elementi: number; scritti: number; errori: string[]; /** I GUID degli elementi non scritti (bloccati, in un modulo collegato, non riservati in Teamwork…). */ falliti: string[] }
+export interface ScritturaElemento {
+  guid: string
+  /** Le voci e lo stato; assenti = non si toccano (si scrive solo «In assegnazione»). */
+  assegnazioni?: AssegnazioneBim[]
+  stato?: StatoComputo
+  /** «In assegnazione»: sì / no; assente = non si tocca. */
+  inAssegnazione?: boolean
+}
+export interface EsitoScrittura {
+  elementi: number; scritti: number; errori: string[]
+  /** I GUID degli elementi non scritti (bloccati, in un modulo collegato, non riservati in Teamwork…). */
+  falliti: string[]
+  /** «In assegnazione» richiesta, ma il progetto non ha la proprietà. */
+  senzaInAssegnazione?: boolean
+}
 
 /**
  * Scrive in Archicad, per ogni elemento dato, le tre proprietà di Quadra:
@@ -210,17 +223,20 @@ export async function scriviArchicad(chiama: ChiamaArchicad, elementi: Scrittura
   const quadra = proprietaQuadra(nomi)
   const mancanti = proprietaMancanti(quadra)
   if (mancanti.length) throw new Error(`In Archicad mancano le proprietà ${mancanti.map((x) => `«${x}»`).join(', ')}: vanno create una volta in Gestione proprietà (tipo Testo, disponibili per tutte le classificazioni)`)
-  const chiavi = ['assegnazioni', 'voci', 'stato'] as const
+  const chiavi = (['assegnazioni', 'voci', 'stato', 'inAssegnazione'] as const).filter((k) => quadra[k])
   const ids = (await chiama('API.GetPropertyIds', { properties: chiavi.map((k) => quadra[k]) }))?.properties ?? []
-  const pid = Object.fromEntries(chiavi.map((k, i) => [k, ids[i]?.propertyId])) as Record<ChiaveQuadra, { guid: string } | undefined>
-  if (chiavi.some((k) => !pid[k])) throw new Error('Archicad non ha dato gli identificativi delle proprietà di Quadra')
+  const pid = Object.fromEntries(chiavi.map((k, i) => [k, ids[i]?.propertyId])) as Partial<Record<ChiaveQuadra, { guid: string }>>
+  if ((['assegnazioni', 'voci', 'stato'] as const).some((k) => !pid[k])) throw new Error('Archicad non ha dato gli identificativi delle proprietà di Quadra')
   const testo = (value: string) => ({ type: 'string', status: 'normal', value })
   const righe = elementi.flatMap((e) => {
     const elementId = { guid: e.guid }
     return [
-      { elementId, propertyId: pid.assegnazioni, propertyValue: testo(codificaAssegnazioni(e.assegnazioni)) },
-      { elementId, propertyId: pid.voci, propertyValue: testo([...new Set(e.assegnazioni.map((a) => a.codice))].join('; ')) },
-      { elementId, propertyId: pid.stato, propertyValue: testo(e.stato) },
+      ...(e.assegnazioni ? [
+        { elementId, propertyId: pid.assegnazioni, propertyValue: testo(codificaAssegnazioni(e.assegnazioni)) },
+        { elementId, propertyId: pid.voci, propertyValue: testo([...new Set(e.assegnazioni.map((a) => a.codice))].join('; ')) },
+      ] : []),
+      ...(e.stato ? [{ elementId, propertyId: pid.stato, propertyValue: testo(e.stato) }] : []),
+      ...(e.inAssegnazione !== undefined && pid.inAssegnazione ? [{ elementId, propertyId: pid.inAssegnazione, propertyValue: testo(e.inAssegnazione ? 'sì' : '') }] : []),
     ]
   })
   const errori: string[] = []
@@ -231,5 +247,6 @@ export async function scriviArchicad(chiama: ChiamaArchicad, elementi: Scrittura
       if (x?.success === false) { falliti.add(b[i]!.elementId.guid); if (errori.length < 5) errori.push(x.error?.message || 'errore') }
     })
   }
-  return { elementi: elementi.length, scritti: elementi.length - falliti.size, errori, falliti: [...falliti] }
+  const senzaInAssegnazione = !pid.inAssegnazione && elementi.some((e) => e.inAssegnazione !== undefined)
+  return { elementi: elementi.length, scritti: elementi.length - falliti.size, errori, falliti: [...falliti], ...(senzaInAssegnazione ? { senzaInAssegnazione } : {}) }
 }

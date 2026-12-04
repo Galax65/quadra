@@ -52,9 +52,9 @@ function quantitaBrevi(e: ElementoBim): string {
   return l.join(' · ') || '<span class="lv-bim-nulla">nessuna quantità</span>'
 }
 
-/** Le voci che misurano una cosa: i codici, piccoli. */
-function voci(codici: Set<string> | undefined): string {
-  return codici?.size ? [...codici].map((c) => `<span class="lv-bim-voce">${esc(c)}</span>`).join('') : ''
+/** Le voci che misurano una cosa: i codici, piccoli; un clic apre la voce per queste cose (chiavi «guid|strato»). */
+function voci(codici: Set<string> | undefined, chiavi: string[]): string {
+  return codici?.size ? [...codici].map((c) => `<button type="button" class="lv-bim-voce" onclick="lvBimVoce(${q(c)},${q(chiavi.join('\n'))})" title="${esc(c)}: vai alla voce, cambia la misura, sostituisci l'articolo, togli">${esc(c)}</button>`).join('') : ''
 }
 
 const spunta = (on: boolean | 'misto', onclick: string, titolo: string): string =>
@@ -112,6 +112,7 @@ export function paginaModello(l: Lavoro, d: DatiPaginaBim): string {
   const azioni = `<div class="lv-bim-azioni${nSel ? ' is-on' : ''}">
     <span>${nSel ? `<b>${nSel}</b> ${nSel === 1 ? 'scelto' : 'scelti'}` : 'Spunta elementi, strati o materiali interi'} · ${destinazione}</span>
     ${nSel ? bottone(d.inAssegnazione ? '≡ Elenco prezzi aperto: ＋ sull\'articolo' : '＋ Assegna una voce…', 'lvBimAssegna()', 'Si apre l\'elenco prezzi: ＋ sull\'articolo crea la voce, con una riga di misura per ogni elemento scelto. Si possono assegnare più voci di fila.', 'accent') : ''}
+    ${nSel && d.archicad && m.fonte === 'archicad' ? bottone('⊙ Mostra in Archicad', 'lvBimMostraInArchicad()', 'Scrive «sì» in «Quadra / In assegnazione» sugli elementi scelti (e lo toglie agli altri): con una sostituzione grafica su quella proprietà si vedono subito in Archicad') : ''}
     ${nSel ? bottone('Nessuno', 'lvBimNessuno()', 'Toglie tutte le spunte') : ''}
   </div>`
   const memoria = sezioneMemoria(l, d)
@@ -147,14 +148,16 @@ function tabellaMateriali(l: Lavoro, d: DatiPaginaBim): string {
     const codici = new Set(g.rifs.flatMap((r) => [...(d.mis.get(`${r.guid}|${r.strato}`) ?? [])]))
     const fatti = g.rifs.filter((r) => d.mis.has(`${r.guid}|${r.strato}`)).length
     const strati = rifs.map((r) => ({ e: el.get(r.guid)!, s: el.get(r.guid)!.strati.find((x) => x.chiave === r.strato)! }))
-    const area = strati.reduce((t, x) => t + (x.s.q.area ?? 0), 0), vol = strati.reduce((t, x) => t + (x.s.q.volume ?? 0), 0)
+    // un totale c'è solo se almeno uno strato dà quella quantità: gli strati dei profili complessi non danno la superficie
+    const somma = (k: 'area' | 'volume'): number | undefined => (strati.some((x) => x.s.q[k] != null) ? strati.reduce((t, x) => t + (x.s.q[k] ?? 0), 0) : undefined)
+    const area = somma('area'), vol = somma('volume')
     const ka = `mat|${g.materiale}`
     const aperto = v.aperti.has(ka)
     righe.push(`<tr class="lv-bim-gruppo">
       <td>${spunta(statoSel(chiavi, v.sel), `lvBimSpunta(${q(chiavi.join('\n'))},this.checked)`, `Tutti gli strati di ${g.materiale}`)}</td>
-      <td>${freccia(aperto, `lvBimApri(${q(ka)})`)} <b>${esc(g.materiale)}</b></td>
-      <td class="lv-ct-n">${rifs.length}</td><td class="lv-ct-n">${n2(area)}</td><td class="lv-ct-n">${n2(vol)}</td>
-      <td class="lv-bim-stato">${statoComputo(fatti, g.rifs.length)}</td><td>${voci(codici)}</td>
+      <td>${freccia(aperto, `lvBimApri(${q(ka)})`)} <b>${esc(g.materiale)}</b><div class="lv-bim-dove">${esc(categorieDi(strati.map((x) => x.e)))}</div></td>
+      <td class="lv-ct-n">${rifs.length}</td><td class="lv-ct-n"${area == null ? ' title="Il modello non dà la superficie di questi strati (es. i componenti dei profili complessi: solo sezione e volume)"' : ''}>${area == null ? '—' : n2(area)}</td><td class="lv-ct-n">${vol == null ? '—' : n2(vol)}</td>
+      <td class="lv-bim-stato">${statoComputo(fatti, g.rifs.length)}</td><td>${voci(codici, g.rifs.map((r) => `${r.guid}|${r.strato}`))}</td>
       <td class="lv-bim-piani">${esc(g.piani.filter(Boolean).join(', '))}</td>
     </tr>`)
     if (aperto) for (const { e, s } of strati) righe.push(rigaStrato(e, s, d))
@@ -167,10 +170,20 @@ function rigaStrato(e: ElementoBim, s: StratoBim, d: DatiPaginaBim): string {
   const k = `${e.guid}|${s.chiave}`
   return `<tr class="lv-bim-riga${d.mis.has(k) ? ' is-fatto' : ''}">
     <td>${spunta(d.vista.sel.has(k), `lvBimSpunta(${q(k)},this.checked)`, `${e.id} · ${s.materiale}`)}</td>
-    <td class="lv-bim-rientro">${esc(e.id)} <span class="lv-bim-nulla">${esc(e.nome)}</span></td>
+    <td class="lv-bim-rientro"><span class="lv-bim-cat">${esc(singolare(e))}</span> <b>${esc(e.id)}</b> <span class="lv-bim-nulla">${esc(e.nome)}</span></td>
     <td class="lv-ct-n">${s.q.spessore != null ? `${n2(s.q.spessore * 100)} cm` : ''}</td><td class="lv-ct-n">${n2(s.q.area)}</td><td class="lv-ct-n">${n2(s.q.volume)}</td>
-    <td></td><td>${voci(d.mis.get(k))}</td><td class="lv-bim-piani">${esc(e.piano)}</td>
+    <td></td><td>${voci(d.mis.get(k), [k])}</td><td class="lv-bim-piani">${esc(e.piano)}</td>
   </tr>`
+}
+
+const singolare = (e: ElementoBim): string => e.categoria.charAt(0).toUpperCase() + e.categoria.slice(1)
+/** Di che elementi sono gli strati di un materiale: «2 solai, 1 muro (S001, S002, M004)». */
+function categorieDi(els: ElementoBim[]): string {
+  const uni = [...new Map(els.map((e) => [e.guid, e])).values()]
+  const per = new Map<string, number>()
+  for (const e of uni) per.set(NOME_CATEGORIA[e.categoria], (per.get(NOME_CATEGORIA[e.categoria]) ?? 0) + 1)
+  const ids = uni.map((e) => e.id).filter(Boolean)
+  return `${[...per].map(([c, n]) => `${c} ×${n}`).join(', ')}${ids.length ? ` · ${ids.slice(0, 8).join(', ')}${ids.length > 8 ? ` e altri ${ids.length - 8}` : ''}` : ''}`
 }
 
 function statoComputo(fatti: number, tutti: number): string {
@@ -193,7 +206,7 @@ function tabellaElementi(l: Lavoro, d: DatiPaginaBim): string {
     righe.push(`<tr class="lv-bim-gruppo">
       <td>${spunta(statoSel(chiavi, v.sel), `lvBimSpunta(${q(chiavi.join('\n'))},this.checked)`, `Tutti: ${g.nome}`)}</td>
       <td colspan="3">${freccia(aperto, `lvBimApri(${q(kg)})`)} <span class="lv-bim-cat">${esc(NOME_CATEGORIA[g.categoria])}</span> <b>${esc(g.nome)}</b></td>
-      <td class="lv-ct-n">${els.length}</td><td>${voci(codici)}</td><td class="lv-bim-stato">${statoComputo(fatti, g.elementi.length)}</td>
+      <td class="lv-ct-n">${els.length}</td><td>${voci(codici, g.elementi.map((e) => `${e.guid}|`))}</td><td class="lv-bim-stato">${statoComputo(fatti, g.elementi.length)}</td>
     </tr>`)
     if (!aperto) continue
     for (const e of els) {
@@ -204,7 +217,7 @@ function tabellaElementi(l: Lavoro, d: DatiPaginaBim): string {
         <td>${spunta(v.sel.has(k), `lvBimSpunta(${q(k)},this.checked)`, e.id)}</td>
         <td class="lv-bim-rientro">${e.strati.length ? freccia(ae, `lvBimApri(${q(`e|${e.guid}`)})`) : ''} ${esc(e.id)}${e.stato && e.stato !== 'Nuovo' ? ` <span class="lv-bim-cat">${esc(e.stato)}</span>` : ''}</td>
         <td>${esc(e.piano)}</td><td>${quantitaBrevi(e)}</td>
-        <td class="lv-ct-n">${e.strati.length ? `${e.strati.length} strati` : ''}</td><td>${voci(codE)}</td><td></td>
+        <td class="lv-ct-n">${e.strati.length ? `${e.strati.length} strati` : ''}</td><td>${voci(codE, [k, ...e.strati.map((s) => `${e.guid}|${s.chiave}`)])}</td><td></td>
       </tr>`)
       if (ae) {
         for (const s of e.strati) {
@@ -213,7 +226,7 @@ function tabellaElementi(l: Lavoro, d: DatiPaginaBim): string {
             <td>${spunta(v.sel.has(ks), `lvBimSpunta(${q(ks)},this.checked)`, `${e.id} · ${s.materiale}`)}</td>
             <td class="lv-bim-rientro2">${esc(s.materiale)}</td><td></td>
             <td>${[s.q.spessore != null ? `${n2(s.q.spessore * 100)} cm` : '', s.q.area != null ? `${n2(s.q.area)} m²` : '', s.q.volume != null ? `${n2(s.q.volume)} m³` : ''].filter(Boolean).join(' · ')}</td>
-            <td></td><td>${voci(d.mis.get(ks))}</td><td></td>
+            <td></td><td>${voci(d.mis.get(ks), [ks])}</td><td></td>
           </tr>`)
         }
       }
@@ -231,6 +244,7 @@ export const PROPRIETA_ARCHICAD: { gruppo: string; nome: string; tipo: string; v
   { gruppo: PROPRIETA_QUADRA.gruppo, nome: PROPRIETA_QUADRA.assegnazioni, tipo: 'Testo', valore: 'vuoto (la scrive Quadra)', serve: 'le voci con il metodo di misura e lo strato: da qui Quadra riprende il lavoro' },
   { gruppo: PROPRIETA_QUADRA.gruppo, nome: PROPRIETA_QUADRA.voci, tipo: 'Testo', valore: 'vuoto (la scrive Quadra)', serve: 'i codici delle voci, da leggere: etichette, abachi, Trova e seleziona' },
   { gruppo: PROPRIETA_QUADRA.gruppo, nome: PROPRIETA_QUADRA.stato, tipo: 'Testo', valore: 'vuoto (la scrive Quadra)', serve: '«computato», «parziale», «da computare»: con una sostituzione grafica si vede che cosa manca' },
+  { gruppo: PROPRIETA_QUADRA.gruppo, nome: PROPRIETA_QUADRA.inAssegnazione, tipo: 'Testo', valore: 'vuoto (la scrive Quadra) · facoltativa', serve: '«sì» sugli elementi scelti in Quadra («⊙ Mostra in Archicad», e ad ogni «Assegna una voce»): con una sostituzione grafica si vedono subito' },
 ]
 
 function sezioneMemoria(l: Lavoro, d: DatiPaginaBim): string {
@@ -246,7 +260,7 @@ function sezioneMemoria(l: Lavoro, d: DatiPaginaBim): string {
   const aperta = mancanti.length > 0 || nRip > 0
   return `<details class="lv-bim-memoria"${aperta ? ' open' : ''}>
     <summary><b>Le voci nel modello</b> · ${conVoci ? `${conVoci} elementi portano voci memorizzate` : 'il modello non porta voci memorizzate'}${nRip ? ` · <b>${nRip} da riprendere</b>` : ''}</summary>
-    <p class="lv-nota">Le voci assegnate si memorizzano nel modello, così il lavoro si riprende in un altro momento, o da un altro computo: in Archicad in tre proprietà del gruppo «${esc(PROPRIETA_QUADRA.gruppo)}», nel file IFC in un Pset con lo stesso nome. Per crearle: Opzioni › Gestione proprietà › Nuovo gruppo «${esc(PROPRIETA_QUADRA.gruppo)}», poi una proprietà per riga, disponibile per <b>tutte le classificazioni</b>. Il traduttore IFC di Archicad esporta il gruppo come Pset «${esc(PROPRIETA_QUADRA.gruppo)}».</p>
+    <p class="lv-nota">Le voci assegnate si memorizzano nel modello, così il lavoro si riprende in un altro momento, o da un altro computo: in Archicad in tre proprietà (più una facoltativa) del gruppo «${esc(PROPRIETA_QUADRA.gruppo)}», nel file IFC in un Pset con lo stesso nome. Per crearle: Opzioni › Gestione proprietà › Nuovo gruppo «${esc(PROPRIETA_QUADRA.gruppo)}», poi una proprietà per riga, disponibile per <b>tutte le classificazioni</b>. Il traduttore IFC di Archicad esporta il gruppo come Pset «${esc(PROPRIETA_QUADRA.gruppo)}».</p>
     ${tabella}
     ${statoProp}
     <div class="lv-bim-fonti">

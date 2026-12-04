@@ -14,7 +14,7 @@ export const LAVORO_GUIDE: GuideSection = {
   title: 'Lavoro — dal computo alla chiusura',
   tool: 'lavoro',
   order: 10,
-  updatedAt: '2026-12-01',
+  updatedAt: '2026-12-04',
   chapters: [
     {
       id: 'schermata',
@@ -55,7 +55,7 @@ export const LAVORO_GUIDE: GuideSection = {
       title: 'Prezzari, elenco prezzi e analisi',
       bodyHtml: `<ul>
         <li><b>I prezzari</b> non sono nel programma: si importano dall'elenco prezzi, scheda <b>Prezzario</b> → «⇩ Importa un prezzario…» (XML o .xlsx regionale, XPWE, listino di un fornitore, CSV del Cratere) e restano nell'archivio, per tutti i lavori. «≣ Prezzari del programma…» li apre a tutta pagina.</li>
-        <li><b>La ricerca</b> trova anche le parole simili e le abbreviazioni: «cordolo in cls» trova «cordonata in calcestruzzo».</li>
+        <li><b>La ricerca</b> trova anche le parole simili e le abbreviazioni: «cordolo in cls» trova «cordonata in calcestruzzo». Le trovate stanno in due gruppi: prima <b>«Nel titolo»</b>, in ordine di codice, poi <b>«Nella descrizione estesa o con parole simili»</b>; le parole cercate sono evidenziate.</li>
         <li><b>L'elenco prezzi del lavoro</b> contiene solo gli articoli usati. Schede <i>Progetto</i>, <i>Prezzario</i>, <i>Altro progetto</i>: «＋» o doppio clic porta la voce nella pagina aperta.</li>
         <li><b>L'origine</b> di ogni articolo, nell'elenco prezzi: <i>prezzario</i> (dall'archivio dei prezzari), <i>importato</i> (da un file XPWE, senza analisi), <i>scritto a mano</i>, <i>analisi</i> (composto con un'analisi prezzi), <i>NP</i> (nuovo prezzo).</li>
         <li><b>Analisi prezzi</b>: «＋ Nuova analisi…» nell'albero; righe di manodopera, noli, materiali e varie, anche pescate dal prezzario con «≡ Prezzi», spese generali e utile. «→ Porta il prezzo nell'elenco di …» mette il prezzo dell'analisi nell'articolo.</li>
@@ -91,6 +91,22 @@ export const LAVORO_GUIDE: GuideSection = {
         <li><b>Alt + ↑ ↓</b> sposta la riga · <b>Cmd/Ctrl + Backspace</b> toglie la riga.</li>
         <li>Si scrivono anche formule: <code>2x3,5</code>, <code>12+250+65</code>. Una <b>detrazione</b> è una riga con le parti uguali negative.</li>
         <li>«☰ Solo voci» mostra una riga per voce; «▾ Apri tutte le sezioni» e «▸ Chiudi le altre» aprono e chiudono i gruppi.</li>
+      </ul>`,
+    },
+    {
+      id: 'modello',
+      title: 'Il computo dal modello (IFC e Archicad)',
+      bodyHtml: `<p class="ehb-guide__lead">Le quantità si leggono dal modello BIM: ogni elemento diventa una riga di misura, e quando il progetto cambia il computo si aggiorna.</p>
+      <ul>
+        <li><b>Da dove</b>: nell'albero, COMPUTO → <b>Modello BIM</b>. «⇩ Apri un file IFC…» legge un IFC di qualunque programma (da Archicad, con le quantità); «⟳ Leggi da Archicad» lo legge da <b>Archicad 29</b> aperto sullo stesso computer, senza esportare niente. Il piano, in Archicad, viene dalla proprietà espressione «Piano Ospite».</li>
+        <li><b>Per materiali</b> o <b>per elementi</b>: per materiali gli strati di muri, solai e coperture si raggruppano per materiale, e sotto il nome si legge di quali elementi si tratta (per esempio «Muri ×8 · MU01, MU02…»); aprendo il gruppo si vedono gli strati uno per uno. Si filtra per piano, per «solo non computati» e per ID, tipo o materiale. «—» in area o volume vuol dire che il modello non dà quella quantità (succede ai componenti dei profili complessi, che Archicad dà solo in volume).</li>
+        <li><b>Assegnare una voce</b>: si spuntano elementi, strati o materiali interi, «＋ Assegna una voce…», e nell'elenco prezzi a destra il ＋ sull'articolo. Si apre <b>«come si misura»</b>: la quantità dal modello (prima quelle nell'unità dell'articolo, poi le altre), fino a due «× per» facoltativi, il <b>correttivo</b> e la sua nota. Con «Crea la voce» nasce la voce, o le righe si aggiungono a quella dello stesso articolo già misurata dal modello.</li>
+        <li><b>Le colonne</b>: ogni quantità va nella sua — lunghezze, perimetri, gronde e colmi in LUNG., larghezze e spessori in LARG., altezze in H/PESO, superfici, volumi e pezzi in PAR.UG. — e se la colonna è già presa nella prima libera. Il correttivo va nella colonna che resta libera.</li>
+        <li><b>Misure composte e correttivi</b>: perimetro × altezza del locale per l'intonaco delle pareti, superficie × spessore, il volume del calcestruzzo × 100 per i kg di ferro (nota: «100 kg di ferro per m³»). Se l'unità della quantità non è quella dell'articolo (m³ per una voce a kg), serve un correttivo diverso da 1. Nessuna quantità inventata: se il modello non la dà, la riga non nasce e il programma lo dice.</li>
+        <li><b>Cambiare una voce assegnata</b>: un clic sul codice nella colonna «Voci» della pagina del modello. «Cambia la misura…» rifà le righe con un'altra quantità o un altro correttivo, al loro posto; «Sostituisci l'articolo…» le porta su un altro articolo dell'elenco; «Togli» le toglie (la voce, se resta vuota); «Vai alla voce» la apre nel computo. Le righe si possono anche correggere a mano nel computo, come tutte.</li>
+        <li><b>«⟳ Aggiorna il computo dal modello»</b>, dopo una modifica al progetto (rileggere prima il file o Archicad): rilegge le quantità solo nelle colonne che vengono dal modello, lascia correttivi e righe scritte a mano, e dice che cosa è cambiato e quali elementi non ci sono più.</li>
+        <li><b>Le voci nel modello</b>: le assegnazioni si memorizzano nel modello, per riprenderle in un altro momento o in un altro computo («⟳ Riprendi le voci dal modello»). In Archicad servono le proprietà del gruppo «Quadra», da creare una volta in Gestione proprietà (la tabella è nella pagina): <i>Assegnazioni</i>, <i>Voci EP</i>, <i>Stato computo</i> e, facoltativa, <i>In assegnazione</i>. Con Archicad collegato Quadra le scrive da sé dopo ogni assegnazione («⇧ Scrivi le voci in Archicad» le riscrive tutte); da un IFC, «⇩ Salva un IFC con le voci…» ne salva una copia con il Pset «Quadra».</li>
+        <li><b>Vedere gli elementi in Archicad</b>: l'interfaccia di Archicad 29 non lascia selezionare o evidenziare gli elementi da fuori, quindi si passa dalle proprietà e dalle <b>sostituzioni grafiche</b> (Documento › Sostituzioni grafiche). Una regola per «Stato computo» — <i>computato</i> verde, <i>parziale</i> giallo, <i>da computare</i> rosso — mostra che cosa manca; una per «In assegnazione è sì» colora gli elementi che si stanno assegnando in Quadra («⊙ Mostra in Archicad», e ad ogni «Assegna una voce»; si svuota a fine assegnazione). «Voci EP» serve a etichette, abachi e a «Trova e seleziona» (per esempio «Voci EP contiene MU.01»).</li>
       </ul>`,
     },
     {

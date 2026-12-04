@@ -7,7 +7,7 @@ sola**: prezzari, elenco prezzi e analisi, computo con le sue revisioni, contrat
 perizie di variante, stato finale e CRE. Produce gli atti contabili del **D.Lgs. 36/2023
 (Allegato II.14)** — e, per i lavori privati, solo quelli che servono —, confronta i preventivi
 delle imprese voce per voce, scambia i dati in formato **XPWE** con gli altri programmi del
-settore e gira **tutto in locale**: niente account, niente cloud, niente abbonamento.
+settore, **computa dal modello BIM** (file IFC o collegamento diretto con Archicad) e gira **tutto in locale**: niente account, niente cloud, niente abbonamento.
 
 [![Ultima versione](https://img.shields.io/github/v/release/Galax65/quadra?label=versione)](https://github.com/Galax65/quadra/releases/latest)
 [![Licenza MIT](https://img.shields.io/badge/licenza-MIT-blue)](LICENSE)
@@ -15,8 +15,8 @@ settore e gira **tutto in locale**: niente account, niente cloud, niente abbonam
 
 ![Il computo di un lavoro in Quadra: a sinistra l'albero del lavoro, al centro le voci, a destra l'elenco prezzi](Docs/screenshots/lavoro-computo.png)
 
-> **Stato: in sviluppo, prima della 1.0.** Il programma è completo nelle funzioni di computo e
-> contabilità e i conti sono coperti da oltre 1100 test automatici. Gli importi sono stati
+> **Stato: versione 1.** Il programma è completo nelle funzioni di computo e
+> contabilità e i conti sono coperti da oltre 1300 test automatici. Gli importi sono stati
 > verificati al centesimo rifacendo in Quadra un lavoro pubblico già chiuso (computo, perizia,
 > due SAL, stato finale, CRE), ma nessuna opera è ancora stata condotta per intero in Quadra.
 > Gli elaborati vanno sempre verificati dal tecnico che li firma. Vedi [a che punto siamo](#a-che-punto-siamo).
@@ -69,7 +69,7 @@ un'azienda), quindi il sistema chiede una conferma la prima volta.
 ### Provalo in due minuti
 
 Nella cartella [`esempi/`](esempi/) ci sono un **computo** e una **contabilità** dimostrativi
-(dati inventati) in formato XPWE.
+in formato XPWE e un **modello IFC** di una piccola casa (tutti con dati inventati).
 
 1. Quadra si apre su **Lavoro**: nella colonna a sinistra scegli **⇩ Importa un computo XPWE…**
    → `Computo-dimostrativo.xpwe`.
@@ -78,6 +78,9 @@ Nella cartella [`esempi/`](esempi/) ci sono un **computo** e una **contabilità*
    le misure datate diventano i SAL.
 4. **⎙ Stampa…** su un SAL: libretto, registro, sommario, stato d'avanzamento, certificato
    di pagamento.
+5. Sotto COMPUTO, **Modello BIM → ⇩ Apri un file IFC…** → `Modello-dimostrativo.ifc`: spunta
+   un materiale (per esempio *Laterizio portante*), **＋ Assegna una voce…** e scegli un
+   articolo dall'elenco prezzi a destra. Le righe di misura nascono dal modello.
 
 ![Il SAL n. 2 del lavoro dimostrativo: eseguito a tutto il SAL, quantità di contratto, importi lordi e al netto del ribasso](Docs/screenshots/lavoro-sal.png)
 
@@ -134,6 +137,34 @@ completa è dentro il programma: il pulsante **?** nella barra di Lavoro, o **F1
   evidenzia il prezzo più basso, calcola gli importi sulle stesse quantità e fa la graduatoria;
   dall'offerta scelta nasce il contratto.
 
+**Computo dal modello BIM**
+- Il modello arriva da un **file IFC** (da qualunque programma BIM) o **direttamente da
+  Archicad 29**, collegato mentre è aperto, senza esportare niente. Nella pagina *Modello BIM*
+  si vedono gli elementi **per materiali** (gli strati di muri, solai e coperture, raggruppati
+  per materiale, con gli elementi a cui appartengono) o **per elementi**, filtrati per piano,
+  e per ciascuno se è già computato e con quali voci.
+- Si spuntano elementi, strati o materiali interi e si assegna una voce dell'elenco prezzi: si
+  sceglie **come si misura** (superficie o volume dello strato, lunghezza, altezza, perimetro
+  e superficie dei locali, pezzi…) e **ogni elemento diventa una riga di misura**, con ogni
+  quantità nella sua colonna: lunghezze in LUNG., larghezze e spessori in LARG., altezze in
+  H/PESO, superfici, volumi e pezzi in PAR.UG.
+- **Misure composte e correttivi**: per esempio perimetro × altezza del locale, o il volume
+  del calcestruzzo × 100 kg/m³ per il ferro, con la nota che lo spiega. Il correttivo va nella
+  colonna libera e resta quando il modello cambia.
+- **Aggiorna il computo dal modello**: dopo una modifica al progetto rilegge le quantità, solo
+  nelle colonne che vengono dal modello, e dice che cosa è cambiato e quali elementi non ci
+  sono più. Una voce assegnata si cambia o si toglie dal suo codice nella pagina del modello.
+- Le voci si possono **memorizzare nel modello** (proprietà «Quadra» in Archicad, o una copia
+  del file IFC) e riprendere in un altro computo; con le sostituzioni grafiche di Archicad si
+  colorano gli elementi computati, quelli da computare e quelli a cui si sta assegnando una voce.
+  Nessuna quantità inventata: se il modello non la dà, la riga non nasce.
+
+![La pagina Modello BIM: i materiali del modello dimostrativo con gli elementi a cui appartengono, area, volume, stato del computo e voci assegnate](Docs/screenshots/modello-bim.png)
+
+![La finestra «come si misura»: il volume del calcestruzzo per un correttivo di 100 kg di ferro per m³](Docs/screenshots/modello-misura.png)
+
+![Le righe nate dal modello nel computo: il volume di ogni elemento in PAR.UG. e il correttivo in H/PESO](Docs/screenshots/modello-computo.png)
+
 **Contratto e contabilità**
 - Il contratto nasce da un computo consegnato, **a ribasso** o **a prezzi unitari**, ed è
   subito in vigore. Si può anche aprire una **contabilità senza computo**.
@@ -186,10 +217,9 @@ completa è dentro il programma: il pulsante **?** nella barra di Lavoro, o **F1
 
 | | |
 |---|---|
-| ✅ Fatto | Computo, contratto, SAL, perizie, stato finale e CRE nella stessa schermata; opera pubblica o privata; tutte le stampe contabili con i riferimenti dell'art. 12 All. II.14; documenti del lavoro (verbali e atti di perizia) anche in Word; revisione prezzi (art. 60); preventivi da file e confronto voce per voce; voci in gruppo e copiate con le misure, aggiornamento al prezzario nuovo; XPWE in lettura e scrittura; PDF/A; guida nel programma; Mac, Windows e Linux. |
+| ✅ Fatto | Computo, contratto, SAL, perizie, stato finale e CRE nella stessa schermata; opera pubblica o privata; tutte le stampe contabili con i riferimenti dell'art. 12 All. II.14; documenti del lavoro (verbali e atti di perizia) anche in Word; revisione prezzi (art. 60); preventivi da file e confronto voce per voce; voci in gruppo e copiate con le misure, aggiornamento al prezzario nuovo; computo dal modello BIM (IFC e Archicad 29) con misure composte e correttivi; XPWE in lettura e scrittura; PDF/A; guida nel programma; Mac, Windows e Linux. |
 | 🔜 Prossimo | Un'opera reale condotta per intero in Quadra e le correzioni che ne escono; prova dell'installatore su Windows (la prova dell'app vera ci gira già in automatico); backup dei dati provato su un secondo computer; validazione PDF/A; documentazione allineata. |
-| 🎯 Verso la 1.0 | ✅ importi verificati al centesimo contro gli atti di un lavoro pubblico già chiuso; poi la release candidate **1.0.0-rc.1**: nessuna funzione nuova, solo uso reale e correzioni. |
-| 🌱 Dopo la 1.0 | Computo dal modello **IFC**, proposta assistita delle voci di prezzario, misure da PDF e DXF; firma del codice, libretto dei ferri, cronoprogramma, versione iPad. |
+| 🌱 Più avanti | Proposta assistita delle voci di prezzario, misure da PDF e DXF; firma del codice, libretto dei ferri, cronoprogramma, versione iPad. |
 
 Il dettaglio è nella [roadmap](ROADMAP.md); le novità di ogni versione nel
 [CHANGELOG](CHANGELOG.md).

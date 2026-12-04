@@ -85,7 +85,11 @@ tr.lv-voce:hover .lv-voce-az, tr.lv-voce:focus-within .lv-voce-az { visibility: 
 .lv-pz-scheda:hover { color: var(--text); }
 .lv-pz-scheda.is-on { color: var(--accent-text, var(--accent)); border-bottom-color: var(--accent); }
 .lv-pz-q, .lv-pz-sel { margin: 8px 10px 0; padding: 5px 8px; border: 1px solid var(--line2); border-radius: var(--radius-sm); background: var(--panel2); color: var(--text); font: inherit; font-size: var(--fs-xs); }
-.lv-pz-body { flex: 1 1 auto; overflow: auto; padding: 4px 0 20px; display: flex; flex-direction: column; }
+.lv-pz-body { flex: 1 1 auto; overflow: auto; padding: 4px 0 20px; display: flex; flex-direction: column; border-top: 1px solid var(--line); }
+/* il campo di ricerca non copre la prima voce: c'è spazio per il suo bordo di fuoco */
+#lv-pz-q { margin-bottom: 8px; }
+.lv-pz-gruppo { margin: 8px 12px 2px; font-size: var(--fs-xs); font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; }
+.lv-pz-mark { background: color-mix(in srgb, var(--accent) 22%, transparent); color: inherit; border-radius: 2px; padding: 0 1px; }
 .lv-pz-body > .lv-pz-sel { margin: 4px 10px 0; }
 .lv-pz-nota { margin: 6px 12px; font-size: var(--fs-xs); color: var(--muted); line-height: 1.4; }
 .lv-pz-vuoto { margin: 16px 12px; font-size: var(--fs-xs); color: var(--muted); text-align: center; }
@@ -172,8 +176,12 @@ tr.lv-voce:hover .lv-voce-az, tr.lv-voce:focus-within .lv-voce-az { visibility: 
 .ehb-gr tr.lv-voce .ehb-gr-meta { gap: 4px; }
 
 /* ── L'elenco prezzi a tutta pagina (elenco-prezzi-pagina.ts) ─────────── */
-.lv-el { display: flex; flex-direction: column; gap: 10px; padding-top: 12px; }
+.lv-el { display: flex; flex-direction: column; gap: 10px; }
 .lv-el > .lv-nota { margin: 0; max-width: 980px; }
+/* La nota e la barra di ricerca stanno sopra l'area che scorre: restano in vista
+   scorrendo le voci (dentro restano appiccicate solo le intestazioni). */
+.lv-el-testa { flex: none; display: flex; flex-direction: column; gap: 8px; padding: 10px var(--sp-3) 8px; border-bottom: 1px solid var(--line); }
+.lv-el-testa > .lv-nota { margin: 0; max-width: 980px; }
 .lv-el-barra { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 .lv-el-barra select, .lv-el-rev { font: inherit; font-size: var(--fs-sm); color: var(--text); background: var(--panel); border: 1px solid var(--line2); border-radius: var(--radius-sm); padding: 5px 7px; }
 .lv-el-q { flex: 0 1 320px; font: inherit; font-size: var(--fs-sm); color: var(--text); background: var(--panel); border: 1px solid var(--line2); border-radius: var(--radius-sm); padding: 6px 8px; }
@@ -246,7 +254,9 @@ tr.lv-voce:hover .lv-voce-az, tr.lv-voce:focus-within .lv-voce-az { visibility: 
 .lv-bim-rientro2 { padding-left: 52px !important; color: var(--muted); }
 .lv-bim-cat { font-size: var(--fs-xs); color: var(--muted); }
 .lv-bim-nulla { color: var(--muted); font-style: italic; }
-.lv-bim-voce { display: inline-block; margin: 1px 3px 1px 0; padding: 0 5px; border-radius: var(--radius-sm); background: color-mix(in srgb, var(--accent) 14%, var(--panel)); color: var(--text); font-size: var(--fs-xs); }
+.lv-bim-dove { margin-top: 1px; font-size: var(--fs-xs); font-weight: 400; color: var(--muted); }
+.lv-bim-voce { display: inline-block; margin: 1px 3px 1px 0; padding: 0 5px; border: 0; border-radius: var(--radius-sm); background: color-mix(in srgb, var(--accent) 14%, var(--panel)); color: var(--text); font: inherit; font-size: var(--fs-xs); cursor: pointer; }
+.lv-bim-voce:hover { background: color-mix(in srgb, var(--accent) 30%, var(--panel)); }
 .lv-bim-stato { white-space: nowrap; }
 .lv-bim-ok { color: var(--accent); }
 .lv-bim-non { color: var(--muted); }

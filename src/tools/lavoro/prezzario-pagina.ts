@@ -116,14 +116,16 @@ export function paginaPrezzario(st: StatoPrezzario, o: OpzioniPrezzario): string
       pastiglie: p ? [{ testo: scrive ? 'archivio · modificabile' : 'installato · si consulta', tono: 'fase' }] : [],
       azioni,
     })}
-    <div class="lv-body lv-el">
+    <div class="lv-el-testa">
       <p class="lv-nota">${esc(nota)}${o.destinazione ? ` «＋» porta la voce in <b>${esc(o.destinazione)}</b>.` : ''}</p>
       ${quante ? `<div class="lv-el-barra">
         <input type="search" id="lv-pp-q" class="lv-el-q" value="${esc(st.q)}" placeholder="⌕ codice, parole o unità" oninput="lvPpCerca(this.value)" autocomplete="off">
         ${filtri}${(f.disciplina || f.sistema || f.settore) ? '<button class="ehb-btn ehb-btn--sm ehb-btn--ghost" onclick="lvPpFiltro(\'\',\'\')">togli i filtri</button>' : ''}
         <span class="lv-nota">${vis.length === quante ? '' : `${vis.length.toLocaleString('it-IT')} trovate · `}${mostrate.length < vis.length ? `le prime ${mostrate.length.toLocaleString('it-IT')}` : ''}</span>
-      </div>
-      ${mostrate.length ? `<table class="lv-ct-tab lv-el-tab lv-pp-tab">
+      </div>` : ''}
+    </div>
+    <div class="lv-body lv-el">
+      ${quante ? `${mostrate.length ? `<table class="lv-ct-tab lv-el-tab lv-pp-tab">
         <thead><tr><th>Codice</th><th>Descrizione</th><th>U.M.</th><th class="lv-el-pr">Prezzo €</th><th class="lv-el-pr" title="Incidenza della manodopera">MdO %</th><th></th></tr></thead>
         <tbody>${corpo}</tbody>
       </table>` : '<p class="lv-nota">Nessuna voce corrisponde.</p>'}
