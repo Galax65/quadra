@@ -34,6 +34,8 @@ export interface VistaBim {
   aperti: Set<string>
   /** Dopo ogni voce assegnata le spunte si tolgono: niente voci date per sbaglio a cose scelte prima e non più in vista. */
   togliDopo: boolean
+  /** Il pannello «Voci nel modello» (proprietà di Archicad, scrivere, salvare) aperto. */
+  memoria: boolean
   /**
    * La vista 3D: aperta, fissata in alto (resta visibile mentre scorre la tabella), colori (per stato
    * del computo o quelli del file), isola le cose scelte, taglio orizzontale 0–100.
@@ -42,7 +44,7 @@ export interface VistaBim {
 }
 
 export const nuovaVistaBim = (): VistaBim => ({
-  modo: 'materiali', piano: '', categoria: '', stato: '', nome: '', materiale: '', soloNonComputati: false, q: '', sel: new Set(), aperti: new Set(), togliDopo: true,
+  modo: 'materiali', piano: '', categoria: '', stato: '', nome: '', materiale: '', soloNonComputati: false, q: '', sel: new Set(), aperti: new Set(), togliDopo: true, memoria: false,
   d3: { aperta: false, fissa: true, colori: 'stato', isola: false, taglio: 100 },
 })
 
@@ -124,12 +126,21 @@ export function corpoModello(l: Lavoro, d: DatiPaginaBim): string {
 export function paginaModello(l: Lavoro, d: DatiPaginaBim): string {
   const m = l.bim
   const v = d.vista
-  const fonti = `<div class="lv-bim-fonti">
-    ${bottone('⇩ Apri un file IFC…', 'lvBimIfc()', 'Un modello esportato in IFC (2x3 o 4) da qualunque programma BIM, con le quantità', m ? 'ghost' : 'accent')}
-    ${d.archicad ? bottone('⟳ Leggi da Archicad', 'lvBimArchicad()', 'Dal progetto aperto in Archicad, senza esportare: elementi, strati, quantità e piano («Quadra / Piano Ospite»)', m ? 'ghost' : 'accent') : ''}
-    ${m && d.archicad ? bottone('⊙ Selezione di Archicad', 'lvBimSelezioneArchicad()', 'Spunta qui gli elementi selezionati adesso in Archicad') : ''}
-    ${m ? bottone('⟳ Aggiorna il computo dal modello', 'lvBimAggiorna()', 'Le righe di misura nate dal modello rileggono le quantità (quelle scritte a mano non si toccano)') : ''}
-    ${m ? `<button class="ehb-btn ehb-btn--sm ehb-btn--ghost${v.d3.aperta ? ' is-on' : ''}" aria-pressed="${v.d3.aperta}" onclick="lvBim3d()" title="Il modello in 3D, colorato secondo il computo: un clic su un elemento lo spunta">◫ Vista 3D</button>` : ''}
+  const interruttore = (on: boolean, etichetta: string, onclick: string, titolo: string): string =>
+    `<button class="ehb-btn ehb-btn--sm ehb-btn--ghost${on ? ' is-on' : ''}" aria-pressed="${on}" onclick="${esc(onclick)}" title="${esc(titolo)}">${esc(etichetta)}</button>`
+  const nRip = d.daRiprendere.reduce((t, g) => t + g.rifs.length, 0)
+  const conVociMod = m ? m.elementi.filter((e) => e.assegnazioni?.length).length : 0
+  const mancantiProp = m?.fonte === 'archicad' ? m.proprietaMancanti ?? [] : []
+  const memoriaAperta = v.memoria || mancantiProp.length > 0
+  const fonti = `<div class="lv-bim-fonti${m ? ' lv-bim-fonti--barra' : ''}">
+    ${bottone(m ? '⇩ IFC…' : '⇩ Apri un file IFC…', 'lvBimIfc()', 'Apri un file IFC: un modello esportato (2x3 o 4) da qualunque programma BIM, con le quantità', m ? 'ghost' : 'accent')}
+    ${d.archicad ? bottone(m ? '⟳ Archicad' : '⟳ Leggi da Archicad', 'lvBimArchicad()', 'Leggi da Archicad: dal progetto aperto, senza esportare: elementi, strati, quantità e piano («Quadra / Piano Ospite»)', m ? 'ghost' : 'accent') : ''}
+    ${m && d.archicad ? bottone('⊙ Selezione', 'lvBimSelezioneArchicad()', 'Selezione di Archicad: spunta qui gli elementi selezionati adesso in Archicad') : ''}
+    ${m ? bottone('⟳ Aggiorna computo', 'lvBimAggiorna()', 'Aggiorna il computo dal modello: le righe di misura nate dal modello rileggono le quantità (quelle scritte a mano non si toccano)') : ''}
+    ${m ? interruttore(v.d3.aperta, '◫ 3D', 'lvBim3d()', 'Vista 3D: il modello colorato secondo il computo; un clic su un elemento lo spunta') : ''}
+    ${m ? `<span class="lv-bim-spazio"></span>${interruttore(memoriaAperta, `◧ Voci nel modello${conVociMod ? ` · ${conVociMod}` : ''}`, 'lvBimMemoria()', `Le voci memorizzate nel modello: ${conVociMod ? `${conVociMod} elementi le portano` : 'nessun elemento le porta'}. Le proprietà di Archicad, scrivere le voci, salvare un IFC con le voci`)}` : ''}
+    ${nRip ? bottone(`⟳ Riprendi (${nRip})`, 'lvBimRiprendi()', 'Riprendi le voci dal modello: le voci memorizzate nel modello che il computo non ha diventano righe di misura (gli articoli mancanti si cercano nei prezzari)', 'accent') : ''}
+    ${mancantiProp.length ? `<span class="lv-bim-avvisi" title="${esc(mancantiProp.join(', '))}">⚠ mancano ${mancantiProp.length} proprietà in Archicad</span>` : ''}
   </div>`
   if (!m) {
     return pagina('Modello BIM', 'nessun modello letto', `<section class="lv-ct">
@@ -145,24 +156,27 @@ export function paginaModello(l: Lavoro, d: DatiPaginaBim): string {
   const stati = valoriFiltro(m, f, 'stato'), nomi = valoriFiltro(m, f, 'nome'), materiali = valoriFiltro(m, f, 'materiale')
   // lo stato si offre se il modello lo dà (non solo «non indicato»)
   const conStato = m.elementi.some((e) => e.stato)
-  const tendina = (et: string, fn: string, l: [string, string][], val: string, titolo = ''): string =>
-    `<label class="lv-bim-campo"${titolo ? ` title="${esc(titolo)}"` : ''}>${et} <select onchange="${fn}(this.value)"><option value="">tutti</option>${l.map(([x, t]) => `<option value="${esc(x)}"${x === val ? ' selected' : ''}>${esc(t)}</option>`).join('')}</select></label>`
+  // il nome del filtro sta dentro la tendina («Piano: tutti»); quella attiva si vede (bordo dell'accento)
+  const tendina = (et: string, fn: string, l: [string, string][], val: string, titolo = ''): string => {
+    const scelta = l.find(([x]) => x === val)?.[1]
+    return `<select class="lv-bim-filtro${val ? ' is-on' : ''}" onchange="${fn}(this.value)" aria-label="${esc(et)}" title="${esc(`${et}${scelta ? `: ${scelta}` : ''}${titolo ? ` — ${titolo}` : ''}`)}"><option value="">${esc(et)}: tutti</option>${l.map(([x, t]) => `<option value="${esc(x)}"${x === val ? ' selected' : ''}>${esc(t)}</option>`).join('')}</select>`
+  }
   const destinazione = d.destinazione
-    ? `le voci nascono in <b>${esc(destinazione_(d.destinazione))}</b>`
-    : '<span class="lv-bim-nulla">per assegnare le voci serve un computo in lavorazione (o una perizia in bozza)</span>'
+    ? `<span class="lv-bim-dest" title="Le voci nascono in ${esc(destinazione_(d.destinazione))}">→ ${esc(destinazione_(d.destinazione))}</span>`
+    : '<span class="lv-bim-nulla">per assegnare serve un computo in lavorazione (o una perizia in bozza)</span>'
   const strumenti = `<div class="lv-bim-strumenti">
     <div class="lv-bim-modo" role="tablist">
       <button role="tab" class="lv-pz-scheda${v.modo === 'materiali' ? ' is-on' : ''}" aria-selected="${v.modo === 'materiali'}" onclick="lvBimModo('materiali')">Materiali</button>
       <button role="tab" class="lv-pz-scheda${v.modo === 'elementi' ? ' is-on' : ''}" aria-selected="${v.modo === 'elementi'}" onclick="lvBimModo('elementi')">Elementi</button>
     </div>
-    ${tendina('Piano', 'lvBimPiano', piani.map((p) => [p, p]), v.piano, 'Dal piano più basso al più alto')}
+    ${tendina('Piano', 'lvBimPiano', piani.map((p) => [p, p]), v.piano, 'dal più basso al più alto')}
     ${tendina('Tipo', 'lvBimCategoria', tipi.map((c) => [c, NOME_CATEGORIA[c]]), v.categoria, 'I filtri si combinano: per esempio il calcestruzzo dei pilastri nuovi dell\'interrato')}
     ${conStato ? tendina('Stato', 'lvBimStato', stati.map((x) => [x, x]), v.stato, 'Lo stato di ristrutturazione: nuovo, esistente, da demolire') : ''}
     ${tendina('Struttura', 'lvBimNome', nomi.map((x) => [x, x]), v.nome, 'Struttura composta, profilo, oggetto di libreria: ciò che descrive l\'elemento')}
     ${materiali.length ? tendina('Materiale', 'lvBimMateriale', materiali.map((x) => [x, x]), v.materiale, 'Gli elementi che hanno almeno uno strato di questo materiale (per materiali: solo quel materiale)') : ''}
-    <label class="lv-bim-campo"><input type="checkbox"${v.soloNonComputati ? ' checked' : ''} onchange="lvBimSoloNon(this.checked)"> solo non computati</label>
     <input type="search" class="lv-bim-q" value="${esc(v.q)}" placeholder="⌕ ID, tipo, materiale" oninput="lvBimCerca(this.value)" autocomplete="off">
-    ${filtriAttivi(v) ? bottone('✕ Filtri', 'lvBimFiltriVia()', 'Toglie tutti i filtri (piano, tipo, stato, struttura, materiale)') : ''}
+    <label class="lv-bim-campo" title="Solo quelli da computare o computati in parte"><input type="checkbox"${v.soloNonComputati ? ' checked' : ''} onchange="lvBimSoloNon(this.checked)"> non computati</label>
+    ${filtriAttivi(v) ? bottone('✕', 'lvBimFiltriVia()', 'Toglie tutti i filtri (piano, tipo, stato, struttura, materiale)') : ''}
   </div>`
   const nSel = v.sel.size
   // le cose scelte che i filtri di adesso nascondono: si dice, perché la voce andrebbe anche a loro
@@ -175,22 +189,21 @@ export function paginaModello(l: Lavoro, d: DatiPaginaBim): string {
   const conVoci = [...v.sel].some((k) => { const e = perGuid.get(k.split('|')[0]!); return d.mis.has(k) || (!!e && k.endsWith('|') && computato(e, d.mis)) })
   const scelti = nSel
     ? `<label class="lv-bim-campo lv-bim-tutti" title="Toglie tutte le spunte"><input type="checkbox" checked onchange="lvBimNessuno()"> <b>${nSel}</b>&nbsp;${nSel === 1 ? 'scelto' : 'scelti'}</label>${nascoste ? ` <span class="lv-bim-avvisi" title="Sono spuntati ma i filtri li nascondono: la voce andrebbe anche a loro">⚠ ${nascoste} non in vista</span>` : ''}`
-    : 'Spunta elementi, strati o materiali interi'
+    : '<span class="lv-bim-nulla">spunta elementi, strati o materiali</span>'
   const azioni = `<div class="lv-bim-azioni${nSel ? ' is-on' : ''}">
-    <span>${scelti} · ${destinazione}</span>
-    <label class="lv-bim-campo" title="Dopo ogni voce assegnata si tolgono le spunte. Spento: la stessa scelta resta per più voci di fila (per esempio calcestruzzo e ferro)"><input type="checkbox"${v.togliDopo ? ' checked' : ''} onchange="lvBimTogliDopo(this.checked)"> togli le spunte dopo ogni voce</label>
-    ${nSel ? bottone(d.inAssegnazione ? '≡ Elenco prezzi aperto: ＋ sull\'articolo' : '＋ Assegna una voce…', 'lvBimAssegna()', 'Si apre l\'elenco prezzi: ＋ sull\'articolo crea la voce, con una riga di misura per ogni elemento scelto.', 'accent') : ''}
-    ${conVoci ? bottone('⇉ Voci ai simili…', 'lvBimPropaga()', 'Le voci già assegnate alle cose scelte si danno agli elementi simili (stesso tipo e stessa struttura), con lo stesso metodo di misura e lo stesso correttivo') : ''}
-    ${nSel && d.archicad && m.fonte === 'archicad' ? bottone('⊙ Mostra in Archicad', 'lvBimMostraInArchicad()', 'Scrive «sì» in «Quadra / In assegnazione» sugli elementi scelti (e lo toglie agli altri): con una sostituzione grafica su quella proprietà si vedono subito in Archicad') : ''}
-    ${nSel ? bottone('Nessuno', 'lvBimNessuno()', 'Toglie tutte le spunte') : ''}
+    <span class="lv-bim-azioni-testo">${scelti} ${destinazione}</span>
+    ${nSel ? bottone(d.inAssegnazione ? '≡ ＋ sull\'articolo' : '＋ Assegna una voce…', 'lvBimAssegna()', d.inAssegnazione ? 'L\'elenco prezzi è aperto: ＋ sull\'articolo crea la voce, con una riga di misura per ogni elemento scelto' : 'Si apre l\'elenco prezzi: ＋ sull\'articolo crea la voce, con una riga di misura per ogni elemento scelto', 'accent') : ''}
+    ${conVoci ? bottone('⇉ Simili…', 'lvBimPropaga()', 'Voci ai simili: le voci già assegnate alle cose scelte si danno agli elementi simili (stesso tipo e stessa struttura), con lo stesso metodo di misura e lo stesso correttivo') : ''}
+    ${nSel && d.archicad && m.fonte === 'archicad' ? bottone('⊙ In Archicad', 'lvBimMostraInArchicad()', 'Mostra in Archicad: scrive «sì» in «Quadra / In assegnazione» sugli elementi scelti (e lo toglie agli altri): con una sostituzione grafica su quella proprietà si vedono subito') : ''}
+    <label class="lv-bim-campo" title="Dopo ogni voce assegnata si tolgono le spunte. Spento: la stessa scelta resta per più voci di fila (per esempio calcestruzzo e ferro)"><input type="checkbox"${v.togliDopo ? ' checked' : ''} onchange="lvBimTogliDopo(this.checked)"> togli spunte dopo la voce</label>
   </div>`
-  const memoria = sezioneMemoria(l, d)
+  const memoria = memoriaAperta ? sezioneMemoria(l, d) : ''
   const corpo = `<div id="lv-bim-corpo">${corpoModello(l, d)}</div>`
   const tre = v.d3.aperta ? vista3d(m.fonte, d) : ''
   const avvisi = m.avvisi?.length ? `<p class="lv-nota lv-bim-avvisi">⚠ ${m.avvisi.map(esc).join(' · ')}</p>` : ''
   const letto = new Date(m.letto)
   return pagina('Modello BIM', `${m.fonte === 'archicad' ? 'Archicad' : 'IFC'} · ${esc(m.nome)} · ${m.elementi.length} elementi · letto il ${letto.toLocaleDateString('it-IT')} alle ${letto.toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' })}`, `
-    <section class="lv-ct">${fonti}${avvisi}${memoria}${strumenti}${tre && v.d3.fissa ? `<div class="lv-bim-fisso">${tre}${azioni}</div>` : tre + azioni}${corpo}</section>`)
+    <section class="lv-ct lv-bim-pagina">${fonti}${avvisi}${memoria}${strumenti}${tre && v.d3.fissa ? `<div class="lv-bim-fisso">${tre}${azioni}</div>` : tre + azioni}${corpo}</section>`)
 }
 
 /* ── La vista 3D ──────────────────────────────────────────────────────── */
@@ -384,22 +397,18 @@ function sezioneMemoria(l: Lavoro, d: DatiPaginaBim): string {
   const m = l.bim!
   const mancanti = m.fonte === 'archicad' ? m.proprietaMancanti ?? [] : []
   const conVoci = m.elementi.filter((e) => e.assegnazioni?.length).length
-  const nRip = d.daRiprendere.reduce((t, g) => t + g.rifs.length, 0)
   const statoProp = m.fonte !== 'archicad' ? ''
-    : mancanti.length ? `<p class="lv-nota lv-bim-avvisi">⚠ Nel progetto Archicad mancano: ${mancanti.map((x) => `«${esc(x)}»`).join(', ')}. Vanno create una volta (anche nel modello di partenza dello studio): poi «⟳ Leggi da Archicad».</p>`
+    : mancanti.length ? `<p class="lv-nota lv-bim-avvisi">⚠ Nel progetto Archicad mancano: ${mancanti.map((x) => `«${esc(x)}»`).join(', ')}. Vanno create una volta (anche nel modello di partenza dello studio): poi «⟳ Archicad».</p>`
     : '<p class="lv-nota">✓ Il progetto Archicad ha le proprietà di Quadra.</p>'
   const tabella = `<table class="lv-ct-tab lv-bim-prop"><thead><tr><th>Gruppo</th><th>Proprietà</th><th>Tipo di dati</th><th>Valore</th><th>A che cosa serve</th></tr></thead><tbody>${
     PROPRIETA_ARCHICAD.map((p) => `<tr><td>${esc(p.gruppo)}</td><td><b>${esc(p.nome)}</b></td><td>${esc(p.tipo)}</td><td>${esc(p.valore)}</td><td>${esc(p.serve)}</td></tr>`).join('')}</tbody></table>`
-  const aperta = mancanti.length > 0 || nRip > 0
-  return `<details class="lv-bim-memoria"${aperta ? ' open' : ''}>
-    <summary><b>Le voci nel modello</b> · ${conVoci ? `${conVoci} elementi portano voci memorizzate` : 'il modello non porta voci memorizzate'}${nRip ? ` · <b>${nRip} da riprendere</b>` : ''}</summary>
-    <p class="lv-nota">Le voci assegnate si memorizzano nel modello, così il lavoro si riprende in un altro momento, o da un altro computo: in Archicad in tre proprietà (più una facoltativa) del gruppo «${esc(PROPRIETA_QUADRA.gruppo)}», nel file IFC in un Pset con lo stesso nome. Nello stesso gruppo sta «Piano Ospite», l'espressione che dà il piano. Per crearle: Opzioni › Gestione proprietà › Nuovo gruppo «${esc(PROPRIETA_QUADRA.gruppo)}», poi una proprietà per riga, tutte di tipo <b>Stringa</b> e disponibili per <b>tutte le classificazioni</b>. Il traduttore IFC di Archicad esporta il gruppo come Pset «${esc(PROPRIETA_QUADRA.gruppo)}».</p>
+  return `<div class="lv-bim-memoria">
+    <p class="lv-nota"><b>Le voci nel modello</b> · ${conVoci ? `${conVoci} ${conVoci === 1 ? 'elemento porta' : 'elementi portano'} voci memorizzate` : 'il modello non porta voci memorizzate'}. Le voci assegnate si memorizzano nel modello, così il lavoro si riprende in un altro momento, o da un altro computo: in Archicad in tre proprietà (più una facoltativa) del gruppo «${esc(PROPRIETA_QUADRA.gruppo)}», nel file IFC in un Pset con lo stesso nome. Nello stesso gruppo sta «Piano Ospite», l'espressione che dà il piano. Per crearle: Opzioni › Gestione proprietà › Nuovo gruppo «${esc(PROPRIETA_QUADRA.gruppo)}», poi una proprietà per riga, tutte di tipo <b>Stringa</b> e disponibili per <b>tutte le classificazioni</b>. Il traduttore IFC di Archicad esporta il gruppo come Pset «${esc(PROPRIETA_QUADRA.gruppo)}».</p>
     ${tabella}
     ${statoProp}
     <div class="lv-bim-fonti">
       ${d.archicad ? bottone('⇧ Scrivi le voci in Archicad', 'lvBimScriviArchicad()', 'Per ogni elemento del modello: Assegnazioni, Voci EP e Stato computo, dal computo di adesso (gli elementi senza voci si svuotano)') : ''}
       ${m.fonte === 'ifc' ? bottone('⇩ Salva un IFC con le voci…', 'lvBimSalvaIfc()', 'Si sceglie il file IFC letto: se ne salva una copia con il Pset «Quadra» su ogni elemento') : ''}
-      ${nRip ? bottone(`⟳ Riprendi le voci dal modello (${nRip})`, 'lvBimRiprendi()', 'Le voci memorizzate nel modello che il computo non ha: diventano righe di misura', 'accent') : ''}
     </div>
-  </details>`
+  </div>`
 }

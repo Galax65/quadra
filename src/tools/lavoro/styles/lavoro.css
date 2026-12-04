@@ -235,19 +235,29 @@ tr.lv-voce:hover .lv-voce-az, tr.lv-voce:focus-within .lv-voce-az { visibility: 
 
 /* ── Modello BIM (bim-pagina.ts) ─────────────────────────────────────── */
 .lv-bim-fonti, .lv-bim-strumenti, .lv-bim-azioni { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
-.lv-bim-modo { display: flex; gap: 2px; }
-.lv-bim-campo { display: inline-flex; align-items: center; gap: 6px; font-size: var(--fs-xs); color: var(--muted); }
+/* la pagina con il modello: tutto più fitto, lo spazio va alla tabella */
+.lv-bim-pagina { gap: 6px; }
+.lv-bim-pagina .lv-bim-fonti--barra, .lv-bim-pagina .lv-bim-strumenti, .lv-bim-pagina .lv-bim-azioni { gap: 4px 6px; }
+.lv-bim-fonti--barra .ehb-btn { padding-inline: 8px; }
+.lv-bim-spazio { flex: 1 1 0; }
+.lv-bim-modo { display: flex; gap: 0; margin-right: 4px; }
+.lv-bim-pagina .lv-bim-modo .lv-pz-scheda { padding: 5px 8px; }
+.lv-bim-campo { display: inline-flex; align-items: center; gap: 4px; font-size: var(--fs-xs); color: var(--muted); white-space: nowrap; }
 .lv-bim-campo select { font: inherit; color: var(--text); background: var(--panel2); border: 1px solid var(--line2); border-radius: var(--radius-sm); padding: 3px 6px; }
-.lv-bim-q { flex: 1 1 200px; max-width: 320px; font: inherit; font-size: var(--fs-sm); color: var(--text); background: var(--panel2); border: 1px solid var(--line2); border-radius: var(--radius-sm); padding: 4px 8px; }
-.lv-bim-azioni { position: sticky; top: 0; z-index: 2; background: var(--panel); padding: 6px 10px; border: 1px dashed var(--line2); border-radius: var(--radius-sm); font-size: var(--fs-xs); color: var(--muted); }
+.lv-bim-filtro { max-width: 170px; min-width: 0; font: inherit; font-size: var(--fs-xs); color: var(--text); background: var(--panel2); border: 1px solid var(--line2); border-radius: var(--radius-sm); padding: 3px 4px; text-overflow: ellipsis; }
+.lv-bim-filtro.is-on { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 10%, var(--panel2)); }
+.lv-bim-q { flex: 1 1 140px; max-width: 260px; min-width: 110px; font: inherit; font-size: var(--fs-xs); color: var(--text); background: var(--panel2); border: 1px solid var(--line2); border-radius: var(--radius-sm); padding: 3px 8px; }
+.lv-bim-azioni { position: sticky; top: 0; z-index: 2; background: var(--panel); padding: 3px 8px; border: 1px dashed var(--line2); border-radius: var(--radius-sm); font-size: var(--fs-xs); color: var(--muted); min-height: 30px; }
 .lv-bim-azioni.is-on { border: 1px solid var(--accent); background: color-mix(in srgb, var(--accent) 8%, var(--panel)); color: var(--text); }
-.lv-bim-azioni > span { flex: 1 1 auto; }
+.lv-bim-azioni-testo { flex: 1 1 auto; display: inline-flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; min-width: 0; }
+.lv-bim-dest { color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .lv-bim-avvisi { color: var(--warn); }
 .lv-bim-tab td { vertical-align: middle; }
 .lv-bim-tab td:nth-child(1) { width: 22px; }
-.lv-bim-tab td:nth-child(2) { width: auto; min-width: 240px; }
+.lv-bim-tab td:nth-child(2) { width: auto; min-width: 180px; }
 .lv-bim-tab .lv-bim-apri { margin-right: 4px; }
-.lv-bim-tab tr.lv-bim-gruppo > td { border-top: 1px solid var(--line2); padding-top: 5px; padding-bottom: 5px; }
+.lv-bim-tab tr.lv-bim-gruppo > td { border-top: 1px solid var(--line2); padding-top: 3px; padding-bottom: 3px; }
+.lv-bim-tab td, .lv-bim-tab th { padding-top: 2px; padding-bottom: 2px; }
 .lv-bim-tab tr.lv-bim-riga.is-fatto > td { color: var(--muted); }
 .lv-bim-tab tr.lv-bim-riga.is-parziale > td:first-child { box-shadow: inset 3px 0 0 color-mix(in srgb, var(--warn) 80%, transparent); }
 .lv-bim-apri { width: 20px; height: 20px; font-size: var(--fs-xs); }
@@ -266,10 +276,8 @@ tr.lv-voce:hover .lv-voce-az, tr.lv-voce:focus-within .lv-voce-az { visibility: 
 .lv-bim-parte { color: var(--text); }
 .lv-bim-piani { color: var(--muted); }
 .lv-bim-tab tr.lv-bim-riga > td:nth-child(3) { white-space: nowrap; }
-.lv-bim-memoria { display: flex; flex-direction: column; gap: 8px; padding: 8px 10px; border: 1px solid var(--line2); border-radius: var(--radius-sm); }
-.lv-bim-memoria > summary { cursor: pointer; font-size: var(--fs-sm); color: var(--text); }
-.lv-bim-memoria[open] > summary { margin-bottom: 6px; }
-.lv-bim-memoria > * + * { margin-top: 6px; }
+.lv-bim-memoria { display: flex; flex-direction: column; gap: 6px; padding: 6px 10px; border: 1px solid var(--line2); border-radius: var(--radius-sm); }
+.lv-bim-memoria > p { margin: 0; }
 .lv-bim-prop td { vertical-align: top; }
 .lv-bim-lista { margin: 4px 0 8px; padding-left: 18px; font-size: var(--fs-sm); }
 /* La vista 3D del modello: la tela (three.js) la rimette visore-bim.ts in .lv-bim-3d-posto a ogni ridisegno. */

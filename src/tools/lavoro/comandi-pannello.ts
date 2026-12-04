@@ -7,6 +7,7 @@ import { leggiCampo } from '../../shared/compositore/misure-edit'
 import { type Articolo, type Lavoro, cambiaArticoloVoci, copiaVoci, aggiungiRigaAnalisi, aggiungiVoce, contratto, modificaArticolo, modificaRigaAvanzamento, modificaVoce, registraPrezzario, rigaDi, sigla, tipoDaVoce, voceDaArticolo } from '../../shared/lavoro'
 import { aggiornaRighePrezzario, fileArchivio, ricordaUltimo, salvaPrezzario, togliPrezzario, ultimoPrezzario } from '../../shared/prezzari/archivio'
 import { caricaPrezzario, cercaNelPrezzario, prezzariDisponibili } from '../../shared/prezzari/carica'
+import { articoloDaRiga } from '../../shared/prezzari/cerca-codici'
 import { ordinaTrovate } from '../../shared/prezzari/cerca-simile'
 import { type LibXlsx, leggiPrezzarioFile } from '../../shared/prezzari/leggi-file'
 import { parseProgettoQuadra } from '../../shared/progetto-quadra'
@@ -185,12 +186,7 @@ export async function lvPzModificaArticolo(artId: string): Promise<void> {
 export function lvPzDaPrezzario(i: number): void {
   const x = pz.trovate[i]; if (!x) return
   const p = pz.prezzari.find((y) => y.id === pz.prezzario)
-  prendi({
-    codice: x.codice || '', descrizione: (x.desc_short || x.declaratoria || '').trim(),
-    ...(x.declaratoria && x.declaratoria !== x.desc_short ? { estesa: x.declaratoria } : {}),
-    um: x.um || '', prezzo: Number.isFinite(x.prezzo) ? x.prezzo : null, origine: 'prezzario', ...(pz.prezzario ? { prezzario: pz.prezzario } : {}),
-    ...(x.ru ? { incMdo: x.ru } : {}),
-  }, p ? { id: p.id, nome: p.nome, ...(p.regione ? { regione: p.regione } : {}), ...(p.anno ? { anno: p.anno } : {}) } : undefined)
+  prendi(articoloDaRiga(x, pz.prezzario || undefined), p ? { id: p.id, nome: p.nome, ...(p.regione ? { regione: p.regione } : {}), ...(p.anno ? { anno: p.anno } : {}) } : undefined)
 }
 
 /* Un altro lavoro, aperto da file: se ne prendono gli articoli. */

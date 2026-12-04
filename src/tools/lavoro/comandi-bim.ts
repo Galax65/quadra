@@ -11,11 +11,14 @@ import {
   type DaRiprendere, type MetodoMisura, type ModelloBim, type OpzioniSimili, type RifBim,
 } from '../../shared/bim/modello'
 import {
-  type Articolo, type Lavoro, type Revisione, aggiungiVoce, eliminaVoce, revisione, conRevisioneAperta, modificaVoce, registraPrezzario, risolviRichiami, sigla, voceDaArticolo,
+  type Articolo, type Lavoro, type Revisione, aggiungiArticolo, aggiungiVoce, eliminaVoce, revisione, conRevisioneAperta, modificaVoce, registraPrezzario, risolviRichiami, sigla, voceDaArticolo,
 } from '../../shared/lavoro'
 import { corpoModello, filtriAttivi, filtroVista, nuovaVistaBim, paginaModello, type DatiPaginaBim, type VistaBim } from './bim-pagina'
 import * as visore from './visore-bim'
 import { salvaFile } from '../../shared/ui/scarica'
+import { caricaPrezzario, prezzariDisponibili } from '../../shared/prezzari/carica'
+import { articoloDaRiga, cercaCodici, ordinePrezzari, type CodiceTrovato } from '../../shared/prezzari/cerca-codici'
+import { ultimoPrezzario } from '../../shared/prezzari/archivio'
 import type { MisurazioneRiga } from '../../shared/compositore/misurazioni'
 import { openModal } from '../../shared/ui/components/modal'
 import { campo, finestra, scelta as sceltaHtml } from './finestre'
@@ -67,6 +70,7 @@ export function lvBimCategoria(c: string): void { vistaBim.categoria = c as Vist
 export function lvBimStato(x: string): void { vistaBim.stato = x; render() }
 export function lvBimNome(x: string): void { vistaBim.nome = x; render() }
 export function lvBimMateriale(x: string): void { vistaBim.materiale = x; render() }
+export function lvBimMemoria(): void { vistaBim.memoria = !vistaBim.memoria; render() }
 export function lvBimFiltriVia(): void { Object.assign(vistaBim, { piano: '', categoria: '', stato: '', nome: '', materiale: '' }); render() }
 export function lvBimSoloNon(on: boolean): void { vistaBim.soloNonComputati = on; render() }
 let _cercaT: number | undefined
@@ -650,10 +654,12 @@ export function lvBimSalvaIfc(): void {
 
 /**
  * RIPRENDI IL LAVORO: le voci memorizzate nel modello che il computo aperto
- * non ha. Ogni articolo si cerca per codice nell'elenco della revisione; le
- * righe si aggiungono alla voce di quell'articolo già misurata dal modello con
- * lo stesso metodo, o a una voce nuova. I codici che l'elenco non ha si
- * elencano: l'articolo va prima portato nell'elenco (niente prezzi inventati).
+ * non ha. Ogni articolo si cerca per codice nell'elenco della revisione; i
+ * codici che l'elenco non ha si cercano nei PREZZARI di Quadra (prima quelli
+ * già usati nel lavoro) e, confermando, entrano nell'elenco con il prezzo del
+ * prezzario. Le righe si aggiungono alla voce di quell'articolo già misurata
+ * dal modello con lo stesso metodo, o a una voce nuova. I codici che non sono
+ * in nessun prezzario si elencano e restano fuori (niente prezzi inventati).
  */
 export async function lvBimRiprendi(): Promise<void> {
   const m = L.bim; const r = revAperta()
@@ -661,33 +667,63 @@ export async function lvBimRiprendi(): Promise<void> {
   if (!r) { toast('Per riprendere le voci serve un computo in lavorazione (o una perizia in bozza)'); return }
   const gruppi = daRiprendere(m, misurati())
   if (!gruppi.length) { toast('Il computo ha già tutte le voci memorizzate nel modello'); return }
-  const art = (c: string) => r.articoli.find((a) => a.codice.trim() === c.trim())
-  const si = gruppi.filter((g) => art(g.codice)), no = gruppi.filter((g) => !art(g.codice))
+  const inElenco = (c: string) => r.articoli.find((a) => a.codice.trim() === c.trim())
+  const mancanti = [...new Set(gruppi.filter((g) => !inElenco(g.codice)).map((g) => g.codice))]
+  // i codici che l'elenco non ha: nei prezzari
+  let trovati = new Map<string, CodiceTrovato>()
+  if (mancanti.length) {
+    toast(`Cerco ${mancanti.length === 1 ? 'il codice' : `${mancanti.length} codici`} nei prezzari…`, 60_000)
+    try {
+      const tutti = await prezzariDisponibili()
+      trovati = await cercaCodici(mancanti, ordinePrezzari(tutti, L.prezzari.map((p) => p.id), ultimoPrezzario() ? `arc:${ultimoPrezzario()}` : null), caricaPrezzario)
+    } catch { /* senza prezzari si va avanti con l'elenco */ }
+    toast(trovati.size ? `${trovati.size} di ${mancanti.length} codici trovati nei prezzari` : 'Nessuno dei codici mancanti è nei prezzari di Quadra', 3000)
+  }
+  const si = gruppi.filter((g) => inElenco(g.codice)), daPrezzario = gruppi.filter((g) => !inElenco(g.codice) && trovati.has(g.codice))
+  const no = gruppi.filter((g) => !inElenco(g.codice) && !trovati.has(g.codice))
   const riga = (g: DaRiprendere): string => `<li><b>${esc(g.codice)}</b> · ${esc(metodo(g.metodo)?.etichetta ?? g.metodo)}${g.k ? ` × ${g.k.toLocaleString('it-IT')}` : ''}${g.nota ? ` (${esc(g.nota)})` : ''} · ${g.rifs.length} ${g.rifs.length === 1 ? 'elemento' : 'elementi'}</li>`
+  const portati = [...new Set(daPrezzario.map((g) => g.codice))].map((c) => ({ c, t: trovati.get(c)! }))
+  const prezzo = (x: number | null | undefined): string => (x == null || !Number.isFinite(x) ? '—' : `€ ${x.toLocaleString('it-IT', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`)
   const ok = await openModal({
     title: 'Riprendi le voci dal modello',
     body: Object.assign(document.createElement('div'), { className: 'lv-form', innerHTML: `
       <p class="lv-nota">Il modello porta voci assegnate che ${esc(sigla(r.numero))} non ha: le righe di misura si aggiungono, con le quantità lette adesso.</p>
-      ${si.length ? `<ul class="lv-bim-lista">${si.map(riga).join('')}</ul>` : ''}
-      ${no.length ? `<p class="lv-nota">Non sono nell'elenco prezzi di ${esc(sigla(r.numero))}, e restano fuori finché non ce li porti:</p><ul class="lv-bim-lista">${no.map(riga).join('')}</ul>` : ''}` }),
-    actions: [{ label: 'Annulla', variant: 'ghost', value: false }, ...(si.length ? [{ label: 'Riprendi', variant: 'accent' as const, value: true }] : [])],
+      ${si.length ? `<p class="lv-nota">Già nell'elenco prezzi:</p><ul class="lv-bim-lista">${si.map(riga).join('')}</ul>` : ''}
+      ${portati.length ? `<p class="lv-nota">Non sono nell'elenco prezzi, ma sono nei prezzari: entrano nell'elenco con il prezzo del prezzario.</p>
+        <ul class="lv-bim-lista">${portati.map(({ c, t }) => `<li><b>${esc(c)}</b> · ${esc(t.prezzario.nome)} · ${esc(t.riga.um || '—')} · ${prezzo(t.riga.prezzo)} · ${esc((t.riga.desc_short || t.riga.declaratoria || '').trim().slice(0, 80))}</li>`).join('')}</ul>
+        <ul class="lv-bim-lista">${daPrezzario.map(riga).join('')}</ul>` : ''}
+      ${no.length ? `<p class="lv-nota">Non sono né nell'elenco prezzi di ${esc(sigla(r.numero))} né nei prezzari di Quadra (prezzi personali?): restano fuori finché non li porti nell'elenco.</p><ul class="lv-bim-lista">${no.map(riga).join('')}</ul>` : ''}` }),
+    actions: [{ label: 'Annulla', variant: 'ghost', value: false },
+      ...(si.length || portati.length ? [{ label: portati.length ? `Porta ${portati.length === 1 ? 'l\'articolo' : `i ${portati.length} articoli`} e riprendi` : 'Riprendi', variant: 'accent' as const, value: true }] : [])],
   })
   if (ok !== true) return
+  const daFare = [...si, ...daPrezzario]
   // le righe si preparano prima: il messaggio dice quante sono
-  const piano = si.map((g) => ({ a: art(g.codice)!, metodo: g.metodo, k: g.k ?? 1, rr: righeDaModello(m, g.rifs, g.metodo, { ...(g.k ? { k: g.k } : {}), ...(g.nota ? { nota: g.nota } : {}) }).righe })).filter((x) => x.rr.length)
+  const piano = daFare.map((g) => ({ codice: g.codice, metodo: g.metodo, k: g.k ?? 1, rr: righeDaModello(m, g.rifs, g.metodo, { ...(g.k ? { k: g.k } : {}), ...(g.nota ? { nota: g.nota } : {}) }).righe })).filter((x) => x.rr.length)
   const righe = piano.reduce((t, x) => t + x.rr.length, 0)
-  const vociDi = (rv: Revisione, x: (typeof piano)[number]) => rv.voci.find((y) => y.articolo === x.a.id && y.misure.some((z) => z.bim?.metodo === x.metodo && correttivoRiga(z) === x.k))
-  const nuove = piano.filter((x) => !vociDi(r, x)).length
+  // le voci nuove: per articolo, metodo e correttivo che il computo non misura ancora così
+  const nuove = new Set(piano.filter((p) => {
+    const a = r.articoli.find((y) => y.codice.trim() === p.codice.trim())
+    return !a || !r.voci.some((y) => y.articolo === a.id && y.misure.some((z) => z.bim?.metodo === p.metodo && correttivoRiga(z) === p.k))
+  }).map((p) => `${p.codice}|${p.metodo}|${p.k}`)).size
   aggiorna((l) => {
     let x = l
+    // gli articoli dai prezzari entrano nell'elenco (e il prezzario fra quelli del lavoro)
+    for (const { c, t } of portati) {
+      const p = t.prezzario
+      x = registraPrezzario(x, { id: p.id, nome: p.nome, ...(p.regione ? { regione: p.regione } : {}), ...(p.anno ? { anno: p.anno } : {}) })
+      x = aggiungiArticolo(x, r.id, { ...articoloDaRiga(t.riga, p.id), codice: t.riga.codice || c }).lavoro
+    }
     for (const p of piano) {
-      const { a, rr } = p
       const rv = x.revisioni.find((y) => y.id === r.id)!
-      const v = vociDi(rv, p)
-      if (v) x = modificaVoce(x, r.id, v.id, { misure: [...v.misure, ...rr] })
-      else { const n = aggiungiVoce(x, r.id, { articolo: a.id }); x = modificaVoce(n.lavoro, r.id, n.id, { misure: rr }) }
+      const a = rv.articoli.find((y) => y.codice.trim() === p.codice.trim())
+      if (!a) continue
+      const v = rv.voci.find((y) => y.articolo === a.id && y.misure.some((z) => z.bim?.metodo === p.metodo && correttivoRiga(z) === p.k))
+      if (v) x = modificaVoce(x, r.id, v.id, { misure: [...v.misure, ...p.rr] })
+      else { const n = aggiungiVoce(x, r.id, { articolo: a.id }); x = modificaVoce(n.lavoro, r.id, n.id, { misure: p.rr }) }
     }
     return x
-  }, `Riprese ${righe} righe di misura${nuove ? `, ${nuove} voci nuove` : ''}${no.length ? ` · ${no.length} codici non sono nell'elenco` : ''}`)
+  }, `${righe === 1 ? 'Ripresa 1 riga' : `Riprese ${righe} righe`} di misura${nuove ? `, ${nuove === 1 ? '1 voce nuova' : `${nuove} voci nuove`}` : ''}${portati.length ? ` · ${portati.length === 1 ? '1 articolo portato' : `${portati.length} articoli portati`} dai prezzari nell'elenco` : ''}${no.length ? ` · ${no.length === 1 ? '1 codice non trovato' : `${no.length} codici non trovati`}` : ''}`)
   scriviDopo()
 }
+
