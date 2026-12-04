@@ -28,9 +28,27 @@ export interface VistaBim {
   sel: Set<string>
   /** I gruppi e gli elementi aperti (per vederne le righe o gli strati). */
   aperti: Set<string>
+  /** La vista 3D: aperta, colori (per stato del computo o quelli del file), isola le cose scelte, taglio orizzontale 0–100. */
+  d3: { aperta: boolean; colori: 'stato' | 'originali'; isola: boolean; taglio: number }
 }
 
-export const nuovaVistaBim = (): VistaBim => ({ modo: 'materiali', piano: '', categoria: '', soloNonComputati: false, q: '', sel: new Set(), aperti: new Set() })
+export const nuovaVistaBim = (): VistaBim => ({
+  modo: 'materiali', piano: '', categoria: '', soloNonComputati: false, q: '', sel: new Set(), aperti: new Set(),
+  d3: { aperta: false, colori: 'stato', isola: false, taglio: 100 },
+})
+
+/** Com'è la geometria della vista 3D (visore-bim.ts). */
+export interface StatoVisorePagina {
+  /** La geometria è disegnata. */
+  pronto: boolean
+  inCorso: boolean
+  /** Il file IFC della geometria. */
+  nome?: string
+  /** Pezzi disegnati, e quanti di essi sono elementi del modello letto. */
+  pezzi: number
+  collegati: number
+  errore?: string
+}
 
 const esc = (s: unknown): string => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c] as string))
 const q = (s: string): string => `'${String(s).replace(/\\/g, '\\\\').replace(/'/g, "\\'").replace(/\n/g, '\\n')}'`
@@ -80,6 +98,8 @@ export interface DatiPaginaBim {
   inAssegnazione: number
   /** Le voci memorizzate nel modello che il computo non ha (da riprendere). */
   daRiprendere: DaRiprendere[]
+  /** La geometria della vista 3D (assente nei test che non la guardano). */
+  visore?: StatoVisorePagina
 }
 
 /** La tabella sotto i filtri: la ricerca ridisegna solo questa, non la pagina. */
@@ -95,6 +115,7 @@ export function paginaModello(l: Lavoro, d: DatiPaginaBim): string {
     ${d.archicad ? bottone('⟳ Leggi da Archicad', 'lvBimArchicad()', 'Dal progetto aperto in Archicad, senza esportare: elementi, strati, quantità e piano («Piano Ospite»)', m ? 'ghost' : 'accent') : ''}
     ${m && d.archicad ? bottone('⊙ Selezione di Archicad', 'lvBimSelezioneArchicad()', 'Spunta qui gli elementi selezionati adesso in Archicad') : ''}
     ${m ? bottone('⟳ Aggiorna il computo dal modello', 'lvBimAggiorna()', 'Le righe di misura nate dal modello rileggono le quantità (quelle scritte a mano non si toccano)') : ''}
+    ${m ? `<button class="ehb-btn ehb-btn--sm ehb-btn--ghost${v.d3.aperta ? ' is-on' : ''}" aria-pressed="${v.d3.aperta}" onclick="lvBim3d()" title="Il modello in 3D, colorato secondo il computo: un clic su un elemento lo spunta">◫ Vista 3D</button>` : ''}
   </div>`
   if (!m) {
     return pagina('Modello BIM', 'nessun modello letto', `<section class="lv-ct">
@@ -128,10 +149,51 @@ export function paginaModello(l: Lavoro, d: DatiPaginaBim): string {
   </div>`
   const memoria = sezioneMemoria(l, d)
   const corpo = `<div id="lv-bim-corpo">${corpoModello(l, d)}</div>`
+  const tre = v.d3.aperta ? vista3d(m.fonte, d) : ''
   const avvisi = m.avvisi?.length ? `<p class="lv-nota lv-bim-avvisi">⚠ ${m.avvisi.map(esc).join(' · ')}</p>` : ''
   const letto = new Date(m.letto)
   return pagina('Modello BIM', `${m.fonte === 'archicad' ? 'Archicad' : 'IFC'} · ${esc(m.nome)} · ${m.elementi.length} elementi · letto il ${letto.toLocaleDateString('it-IT')} alle ${letto.toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' })}`, `
-    <section class="lv-ct">${fonti}${avvisi}${memoria}${strumenti}${azioni}${corpo}</section>`)
+    <section class="lv-ct">${fonti}${avvisi}${memoria}${strumenti}${tre}${azioni}${corpo}</section>`)
+}
+
+/* ── La vista 3D ──────────────────────────────────────────────────────── */
+
+/**
+ * La barra e il posto della vista 3D. La tela (three.js) non è in questo HTML:
+ * visore-bim.ts la rimette in #lv-bim-3d-posto dopo ogni ridisegno.
+ */
+function vista3d(fonte: 'ifc' | 'archicad', d: DatiPaginaBim): string {
+  const s = d.visore ?? { pronto: false, inCorso: false, pezzi: 0, collegati: 0 }
+  const t = d.vista.d3
+  const apri = bottone(s.pronto ? '⇩ Un altro file IFC…' : '⇩ Apri il file IFC per la vista 3D…', 'lvBim3dApri()',
+    'Solo per la geometria: il modello del computo non cambia. Gli elementi si riconoscono dal GUID (con Archicad, dall\'ID IFC che porta il GUID di Archicad)', s.pronto ? 'ghost' : 'accent')
+  if (s.inCorso) return `<div class="lv-bim-3d"><p class="lv-nota">Lettura della geometria${s.nome ? ` di ${esc(s.nome)}` : ''}…</p></div>`
+  if (!s.pronto) {
+    const perche = fonte === 'archicad'
+      ? 'Il modello viene da Archicad: per la vista 3D si apre un IFC esportato dallo stesso progetto.'
+      : 'Il lavoro salvato conserva elementi e quantità, non la geometria: per la vista 3D si riapre il file IFC.'
+    return `<div class="lv-bim-3d"><p class="lv-nota">${perche}${s.errore ? ` <span class="lv-bim-avvisi">⚠ ${esc(s.errore)}</span>` : ''}</p><div class="lv-bim-fonti">${apri}</div></div>`
+  }
+  const nSel = d.vista.sel.size
+  const leggenda = (['computato', 'parziale', 'da computare', 'scelto'] as const)
+    .map((k) => `<span class="lv-bim-3d-leg"><i class="lv-bim-3d-col lv-bim-3d-col--${k.replace(' ', '-')}"></i>${k === 'parziale' ? 'in parte' : k}</span>`).join('')
+  const pocoCollegati = s.pezzi && s.collegati < s.pezzi / 2
+    ? ` <span class="lv-bim-avvisi" title="Gli elementi del file si riconoscono dal GUID: è lo stesso modello letto per il computo?">⚠ solo ${s.collegati} di ${s.pezzi} pezzi sono elementi del modello letto</span>` : ''
+  return `<div class="lv-bim-3d">
+    <div class="lv-bim-3d-barra">
+      ${bottone('⌂ Tutto', 'lvBim3dInquadra(false)', 'Inquadra tutto quello che si vede (doppio clic su un elemento: inquadra quello)')}
+      ${bottone('◎ Scelti', 'lvBim3dInquadra(true)', 'Inquadra le cose spuntate')}
+      ${bottone('⬒ Pianta', "lvBim3dVista('alto')", 'Vista dall\'alto')}
+      ${bottone('◇ Assonometria', "lvBim3dVista('assonometria')", 'Vista assonometrica')}
+      <label class="lv-bim-campo" title="Si vedono solo le cose spuntate"><input type="checkbox"${t.isola ? ' checked' : ''}${nSel ? '' : ' disabled'} onchange="lvBim3dIsola(this.checked)"> solo i scelti</label>
+      <label class="lv-bim-campo">Colori <select onchange="lvBim3dColori(this.value)"><option value="stato"${t.colori === 'stato' ? ' selected' : ''}>del computo</option><option value="originali"${t.colori === 'originali' ? ' selected' : ''}>del modello</option></select></label>
+      <label class="lv-bim-campo" title="Un piano orizzontale che taglia il modello: a destra niente taglio">Taglio <input type="range" min="0" max="100" step="1" value="${t.taglio}" oninput="lvBim3dTaglio(this.value)" aria-label="Altezza del piano di taglio"></label>
+      ${bottone('⇩ Immagine', 'lvBim3dImmagine()', 'Salva la vista com\'è adesso (PNG)')}
+      ${apri}
+    </div>
+    <div class="lv-bim-3d-info">${t.colori === 'stato' ? leggenda : ''}<span class="lv-bim-nulla">${esc(s.nome ?? '')} · ${s.collegati} di ${s.pezzi} pezzi collegati al modello · clic: spunta · doppio clic: inquadra</span>${pocoCollegati}</div>
+    <div id="lv-bim-3d-posto" class="lv-bim-3d-posto"></div>
+  </div>`
 }
 
 const destinazione_ = (r: Revisione): string => `${r.tipo === 'perizia' ? r.nome || 'Perizia' : r.nome || 'Computo'} ${sigla(r.numero)}`

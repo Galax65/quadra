@@ -81,6 +81,7 @@ in formato XPWE e un **modello IFC** di una piccola casa (tutti con dati inventa
 5. Sotto COMPUTO, **Modello BIM → ⇩ Apri un file IFC…** → `Modello-dimostrativo.ifc`: spunta
    un materiale (per esempio *Laterizio portante*), **＋ Assegna una voce…** e scegli un
    articolo dall'elenco prezzi a destra. Le righe di misura nascono dal modello.
+   **◫ Vista 3D** mostra la casa colorata secondo il computo: un clic su un elemento lo spunta.
 
 ![Il SAL n. 2 del lavoro dimostrativo: eseguito a tutto il SAL, quantità di contratto, importi lordi e al netto del ribasso](Docs/screenshots/lavoro-sal.png)
 
@@ -159,8 +160,16 @@ completa è dentro il programma: il pulsante **?** nella barra di Lavoro, o **F1
   del file IFC) e riprendere in un altro computo; con le sostituzioni grafiche di Archicad si
   colorano gli elementi computati, quelli da computare e quelli a cui si sta assegnando una voce.
   Nessuna quantità inventata: se il modello non la dà, la riga non nasce.
+- **Vista 3D** del modello, dentro Quadra: gli elementi colorati secondo il computo (computati,
+  in parte, da computare, scelti), con gli stessi filtri della pagina (piano, tipo, solo non
+  computati). Un clic su un elemento lo spunta come nella tabella, e quello che si spunta nella
+  tabella si accende nel modello; poi «solo i scelti», un piano di taglio orizzontale, i colori
+  dei materiali del file e l'immagine della vista. La geometria viene dal file IFC (anche per un
+  modello letto da Archicad: si apre un IFC esportato dallo stesso progetto).
 
 ![La pagina Modello BIM: i materiali del modello dimostrativo con gli elementi a cui appartengono, area, volume, stato del computo e voci assegnate](Docs/screenshots/modello-bim.png)
+
+![La vista 3D del modello dimostrativo: in verde gli strati computati, in arancio i materiali scelti, in grigio quello che resta da computare](Docs/screenshots/modello-3d.png)
 
 ![La finestra «come si misura»: il volume del calcestruzzo per un correttivo di 100 kg di ferro per m³](Docs/screenshots/modello-misura.png)
 

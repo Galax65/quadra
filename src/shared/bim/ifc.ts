@@ -147,7 +147,19 @@ const norm = (s: string): string => s.toLowerCase().replace(/[^a-z0-9]/g, '')
 
 const GUID_ARCHICAD = /^[0-9A-F]{8}-[0-9A-F]{4}-[0-9A-F]{4}-[0-9A-F]{4}-[0-9A-F]{12}$/i
 
-export function leggiIfc(testo: string, nomeFile = 'modello.ifc'): ModelloBim {
+/**
+ * Per il visore 3D: l'entità del file che porta la geometria (#id) → l'elemento
+ * del modello (guid) e, per le parti di un elemento composto, lo strato.
+ * Le entità figlie che non sono strati (pezzi di un assieme, rampe di una
+ * scala…) portano all'elemento che le contiene.
+ */
+export type MappaGeometria = Map<number, { guid: string; strato?: string }>
+
+/**
+ * @param geometria se c'è, si riempie con la mappa per il visore 3D (stesse
+ *   regole della lettura: stesso GUID, stesse chiavi degli strati).
+ */
+export function leggiIfc(testo: string, nomeFile = 'modello.ifc', geometria?: MappaGeometria): ModelloBim {
   const E = leggiStep(testo)
   const args = (id: number): Val[] => {
     const e = E.get(id); if (!e) return []
@@ -267,6 +279,8 @@ export function leggiIfc(testo: string, nomeFile = 'modello.ifc'): ModelloBim {
     const globalId = testoDi(a[0])
     const nomeIfc = testoDi(a[2])
     const tag = e.tipo === 'IFCSPACE' ? '' : testoDi(a[7])
+    const guidElemento = GUID_ARCHICAD.test(tag) ? tag.toUpperCase() : globalId
+    geometria?.set(id, { guid: guidElemento })
     const pr = proprieta(id)
     const qs = quantita(id)
     const q: ElementoBim['q'] = {}
@@ -304,6 +318,7 @@ export function leggiIfc(testo: string, nomeFile = 'modello.ifc'): ModelloBim {
         if (area !== undefined) sq.area = arrotonda(area)
         if (vol !== undefined) sq.volume = arrotonda(vol)
         if (sp !== undefined) sq.spessore = arrotonda(sp)
+        geometria?.set(x, { guid: guidElemento, strato: chiavi[i]! })
         return { chiave: chiavi[i]!, materiale: mats[i]!, q: sq }
       })
     } else {
@@ -326,10 +341,20 @@ export function leggiIfc(testo: string, nomeFile = 'modello.ifc'): ModelloBim {
     const stato0 = pr.get('Renovation Status') || pr.get('Stato Ristrutturazione') || pr.get('Status') || ''
     const stato = STATO[stato0.toLowerCase()] ?? (stato0 || undefined)
     elementi.push({
-      guid: GUID_ARCHICAD.test(tag) ? tag.toUpperCase() : globalId,
+      guid: guidElemento,
       id: e.tipo === 'IFCSPACE' ? [nomeIfc, testoDi(a[7])].filter(Boolean).join(' ') : nomeIfc || globalId,
       categoria, tipo: e.tipo, nome, piano: p, ...(stato ? { stato } : {}), q, strati, ...(assegnazioni.length ? { assegnazioni } : {}),
     })
+  }
+  if (geometria) {
+    // le entità figlie (anche di più livelli) che non sono strati: all'elemento che le contiene
+    for (const x of genitore.keys()) {
+      if (geometria.has(x)) continue
+      let g = genitore.get(x); let passi = 0
+      while (g !== undefined && !geometria.has(g) && passi++ < 20) g = genitore.get(g)
+      const d = g !== undefined ? geometria.get(g) : undefined
+      if (d) geometria.set(x, { guid: d.guid })
+    }
   }
   const avvisi: string[] = []
   if (senzaPiano) avvisi.push(`${senzaPiano} elementi senza piano`)

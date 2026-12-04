@@ -269,3 +269,21 @@ tr.lv-voce:hover .lv-voce-az, tr.lv-voce:focus-within .lv-voce-az { visibility: 
 .lv-bim-memoria > * + * { margin-top: 6px; }
 .lv-bim-prop td { vertical-align: top; }
 .lv-bim-lista { margin: 4px 0 8px; padding-left: 18px; font-size: var(--fs-sm); }
+/* La vista 3D del modello: la tela (three.js) la rimette visore-bim.ts in .lv-bim-3d-posto a ogni ridisegno. */
+.lv-bim-3d { display: flex; flex-direction: column; gap: 6px; padding: 8px 10px; border: 1px solid var(--line2); border-radius: var(--radius-sm); }
+.lv-bim-3d-barra, .lv-bim-3d-info { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.lv-bim-3d-info { font-size: var(--fs-xs); color: var(--muted); }
+.lv-bim-3d-barra input[type="range"] { width: 120px; accent-color: var(--accent); }
+.lv-bim-3d-posto { position: relative; height: 48vh; min-height: 260px; resize: vertical; overflow: hidden; border-radius: var(--radius-sm); background: var(--panel2); }
+.lv-bim-3d-tela { position: absolute; inset: 0; }
+.lv-bim-3d-tela > canvas { display: block; width: 100%; height: 100%; outline: none; touch-action: none; }
+.lv-bim-3d-cartellino { position: absolute; z-index: 3; max-width: 260px; padding: 6px 8px; border: 1px solid var(--line2); border-radius: var(--radius-sm); background: var(--panel); color: var(--text); font-size: var(--fs-xs); box-shadow: var(--shadow-1); pointer-events: none; }
+.lv-bim-3d-cartellino > div { color: var(--muted); }
+.lv-bim-3d-leg { display: inline-flex; align-items: center; gap: 4px; }
+.lv-bim-3d-col { display: inline-block; width: 10px; height: 10px; border-radius: 2px; }
+.lv-bim-3d-col { border: 1px solid var(--line2); }
+/* i colori veri li scrive visore-bim.ts (--lv-3d-…), uguali a quelli della tela; qui quelli di riserva */
+.lv-bim-3d-col--computato { background: var(--lv-3d-computato, var(--accent)); }
+.lv-bim-3d-col--parziale { background: var(--lv-3d-parziale, color-mix(in srgb, var(--accent) 45%, var(--muted))); }
+.lv-bim-3d-col--da-computare { background: var(--lv-3d-da-computare, var(--muted)); }
+.lv-bim-3d-col--scelto { background: var(--lv-3d-scelto, var(--warn)); }
