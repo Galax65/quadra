@@ -276,16 +276,24 @@ export function pianiDi(m: ModelloBim): string[] {
   return [...new Set(m.elementi.map((e) => e.piano || '(senza piano)'))]
 }
 
+/** I tipi di elemento del modello (su un piano, se dato), nell'ordine di NOME_CATEGORIA; `conStrati` solo quelli che hanno strati. */
+export function categorieDiModello(m: ModelloBim, piano?: string, conStrati = false): CategoriaBim[] {
+  const ci = new Set(m.elementi.filter((e) => (!piano || (e.piano || '(senza piano)') === piano) && (!conStrati || e.strati.length)).map((e) => e.categoria))
+  return (Object.keys(NOME_CATEGORIA) as CategoriaBim[]).filter((c) => ci.has(c))
+}
+
 const arrotonda = (x: number): number => Math.round(x * 1e6) / 1e6
 /** Le misure del computo hanno due decimali, come quelle scritte a mano (e la quantità della riga è il loro prodotto). */
 const misura = (x: number): number => Math.round(Number((x * 100).toPrecision(15))) / 100
 
 export interface GruppoMateriale { materiale: string; rifs: RifBim[]; area: number; volume: number; piani: string[] }
 /** Gli strati di tutto il modello, raggruppati per materiale (per assegnare una voce «a un materiale»). */
-export function gruppiMateriali(m: ModelloBim, piano?: string): GruppoMateriale[] {
+/** Gli strati raggruppati per materiale; con `piano` e `categoria` solo quelli degli elementi di quel piano e di quel tipo. */
+export function gruppiMateriali(m: ModelloBim, piano?: string, categoria?: CategoriaBim): GruppoMateriale[] {
   const g = new Map<string, GruppoMateriale>()
   for (const e of m.elementi) {
     if (piano && (e.piano || '(senza piano)') !== piano) continue
+    if (categoria && e.categoria !== categoria) continue
     for (const s of e.strati) {
       const x = g.get(s.materiale) ?? { materiale: s.materiale, rifs: [], area: 0, volume: 0, piani: [] }
       x.rifs.push({ guid: e.guid, strato: s.chiave })
@@ -300,10 +308,11 @@ export function gruppiMateriali(m: ModelloBim, piano?: string): GruppoMateriale[
 
 export interface GruppoElementi { categoria: CategoriaBim; nome: string; elementi: ElementoBim[] }
 /** Gli elementi raggruppati per categoria e per ciò che li descrive (struttura composta, oggetto…). */
-export function gruppiElementi(m: ModelloBim, piano?: string): GruppoElementi[] {
+export function gruppiElementi(m: ModelloBim, piano?: string, categoria?: CategoriaBim): GruppoElementi[] {
   const g = new Map<string, GruppoElementi>()
   for (const e of m.elementi) {
     if (piano && (e.piano || '(senza piano)') !== piano) continue
+    if (categoria && e.categoria !== categoria) continue
     const k = `${e.categoria}\u0000${e.nome}`
     const x = g.get(k) ?? { categoria: e.categoria, nome: e.nome || '(senza nome)', elementi: [] }
     x.elementi.push(e); g.set(k, x)

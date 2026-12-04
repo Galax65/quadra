@@ -141,7 +141,8 @@ completa è dentro il programma: il pulsante **?** nella barra di Lavoro, o **F1
 - Il modello arriva da un **file IFC** (da qualunque programma BIM) o **direttamente da
   Archicad 29**, collegato mentre è aperto, senza esportare niente. Nella pagina *Modello BIM*
   si vedono gli elementi **per materiali** (gli strati di muri, solai e coperture, raggruppati
-  per materiale, con gli elementi a cui appartengono) o **per elementi**, filtrati per piano,
+  per materiale, con gli elementi a cui appartengono) o **per elementi**, filtrati per piano e per tipo
+  (per esempio il calcestruzzo dei soli pilastri dell'interrato),
   e per ciascuno se è già computato e con quali voci.
 - Si spuntano elementi, strati o materiali interi e si assegna una voce dell'elenco prezzi: si
   sceglie **come si misura** (superficie o volume dello strato, lunghezza, altezza, perimetro

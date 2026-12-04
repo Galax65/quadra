@@ -7,7 +7,7 @@ import {
   assegnazioniDaComputo, codificaAssegnazioni, daRiprendere, leggiAssegnazioni, statoElemento,
   colonneMetodo, correttivoRiga, metodiFattore, metodo,
   aggiornaDaModello, chiaviStrati, computato, dimensioneUm, gruppiElementi, gruppiMateriali, metodiPer,
-  misuratoDa, pianiDi, quantitaDi, righeDaModello, type ModelloBim,
+  misuratoDa, pianiDi, categorieDiModello, quantitaDi, righeDaModello, type ModelloBim,
 } from '../../../src/shared/bim/modello'
 
 const modello = (facciaInterna = 10): ModelloBim => ({
@@ -51,6 +51,17 @@ describe('raggruppamenti', () => {
     expect(mat.map((g) => [g.materiale, g.area, g.rifs.length])).toEqual([['Gesso', 10, 1], ['Mattone', 18, 2]])
     expect(gruppiMateriali(m, 'P1').map((g) => g.materiale)).toEqual(['Mattone'])
     expect(gruppiElementi(m).map((g) => [g.categoria, g.elementi.length])).toEqual([['muro', 2], ['porta', 1]])
+  })
+  it('tipo e materiale insieme: gli strati di un materiale solo negli elementi di quel tipo (e piano)', () => {
+    const m2: ModelloBim = { ...m, elementi: [...m.elementi,
+      { guid: 'D', id: 'PI1', categoria: 'pilastro', tipo: 'Column', nome: 'Pilastro', piano: 'PT', q: {},
+        strati: [{ chiave: 'Mattone#1', materiale: 'Mattone', q: { volume: 0.5 } }] }] }
+    expect(categorieDiModello(m2)).toEqual(['muro', 'pilastro', 'porta'])
+    expect(categorieDiModello(m2, 'PT', true)).toEqual(['muro', 'pilastro'])
+    expect(gruppiMateriali(m2, undefined, 'pilastro').map((g) => [g.materiale, g.rifs.map((r) => r.guid)])).toEqual([['Mattone', ['D']]])
+    expect(gruppiMateriali(m2, 'PT', 'muro').map((g) => [g.materiale, g.rifs.map((r) => r.guid)])).toEqual([['Gesso', ['A']], ['Mattone', ['A']]])
+    expect(gruppiMateriali(m2, 'P1', 'pilastro')).toEqual([])
+    expect(gruppiElementi(m2, undefined, 'pilastro').map((g) => g.elementi.map((e) => e.id))).toEqual([['PI1']])
   })
   it('chiavi degli strati ripetuti', () => {
     expect(chiaviStrati(['a', 'b', 'a'])).toEqual(['a#1', 'b#1', 'a#2'])

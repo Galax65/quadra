@@ -13,7 +13,7 @@ import {
 import {
   type Articolo, type Lavoro, type Revisione, aggiungiVoce, eliminaVoce, revisione, conRevisioneAperta, modificaVoce, registraPrezzario, risolviRichiami, sigla, voceDaArticolo,
 } from '../../shared/lavoro'
-import { nuovaVistaBim, paginaModello } from './bim-pagina'
+import { corpoModello, nuovaVistaBim, paginaModello, type DatiPaginaBim, type VistaBim } from './bim-pagina'
 import { salvaFile } from '../../shared/ui/scarica'
 import type { MisurazioneRiga } from '../../shared/compositore/misurazioni'
 import { openModal } from '../../shared/ui/components/modal'
@@ -50,18 +50,29 @@ function misurati(): Map<string, Set<string>> {
   return misuratoDa(r.voci, (id) => cod.get(id) ?? '?')
 }
 
-export function paginaBim(): string {
+function datiBim(): DatiPaginaBim {
   const mis = misurati()
-  return paginaModello(L, {
+  return {
     vista: vistaBim, mis, destinazione: revAperta(), archicad: !!ponteArchicad(), inAssegnazione: pz.assegnaBim && pz.aperto ? vistaBim.sel.size : 0,
     daRiprendere: L.bim ? daRiprendere(L.bim, mis) : [],
-  })
+  }
 }
+export function paginaBim(): string { return paginaModello(L, datiBim()) }
 
 export function lvBimModo(m: 'materiali' | 'elementi'): void { vistaBim.modo = m; render() }
 export function lvBimPiano(p: string): void { vistaBim.piano = p; render() }
+export function lvBimCategoria(c: string): void { vistaBim.categoria = c as VistaBim['categoria']; render() }
 export function lvBimSoloNon(on: boolean): void { vistaBim.soloNonComputati = on; render() }
-export function lvBimCerca(q: string): void { vistaBim.q = q; render() }
+let _cercaT: number | undefined
+/** Si scrive senza ridisegnare: quando ci si ferma, si rifà solo la tabella (la pagina intera, con un modello grande, rallenta ogni tasto). */
+export function lvBimCerca(q: string): void {
+  vistaBim.q = q
+  clearTimeout(_cercaT)
+  _cercaT = window.setTimeout(() => {
+    const c = document.getElementById('lv-bim-corpo')
+    if (c && L.bim) c.innerHTML = corpoModello(L, datiBim()); else render()
+  }, 220)
+}
 export function lvBimApri(k: string): void { if (vistaBim.aperti.has(k)) vistaBim.aperti.delete(k); else vistaBim.aperti.add(k); render() }
 /** Spunta o toglie una o più chiavi («guid|strato», separate da a capo). */
 export function lvBimSpunta(chiavi: string, on: boolean): void {

@@ -12,7 +12,7 @@
 import { testataHtml } from '../../shared/griglia'
 import { sigla, type Lavoro, type Revisione } from '../../shared/lavoro'
 import {
-  NOME_CATEGORIA, PROPRIETA_QUADRA, computato, type DaRiprendere, gruppiElementi, gruppiMateriali, pianiDi,
+  NOME_CATEGORIA, PROPRIETA_QUADRA, computato, categorieDiModello, type CategoriaBim, type DaRiprendere, gruppiElementi, gruppiMateriali, pianiDi,
   type ElementoBim, type QuantitaElemento, type StratoBim,
 } from '../../shared/bim/modello'
 
@@ -20,6 +20,8 @@ export interface VistaBim {
   modo: 'materiali' | 'elementi'
   /** '' = tutti i piani. */
   piano: string
+  /** '' = tutti i tipi di elemento. */
+  categoria: CategoriaBim | ''
   soloNonComputati: boolean
   q: string
   /** Le chiavi scelte: «guid|» per un elemento, «guid|strato» per uno strato. */
@@ -28,7 +30,7 @@ export interface VistaBim {
   aperti: Set<string>
 }
 
-export const nuovaVistaBim = (): VistaBim => ({ modo: 'materiali', piano: '', soloNonComputati: false, q: '', sel: new Set(), aperti: new Set() })
+export const nuovaVistaBim = (): VistaBim => ({ modo: 'materiali', piano: '', categoria: '', soloNonComputati: false, q: '', sel: new Set(), aperti: new Set() })
 
 const esc = (s: unknown): string => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c] as string))
 const q = (s: string): string => `'${String(s).replace(/\\/g, '\\\\').replace(/'/g, "\\'").replace(/\n/g, '\\n')}'`
@@ -80,6 +82,11 @@ export interface DatiPaginaBim {
   daRiprendere: DaRiprendere[]
 }
 
+/** La tabella sotto i filtri: la ricerca ridisegna solo questa, non la pagina. */
+export function corpoModello(l: Lavoro, d: DatiPaginaBim): string {
+  return d.vista.modo === 'materiali' ? tabellaMateriali(l, d) : tabellaElementi(l, d)
+}
+
 export function paginaModello(l: Lavoro, d: DatiPaginaBim): string {
   const m = l.bim
   const v = d.vista
@@ -96,6 +103,9 @@ export function paginaModello(l: Lavoro, d: DatiPaginaBim): string {
       ${fonti}</section>`)
   }
   const piani = pianiDi(m)
+  // i tipi del piano scelto (per materiali, solo quelli con strati); quello scelto resta in elenco anche se qui non c'è
+  const tipi = categorieDiModello(m, v.piano || undefined, v.modo === 'materiali')
+  if (v.categoria && !tipi.includes(v.categoria)) tipi.push(v.categoria)
   const destinazione = d.destinazione
     ? `le voci nascono in <b>${esc(destinazione_(d.destinazione))}</b>`
     : '<span class="lv-bim-nulla">per assegnare le voci serve un computo in lavorazione (o una perizia in bozza)</span>'
@@ -105,6 +115,7 @@ export function paginaModello(l: Lavoro, d: DatiPaginaBim): string {
       <button role="tab" class="lv-pz-scheda${v.modo === 'elementi' ? ' is-on' : ''}" aria-selected="${v.modo === 'elementi'}" onclick="lvBimModo('elementi')">Elementi</button>
     </div>
     <label class="lv-bim-campo">Piano <select onchange="lvBimPiano(this.value)"><option value="">tutti</option>${piani.map((p) => `<option value="${esc(p)}"${p === v.piano ? ' selected' : ''}>${esc(p)}</option>`).join('')}</select></label>
+    <label class="lv-bim-campo" title="Con il piano e il materiale fa le combinazioni: per esempio il calcestruzzo dei pilastri dell'interrato">Tipo <select onchange="lvBimCategoria(this.value)"><option value="">tutti</option>${tipi.map((c) => `<option value="${c}"${c === v.categoria ? ' selected' : ''}>${esc(NOME_CATEGORIA[c])}</option>`).join('')}</select></label>
     <label class="lv-bim-campo"><input type="checkbox"${v.soloNonComputati ? ' checked' : ''} onchange="lvBimSoloNon(this.checked)"> solo non computati</label>
     <input type="search" class="lv-bim-q" value="${esc(v.q)}" placeholder="⌕ ID, tipo, materiale" oninput="lvBimCerca(this.value)" autocomplete="off">
   </div>`
@@ -116,7 +127,7 @@ export function paginaModello(l: Lavoro, d: DatiPaginaBim): string {
     ${nSel ? bottone('Nessuno', 'lvBimNessuno()', 'Toglie tutte le spunte') : ''}
   </div>`
   const memoria = sezioneMemoria(l, d)
-  const corpo = v.modo === 'materiali' ? tabellaMateriali(l, d) : tabellaElementi(l, d)
+  const corpo = `<div id="lv-bim-corpo">${corpoModello(l, d)}</div>`
   const avvisi = m.avvisi?.length ? `<p class="lv-nota lv-bim-avvisi">⚠ ${m.avvisi.map(esc).join(' · ')}</p>` : ''
   const letto = new Date(m.letto)
   return pagina('Modello BIM', `${m.fonte === 'archicad' ? 'Archicad' : 'IFC'} · ${esc(m.nome)} · ${m.elementi.length} elementi · letto il ${letto.toLocaleDateString('it-IT')} alle ${letto.toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' })}`, `
@@ -140,9 +151,9 @@ function tabellaMateriali(l: Lavoro, d: DatiPaginaBim): string {
   const m = l.bim!; const v = d.vista
   const el = new Map(m.elementi.map((e) => [e.guid, e]))
   const righe: string[] = []
-  for (const g of gruppiMateriali(m, v.piano || undefined)) {
+  for (const g of gruppiMateriali(m, v.piano || undefined, v.categoria || undefined)) {
     const rifs = g.rifs.filter((r) => !v.soloNonComputati || !d.mis.has(`${r.guid}|${r.strato}`))
-      .filter((r) => corrisponde(`${g.materiale} ${el.get(r.guid)?.id} ${el.get(r.guid)?.nome}`, v.q))
+      .filter((r) => { const e = el.get(r.guid); return corrisponde(`${g.materiale} ${e?.id} ${e?.nome} ${e ? NOME_CATEGORIA[e.categoria] : ''}`, v.q) })
     if (!rifs.length) continue
     const chiavi = rifs.map((r) => `${r.guid}|${r.strato}`)
     const codici = new Set(g.rifs.flatMap((r) => [...(d.mis.get(`${r.guid}|${r.strato}`) ?? [])]))
@@ -195,7 +206,7 @@ function statoComputo(fatti: number, tutti: number): string {
 function tabellaElementi(l: Lavoro, d: DatiPaginaBim): string {
   const m = l.bim!; const v = d.vista
   const righe: string[] = []
-  for (const g of gruppiElementi(m, v.piano || undefined)) {
+  for (const g of gruppiElementi(m, v.piano || undefined, v.categoria || undefined)) {
     const els = g.elementi.filter((e) => !v.soloNonComputati || !computato(e, d.mis)).filter((e) => corrisponde(`${e.id} ${e.nome} ${e.tipo} ${NOME_CATEGORIA[e.categoria]}`, v.q))
     if (!els.length) continue
     const chiavi = els.map((e) => `${e.guid}|`)
