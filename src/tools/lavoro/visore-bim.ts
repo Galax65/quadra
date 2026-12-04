@@ -313,6 +313,8 @@ async function caricaGeometria(nome: string, testo: string, modello: ModelloBim 
     } finally {
       a.CloseModel(id)
     }
+    // un IFC «solo dati» (elementi e quantità, senza forme): meglio dirlo che mostrare una tela vuota
+    if (!pezzi.size) throw new Error(`«${nome}» non contiene geometria 3D: ha gli elementi e le quantità, ma non le loro forme. Esporta di nuovo l'IFC dal programma BIM con la geometria (in Archicad: traduttore con la geometria 3D degli elementi). Il modello dimostrativo ha la geometria dalla versione 1.4: scarica di nuovo esempi/Modello-dimostrativo.ifc`)
     // gli spigoli aiutano a leggere il modello; oltre il milione di triangoli si lasciano (troppa memoria)
     if (triangoli < 1_000_000) {
       for (const p of pezzi.values()) {
@@ -328,6 +330,8 @@ async function caricaGeometria(nome: string, testo: string, modello: ModelloBim 
     inquadra()
   } catch (e) {
     caricamento.errore = (e as Error).message || String(e)
+    caricamento.nome = nome; caricamento.pezzi = 0; caricamento.collegati = 0
+    fileInAttesa = null
     throw e
   } finally {
     caricamento.inCorso = false

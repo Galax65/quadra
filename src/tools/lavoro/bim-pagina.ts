@@ -172,7 +172,9 @@ function vista3d(fonte: 'ifc' | 'archicad', d: DatiPaginaBim): string {
     const perche = fonte === 'archicad'
       ? 'Il modello viene da Archicad: per la vista 3D si apre un IFC esportato dallo stesso progetto.'
       : 'Il lavoro salvato conserva elementi e quantità, non la geometria: per la vista 3D si riapre il file IFC.'
-    return `<div class="lv-bim-3d"><p class="lv-nota">${perche}${s.errore ? ` <span class="lv-bim-avvisi">⚠ ${esc(s.errore)}</span>` : ''}</p><div class="lv-bim-fonti">${apri}</div></div>`
+    // se un file è appena stato aperto e non va, si dice il perché (non la spiegazione generica)
+    const nota = s.errore ? `<span class="lv-bim-avvisi">⚠ ${esc(s.errore)}</span>` : perche
+    return `<div class="lv-bim-3d"><p class="lv-nota">${nota}</p><div class="lv-bim-fonti">${apri}</div></div>`
   }
   const nSel = d.vista.sel.size
   const leggenda = (['computato', 'parziale', 'da computare', 'scelto'] as const)
