@@ -7,13 +7,13 @@
 import { leggiIfc, scriviAssegnazioniIfc, type DatiIfcElemento } from '../../shared/bim/ifc'
 import { leggiArchicad, scriviArchicad } from '../../shared/bim/archicad'
 import {
-  aggiornaDaModello, assegnazioniDaComputo, correttivoRiga, daRiprendere, dimensioneUm, metodiFattore, metodiPer, metodo, misuratoDa, righeDaModello, statoElemento,
-  type DaRiprendere, type MetodoMisura, type ModelloBim, type RifBim,
+  aggiornaDaModello, assegnazioniDaComputo, correttivoRiga, daRiprendere, dimensioneUm, metodiFattore, metodiPer, metodo, misuratoDa, propagaAiSimili, righeDaModello, statoElemento,
+  type DaRiprendere, type MetodoMisura, type ModelloBim, type OpzioniSimili, type RifBim,
 } from '../../shared/bim/modello'
 import {
   type Articolo, type Lavoro, type Revisione, aggiungiVoce, eliminaVoce, revisione, conRevisioneAperta, modificaVoce, registraPrezzario, risolviRichiami, sigla, voceDaArticolo,
 } from '../../shared/lavoro'
-import { corpoModello, nuovaVistaBim, paginaModello, type DatiPaginaBim, type VistaBim } from './bim-pagina'
+import { corpoModello, filtriAttivi, filtroVista, nuovaVistaBim, paginaModello, type DatiPaginaBim, type VistaBim } from './bim-pagina'
 import * as visore from './visore-bim'
 import { salvaFile } from '../../shared/ui/scarica'
 import type { MisurazioneRiga } from '../../shared/compositore/misurazioni'
@@ -64,6 +64,10 @@ export function paginaBim(): string { return paginaModello(L, datiBim()) }
 export function lvBimModo(m: 'materiali' | 'elementi'): void { vistaBim.modo = m; render() }
 export function lvBimPiano(p: string): void { vistaBim.piano = p; render() }
 export function lvBimCategoria(c: string): void { vistaBim.categoria = c as VistaBim['categoria']; render() }
+export function lvBimStato(x: string): void { vistaBim.stato = x; render() }
+export function lvBimNome(x: string): void { vistaBim.nome = x; render() }
+export function lvBimMateriale(x: string): void { vistaBim.materiale = x; render() }
+export function lvBimFiltriVia(): void { Object.assign(vistaBim, { piano: '', categoria: '', stato: '', nome: '', materiale: '' }); render() }
 export function lvBimSoloNon(on: boolean): void { vistaBim.soloNonComputati = on; render() }
 let _cercaT: number | undefined
 /** Si scrive senza ridisegnare: quando ci si ferma, si rifà solo la tabella (la pagina intera, con un modello grande, rallenta ogni tasto). */
@@ -92,7 +96,7 @@ function datiVisore(): visore.DatiVisore | null {
   const v = vistaBim
   return {
     modello: L.bim, mis: misurati(), sel: v.sel, modo: v.modo, colori: v.d3.colori, taglio: v.d3.taglio,
-    filtri: { piano: v.piano, categoria: v.categoria, soloNonComputati: v.soloNonComputati, isola: v.d3.isola && v.sel.size > 0 },
+    filtri: { ...filtroVista(v), piano: v.piano, categoria: v.categoria, soloNonComputati: v.soloNonComputati, isola: v.d3.isola && v.sel.size > 0 },
   }
 }
 /** Dopo ogni ridisegno della pagina del modello (main.ts): la tela torna al suo posto, con i colori di adesso. */
@@ -186,7 +190,11 @@ export function lvBim3dImmagine(): void {
 function impostaModello(m: ModelloBim, durata: number): void {
   const chiavi = new Set(m.elementi.flatMap((e) => [`${e.guid}|`, ...e.strati.map((s) => `${e.guid}|${s.chiave}`)]))
   for (const k of [...vistaBim.sel]) if (!chiavi.has(k)) vistaBim.sel.delete(k)
+  // i filtri che non trovano più niente nel modello nuovo si tolgono
   if (vistaBim.piano && !m.elementi.some((e) => (e.piano || '(senza piano)') === vistaBim.piano)) vistaBim.piano = ''
+  if (vistaBim.stato && !m.elementi.some((e) => (e.stato || '(non indicato)') === vistaBim.stato)) vistaBim.stato = ''
+  if (vistaBim.nome && !m.elementi.some((e) => (e.nome || '(senza nome)') === vistaBim.nome)) vistaBim.nome = ''
+  if (vistaBim.materiale && !m.elementi.some((e) => e.strati.some((s) => s.materiale === vistaBim.materiale))) vistaBim.materiale = ''
   const r = revAperta()
   const prova = r && L.bim ? aggiornaDaModello(r.voci, m) : null
   const diverse = prova && (prova.cambiate || prova.mancanti)
@@ -495,6 +503,63 @@ export async function lvBimVoce(codice: string, chiavi: string): Promise<void> {
     }
     scriviDopo()
   } catch (e) { toast((e as Error).message || String(e), 8000) }
+}
+
+/* ── Le voci agli elementi simili ───────────────────────────────────────── */
+
+/**
+ * VOCI AI SIMILI: le voci già assegnate alle cose date (o a quelle scelte) si
+ * danno agli elementi simili — stesso tipo e stessa struttura composta,
+ * profilo od oggetto — con lo stesso metodo, strato e correttivo. Le righe si
+ * aggiungono alla stessa voce. Prima di confermare si vede che cosa succede,
+ * e si scelgono i limiti: stesso stato di ristrutturazione, stesso piano, solo
+ * gli elementi in vista, solo quelli non ancora computati.
+ */
+export async function lvBimPropaga(chiavi?: string): Promise<void> {
+  const m = L.bim; const r = revAperta()
+  if (!m) return
+  if (!r) { toast('Le voci si danno ai simili nel computo in lavorazione (o nella perizia in bozza)'); return }
+  const sorgenti = chiavi ? chiavi.split('\n') : [...vistaBim.sel]
+  if (!sorgenti.length) return
+  const cod = new Map(r.articoli.map((a) => [a.id, codiceArt(a)]))
+  const filtri = filtriAttivi(vistaBim)
+  const o: OpzioniSimili = { stessoStato: true, stessoPiano: false, soloNonComputati: false }
+  let inVista = filtri
+  const corpo = document.createElement('div')
+  corpo.className = 'lv-form'
+  const opzione = (nome: keyof OpzioniSimili | 'inVista', testo: string, on: boolean, attiva = true): string =>
+    `<label class="lv-f lv-f--spunta"><input type="checkbox" name="${nome}"${on ? ' checked' : ''}${attiva ? '' : ' disabled'}><span>${esc(testo)}</span></label>`
+  corpo.innerHTML = `<p class="lv-nota">Simili: stesso tipo e stessa struttura (struttura composta, profilo, oggetto). Ognuno prende le stesse voci, con le quantità lette dal suo modello; le righe si aggiungono alle stesse voci di ${esc(sigla(r.numero))}.</p>
+    ${opzione('stessoStato', 'solo con lo stesso stato di ristrutturazione (nuovo, esistente, da demolire)', true)}
+    ${opzione('stessoPiano', 'solo sullo stesso piano', false)}
+    ${opzione('inVista', filtri ? 'solo gli elementi in vista con i filtri di adesso' : 'solo gli elementi in vista (nessun filtro attivo)', filtri, filtri)}
+    ${opzione('soloNonComputati', 'salta gli elementi che hanno già qualche voce', false)}
+    <div class="lv-bim-anteprima"></div>`
+  const prova = () => propagaAiSimili(r.voci, m, sorgenti, { ...o, ...(inVista ? { filtro: filtroVista(vistaBim) } : {}) })
+  const mostra = (): void => {
+    const es = prova()
+    const righe = es.perVoce.map((x) => `<li><b>${esc(cod.get(r.voci.find((v) => v.id === x.voce)?.articolo ?? '') ?? '?')}</b> · ${esc(metodo(x.metodo)?.etichetta ?? x.metodo)}${x.k !== 1 ? ` × ${x.k.toLocaleString('it-IT')}` : ''} · ${x.righe} ${x.righe === 1 ? 'riga' : 'righe'}</li>`).join('')
+    corpo.querySelector('.lv-bim-anteprima')!.innerHTML = es.righe
+      ? `<p><b>${es.righe} righe di misura</b> a ${es.elementi} ${es.elementi === 1 ? 'elemento' : 'elementi'}:</p><ul class="lv-bim-lista">${righe}</ul>`
+        + (es.saltati || es.senzaValore ? `<p class="lv-nota">${[es.saltati ? `${es.saltati} già misurati, saltati` : '', es.senzaValore ? `${es.senzaValore} senza quella quantità (o quello strato) nel modello, non misurati` : ''].filter(Boolean).join(' · ')}</p>` : '')
+      : `<p class="lv-bim-avvisi">⚠ Nessuna riga da aggiungere${es.saltati ? `: ${es.saltati} simili sono già misurati` : ': nessun elemento simile con questi limiti'}${es.senzaValore ? ` · ${es.senzaValore} senza quantità nel modello` : ''}.</p>`
+  }
+  corpo.addEventListener('change', (ev) => {
+    const t = ev.target as HTMLInputElement
+    if (t.name === 'inVista') inVista = t.checked; else (o as Record<string, boolean>)[t.name] = t.checked
+    mostra()
+  })
+  mostra()
+  if (!prova().righe && !sorgenti.some((k) => r.voci.some((v) => v.misure.some((x) => x.bim && (k === `${x.bim.guid}|` || k === chiaveRiga(x)))))) {
+    toast('Le cose scelte non hanno ancora voci: prima assegna una voce, poi dalla a quelle simili'); return
+  }
+  const ok = await openModal({ title: 'Voci agli elementi simili', body: corpo, actions: [{ label: 'Annulla', variant: 'ghost', value: false }, { label: 'Aggiungi le righe', variant: 'accent', value: true }] })
+  if (ok !== true) return
+  const es = prova()
+  if (!es.righe) { toast('Nessuna riga da aggiungere'); return }
+  aggiorna((l) => conRevisioneAperta(l, r.id, (rr) => risolviRichiami({ ...rr, voci: es.voci })),
+    `${es.righe} righe di misura a ${es.elementi} elementi simili, in ${es.perVoce.length} ${es.perVoce.length === 1 ? 'voce' : 'voci'}${es.senzaValore ? ` · ${es.senzaValore} senza quantità nel modello` : ''}`)
+  scriviDopo()
 }
 
 /* ── Aggiorna dal modello ─────────────────────────────────────────────── */

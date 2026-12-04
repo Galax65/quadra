@@ -97,6 +97,12 @@ export interface ModelloBim {
   avvisi?: string[]
   /** Solo da Archicad: le proprietà di Quadra che il progetto non ha ancora («Quadra / Voci EP»…). */
   proprietaMancanti?: string[]
+  /**
+   * La quota di ogni piano (nome → quota, nell'unità della fonte), per metterli
+   * in ordine dal basso: dall'IFC l'Elevation dei piani, da Archicad la quota
+   * dell'elemento sullo zero di progetto meno quella sul suo piano.
+   */
+  quotePiani?: Record<string, number>
 }
 
 /** Il legame di una riga di misura con il modello. */
@@ -271,14 +277,93 @@ export function metodiPer(m: ModelloBim, rifs: RifBim[], um?: string | null): Me
     .filter((me) => rifs.some((r) => quantitaDi(m, me.id === 'pezzi' ? { guid: r.guid } : r, me.id) !== null))
 }
 
-/** I piani del modello, nell'ordine in cui compaiono. */
-export function pianiDi(m: ModelloBim): string[] {
-  return [...new Set(m.elementi.map((e) => e.piano || '(senza piano)'))]
+export const SENZA_PIANO = '(senza piano)'
+export const SENZA_STATO = '(non indicato)'
+
+/** I piani a parole, per i modelli senza quote e senza numero nel nome («Piano terra», «Primo piano»…). */
+const PAROLE_PIANO: [RegExp, number][] = [
+  [/fondazion/, -9], [/seminterrat/, -0.5], [/interrat|cantin|sotterran/, -1], [/rialzat/, 0.5], [/terra(?!zz)|terreno/, 0],
+  [/primo/, 1], [/secondo/, 2], [/terzo/, 3], [/quarto/, 4], [/quinto/, 5],
+  [/sesto/, 6], [/settimo/, 7], [/ottavo/, 8], [/sottotett|mansard|soffitt/, 90], [/copertur|tetto|terrazz/, 99],
+]
+/** Il numero all'inizio del nome («-1 Parcheggio», «2. Copertura»), o il piano detto a parole. */
+function livelloDalNome(p: string): number | undefined {
+  const n = /^\s*([-+−]?\d+(?:[.,]\d+)?)(?!\d)/.exec(p)
+  if (n) return Number(n[1]!.replace('−', '-').replace(',', '.'))
+  const t = p.toLowerCase()
+  return PAROLE_PIANO.find(([r]) => r.test(t))?.[1]
+}
+/**
+ * I PIANI IN ORDINE, DAL BASSO: -2, -1, 0, 1, 2… Con il numero all'inizio del
+ * nome se ce l'hanno tutti (in Archicad la proprietà «Piano Ospite» con
+ * numero e nome, «-1 Parcheggio»); se no le quote dei piani, o il piano a parole.
+ * Quelli che non si sanno mettere in ordine vengono dopo, come compaiono;
+ * «(senza piano)» per ultimo.
+ */
+export function ordinaPiani(piani: string[], quote?: Record<string, number>): string[] {
+  const nomi = piani.filter((p) => p && p !== SENZA_PIANO)
+  const daQuota = (p: string): number | undefined => (quote && Number.isFinite(quote[p]) ? quote[p] : undefined)
+  const livello = [livelloDalNome, daQuota].find((f) => nomi.length && nomi.every((p) => f(p) !== undefined))
+    ?? ((p: string) => daQuota(p) ?? livelloDalNome(p))
+  const chiave = (p: string, i: number): [number, number] => [!p || p === SENZA_PIANO ? 2 : livello(p) === undefined ? 1 : 0, livello(p) ?? i]
+  return piani.map((p, i) => ({ p, k: chiave(p, i), i }))
+    .sort((a, b) => a.k[0] - b.k[0] || a.k[1] - b.k[1] || a.i - b.i).map((x) => x.p)
 }
 
-/** I tipi di elemento del modello (su un piano, se dato), nell'ordine di NOME_CATEGORIA; `conStrati` solo quelli che hanno strati. */
-export function categorieDiModello(m: ModelloBim, piano?: string, conStrati = false): CategoriaBim[] {
-  const ci = new Set(m.elementi.filter((e) => (!piano || (e.piano || '(senza piano)') === piano) && (!conStrati || e.strati.length)).map((e) => e.categoria))
+/** I piani del modello, dal più basso al più alto. */
+export function pianiDi(m: ModelloBim): string[] {
+  return ordinaPiani([...new Set(m.elementi.map((e) => e.piano || SENZA_PIANO))], m.quotePiani)
+}
+
+/* ── I filtri ───────────────────────────────────────────────────────────── */
+
+/**
+ * I FILTRI della pagina (e della vista 3D): ogni campo vuoto vale «tutti».
+ * Si combinano: per esempio il calcestruzzo dei pilastri nuovi dell'interrato.
+ */
+export interface FiltroBim {
+  piano?: string
+  categoria?: CategoriaBim | ''
+  /** Lo stato di ristrutturazione (Nuovo, Esistente, Da demolire; SENZA_STATO se la fonte non lo dà). */
+  stato?: string
+  /** Ciò che descrive l'elemento: struttura composta, profilo, oggetto di libreria. */
+  nome?: string
+  /** Un materiale: gli elementi che hanno almeno uno strato di quel materiale. */
+  materiale?: string
+}
+const filtroDi = (f?: string | FiltroBim, categoria?: CategoriaBim): FiltroBim =>
+  typeof f === 'object' ? f : { ...(f ? { piano: f } : {}), ...(categoria ? { categoria } : {}) }
+
+/** L'elemento passa i filtri (un campo vuoto non filtra). `senza` toglie un filtro: per le scelte che quel filtro offre. */
+export function passaFiltro(e: ElementoBim, f: FiltroBim, senza?: keyof FiltroBim): boolean {
+  const usa = (k: keyof FiltroBim): string => (k === senza ? '' : f[k] ?? '')
+  return (!usa('piano') || (e.piano || SENZA_PIANO) === usa('piano'))
+    && (!usa('categoria') || e.categoria === usa('categoria'))
+    && (!usa('stato') || (e.stato || SENZA_STATO) === usa('stato'))
+    && (!usa('nome') || (e.nome || '(senza nome)') === usa('nome'))
+    && (!usa('materiale') || e.strati.some((s) => s.materiale === usa('materiale')))
+}
+
+/** Le scelte di un filtro tra gli elementi che passano gli ALTRI filtri (quella attiva resta in elenco anche se qui non c'è). */
+export function valoriFiltro(m: ModelloBim, f: FiltroBim, k: 'stato' | 'nome' | 'materiale'): string[] {
+  const out = new Set<string>()
+  for (const e of m.elementi) {
+    if (!passaFiltro(e, f, k)) continue
+    if (k === 'stato') out.add(e.stato || SENZA_STATO)
+    else if (k === 'nome') out.add(e.nome || '(senza nome)')
+    else for (const s of e.strati) out.add(s.materiale)
+  }
+  if (f[k]) out.add(f[k]!)
+  const ordine = ['Nuovo', 'Esistente', 'Da demolire']
+  return [...out].sort((a, b) => k === 'stato'
+    ? (ordine.indexOf(a) + 1 || 9) - (ordine.indexOf(b) + 1 || 9) || a.localeCompare(b, 'it')
+    : a.localeCompare(b, 'it', { numeric: true }))
+}
+
+/** I tipi di elemento del modello (con i filtri dati, o su un piano), nell'ordine di NOME_CATEGORIA; `conStrati` solo quelli che hanno strati. */
+export function categorieDiModello(m: ModelloBim, filtro?: string | FiltroBim, conStrati = false): CategoriaBim[] {
+  const f = filtroDi(filtro)
+  const ci = new Set(m.elementi.filter((e) => passaFiltro(e, f, 'categoria') && (!conStrati || e.strati.length)).map((e) => e.categoria))
   return (Object.keys(NOME_CATEGORIA) as CategoriaBim[]).filter((c) => ci.has(c))
 }
 
@@ -289,12 +374,13 @@ const misura = (x: number): number => Math.round(Number((x * 100).toPrecision(15
 export interface GruppoMateriale { materiale: string; rifs: RifBim[]; area: number; volume: number; piani: string[] }
 /** Gli strati di tutto il modello, raggruppati per materiale (per assegnare una voce «a un materiale»). */
 /** Gli strati raggruppati per materiale; con `piano` e `categoria` solo quelli degli elementi di quel piano e di quel tipo. */
-export function gruppiMateriali(m: ModelloBim, piano?: string, categoria?: CategoriaBim): GruppoMateriale[] {
+export function gruppiMateriali(m: ModelloBim, filtro?: string | FiltroBim, categoria?: CategoriaBim): GruppoMateriale[] {
+  const f = filtroDi(filtro, categoria)
   const g = new Map<string, GruppoMateriale>()
   for (const e of m.elementi) {
-    if (piano && (e.piano || '(senza piano)') !== piano) continue
-    if (categoria && e.categoria !== categoria) continue
+    if (!passaFiltro(e, f)) continue
     for (const s of e.strati) {
+      if (f.materiale && s.materiale !== f.materiale) continue
       const x = g.get(s.materiale) ?? { materiale: s.materiale, rifs: [], area: 0, volume: 0, piani: [] }
       x.rifs.push({ guid: e.guid, strato: s.chiave })
       x.area = arrotonda(x.area + (s.q.area ?? 0))
@@ -303,16 +389,17 @@ export function gruppiMateriali(m: ModelloBim, piano?: string, categoria?: Categ
       g.set(s.materiale, x)
     }
   }
+  for (const x of g.values()) x.piani = ordinaPiani(x.piani, m.quotePiani)
   return [...g.values()].sort((a, b) => a.materiale.localeCompare(b.materiale, 'it'))
 }
 
 export interface GruppoElementi { categoria: CategoriaBim; nome: string; elementi: ElementoBim[] }
 /** Gli elementi raggruppati per categoria e per ciò che li descrive (struttura composta, oggetto…). */
-export function gruppiElementi(m: ModelloBim, piano?: string, categoria?: CategoriaBim): GruppoElementi[] {
+export function gruppiElementi(m: ModelloBim, filtro?: string | FiltroBim, categoria?: CategoriaBim): GruppoElementi[] {
+  const f = filtroDi(filtro, categoria)
   const g = new Map<string, GruppoElementi>()
   for (const e of m.elementi) {
-    if (piano && (e.piano || '(senza piano)') !== piano) continue
-    if (categoria && e.categoria !== categoria) continue
+    if (!passaFiltro(e, f)) continue
     const k = `${e.categoria}\u0000${e.nome}`
     const x = g.get(k) ?? { categoria: e.categoria, nome: e.nome || '(senza nome)', elementi: [] }
     x.elementi.push(e); g.set(k, x)
@@ -555,4 +642,85 @@ export function daRiprendere(m: ModelloBim, mis: Map<string, Set<string>>): DaRi
     }
   }
   return [...g.values()]
+}
+
+/* ── Le voci agli elementi simili ───────────────────────────────────────── */
+
+/** Che cosa vuol dire «simile», oltre a stesso tipo e stessa descrizione (struttura composta, profilo, oggetto). */
+export interface OpzioniSimili {
+  /** Solo sullo stesso piano. */
+  stessoPiano?: boolean
+  /** Solo con lo stesso stato di ristrutturazione: un muro da demolire non prende le voci di uno nuovo. */
+  stessoStato?: boolean
+  /** Solo gli elementi che passano questi filtri (quelli in vista nella pagina). */
+  filtro?: FiltroBim
+  /** Salta gli elementi che hanno già qualche voce. */
+  soloNonComputati?: boolean
+}
+
+/** Gli elementi simili a `e` (lui escluso): stessa categoria, stessa descrizione, e le opzioni. */
+export function simili(m: ModelloBim, e: ElementoBim, o: OpzioniSimili = {}): ElementoBim[] {
+  return m.elementi.filter((x) => x.guid !== e.guid && x.categoria === e.categoria && x.nome === e.nome
+    && (!o.stessoPiano || x.piano === e.piano)
+    && (!o.stessoStato || (x.stato || SENZA_STATO) === (e.stato || SENZA_STATO))
+    && (!o.filtro || passaFiltro(x, o.filtro)))
+}
+
+export interface EsitoPropagazione<T> {
+  voci: T[]
+  /** Le righe di misura aggiunte, e a quanti elementi. */
+  righe: number
+  elementi: number
+  /** Per voce toccata: quante righe nuove. */
+  perVoce: { voce: string; metodo: string; k: number; righe: number }[]
+  /** Già misurati da quella voce, o (con soloNonComputati) già computati: saltati. */
+  saltati: number
+  /** Simili senza quella quantità (o senza quello strato) nel modello: niente riga, niente stime. */
+  senzaValore: number
+}
+
+/**
+ * PROPAGA AI SIMILI: le voci assegnate alle `sorgenti` (chiavi «guid|» per
+ * tutto l'elemento, «guid|strato» per un solo strato; le righe di misura
+ * legate al modello) si danno agli elementi simili, con lo stesso
+ * metodo di misura, lo stesso strato e lo stesso correttivo. Le righe nuove si
+ * aggiungono alla STESSA voce, con le quantità lette da ciascun simile.
+ * Un simile già misurato da quella voce (per quello strato) non si tocca.
+ */
+export function propagaAiSimili<T extends { id: string; misure: MisurazioneRiga[] }>(voci: T[], m: ModelloBim, sorgenti: string[], o: OpzioniSimili = {}): EsitoPropagazione<T> {
+  const src = new Set(sorgenti)
+  const guidSrc = new Set(sorgenti.map((k) => k.split('|')[0]!))
+  const mis = misuratoDa(voci as unknown as { articolo: string; misure: MisurazioneRiga[] }[], () => '·')
+  const toccati = new Set<string>()
+  const perVoce: EsitoPropagazione<T>['perVoce'] = []
+  let righe = 0, saltati = 0, senzaValore = 0
+  const nuove = voci.map((v) => {
+    const fatte = new Set(v.misure.filter((r) => r.bim).map((r) => `${r.bim!.guid}|${r.bim!.strato ?? ''}`))
+    const aggiunte: MisurazioneRiga[] = []
+    const conta = new Map<string, EsitoPropagazione<T>['perVoce'][number]>()
+    for (const r of v.misure) {
+      if (!r.bim || !(src.has(`${r.bim.guid}|`) || src.has(`${r.bim.guid}|${r.bim.strato ?? ''}`))) continue
+      const e = elementoDi(m, r.bim.guid); if (!e) continue
+      const k = correttivoRiga(r)
+      for (const t of simili(m, e, o)) {
+        if (guidSrc.has(t.guid)) continue // le sorgenti hanno già le loro voci
+        const chiave = `${t.guid}|${r.bim.strato ?? ''}`
+        if (fatte.has(chiave)) { saltati++; continue }
+        if (o.soloNonComputati && computato(t, mis)) { saltati++; continue }
+        if (r.bim.strato && !t.strati.some((s) => s.chiave === r.bim!.strato)) { senzaValore++; continue }
+        const nr = righeDaModello(m, [{ guid: t.guid, ...(r.bim.strato ? { strato: r.bim.strato } : {}) }], r.bim.metodo, { k, ...(r.bim.nota ? { nota: r.bim.nota } : {}) })
+        if (!nr.righe.length) { senzaValore++; continue }
+        fatte.add(chiave); toccati.add(t.guid)
+        aggiunte.push(...nr.righe)
+        const kc = `${r.bim.metodo}|${k}`
+        const c = conta.get(kc) ?? { voce: v.id, metodo: r.bim.metodo, k, righe: 0 }
+        c.righe += nr.righe.length; conta.set(kc, c)
+      }
+    }
+    if (!aggiunte.length) return v
+    righe += aggiunte.length
+    perVoce.push(...conta.values())
+    return { ...v, misure: [...v.misure, ...aggiunte] }
+  })
+  return { voci: nuove, righe, elementi: toccati.size, perVoce, saltati, senzaValore }
 }

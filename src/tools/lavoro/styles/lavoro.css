@@ -257,6 +257,8 @@ tr.lv-voce:hover .lv-voce-az, tr.lv-voce:focus-within .lv-voce-az { visibility: 
 .lv-bim-dove { margin-top: 1px; font-size: var(--fs-xs); font-weight: 400; color: var(--muted); }
 .lv-bim-voce { display: inline-block; margin: 1px 3px 1px 0; padding: 0 5px; border: 0; border-radius: var(--radius-sm); background: color-mix(in srgb, var(--accent) 14%, var(--panel)); color: var(--text); font: inherit; font-size: var(--fs-xs); cursor: pointer; }
 .lv-bim-voce:hover { background: color-mix(in srgb, var(--accent) 30%, var(--panel)); }
+.lv-bim-propaga { background: transparent; outline: 1px dashed color-mix(in srgb, var(--accent) 45%, transparent); outline-offset: -1px; white-space: nowrap; }
+.lv-bim-anteprima { margin-top: var(--space-2, 8px); }
 .lv-bim-stato { white-space: nowrap; }
 .lv-bim-ok { color: var(--accent); }
 .lv-bim-non { color: var(--muted); }

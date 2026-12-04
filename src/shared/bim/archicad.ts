@@ -52,6 +52,8 @@ const QUANTITA: [QuantitaElemento, string[]][] = [
   ['compluvi', ['Roof_ValleysLength']],
 ]
 const DESCRITTIVE = ['General_ElementID', 'Construction_CompositeName', 'Construction_ProfileName', 'General_LibraryPartName', 'Category_RenovationStatus', 'Zone_ZoneName', 'Zone_ZoneNumber']
+/** Le quote dell'elemento: sullo zero di progetto e sul suo piano. La differenza è la quota del piano (per l'ordine dei piani). */
+const QUOTE = ['General_BottomElevationToProjectZero', 'General_BottomElevationToHomeStory']
 const DI_STRATO = ['SurfaceAndMaterials_ComponentBuildingMaterialName', 'Component_NetProjectedArea', 'Component_NetVolume', 'Component_Thickness']
 
 /** La proprietà espressione del piano («Piano Ospite», «BIM_PianoOspite»…), in qualunque gruppo. */
@@ -105,7 +107,7 @@ export async function leggiArchicad(chiama: ChiamaArchicad, nome = 'Archicad'): 
   // identificativi delle proprietà
   const nomi: NomeProprieta[] = (await chiama('API.GetAllPropertyNames'))?.properties ?? []
   const native = new Set(nomi.filter((n) => n.type === 'BuiltIn').map((n) => n.nonLocalizedName))
-  const voluti = [...new Set([...DESCRITTIVE, ...QUANTITA.flatMap(([, n]) => n), ...DI_STRATO])].filter((n) => native.has(n))
+  const voluti = [...new Set([...DESCRITTIVE, ...QUOTE, ...QUANTITA.flatMap(([, n]) => n), ...DI_STRATO])].filter((n) => native.has(n))
   const defPiano = proprietaPiano(nomi)
   if (!defPiano) avvisi.push('Piano: manca in Archicad una proprietà espressione «Piano Ospite» (valore: Piano Ospite / Nome), disponibile per tutte le classificazioni')
   const quadra = proprietaQuadra(nomi)
@@ -130,7 +132,7 @@ export async function leggiArchicad(chiama: ChiamaArchicad, nome = 'Archicad'): 
     }
     return out
   }
-  const chiaviElemento = [...DESCRITTIVE, ...QUANTITA.flatMap(([, n]) => n), '§piano', '§assegnazioni']
+  const chiaviElemento = [...DESCRITTIVE, ...QUOTE, ...QUANTITA.flatMap(([, n]) => n), '§piano', '§assegnazioni']
   const vals = await valori(els.map((x) => x.e), chiaviElemento)
 
   // strati
@@ -166,6 +168,15 @@ export async function leggiArchicad(chiama: ChiamaArchicad, nome = 'Archicad'): 
   }
 
   let senzaPiano = 0
+  // la quota di ogni piano: la più frequente fra quelle dei suoi elementi (quota sullo zero − quota sul piano)
+  const conteggi = new Map<string, Map<number, number>>()
+  vals.forEach((v) => {
+    const p = String(v['§piano'] ?? ''); const z = v[QUOTE[0]!], h = v[QUOTE[1]!]
+    if (!p || typeof z !== 'number' || typeof h !== 'number') return
+    const c = conteggi.get(p) ?? new Map<number, number>(); const q = Math.round((z - h) * 1000) / 1000
+    c.set(q, (c.get(q) ?? 0) + 1); conteggi.set(p, c)
+  })
+  const quotePiani = Object.fromEntries([...conteggi].map(([p, c]) => [p, [...c].sort((a, b) => b[1] - a[1])[0]![0]]))
   const elementi: ElementoBim[] = els.map(({ e, tipo }, i) => {
     const v = vals[i]!
     const q: ElementoBim['q'] = {}
@@ -191,7 +202,7 @@ export async function leggiArchicad(chiama: ChiamaArchicad, nome = 'Archicad'): 
     }
   })
   if (senzaPiano && defPiano) avvisi.push(`${senzaPiano} elementi senza piano`)
-  return { fonte: 'archicad', nome, letto: new Date().toISOString(), elementi, proprietaMancanti: mancanti, ...(avvisi.length ? { avvisi } : {}) }
+  return { fonte: 'archicad', nome, letto: new Date().toISOString(), elementi, proprietaMancanti: mancanti, ...(avvisi.length ? { avvisi } : {}), ...(Object.keys(quotePiani).length ? { quotePiani } : {}) }
 }
 
 /* ── Scrittura: le assegnazioni nel progetto Archicad ───────────────────── */

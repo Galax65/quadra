@@ -2,17 +2,17 @@
  * IL VISORE 3D — la parte PURA: per ogni pezzo di geometria del file IFC
  * (l'entità #id, vedi MappaGeometria in ifc.ts) dice se si vede, di che stato
  * del computo è, se è fra le cose scelte e che chiave si spunta col clic.
- * Le stesse regole della pagina del modello: filtri per piano, tipo e «solo
- * non computati», chiavi «guid|» (elemento) e «guid|strato».
+ * Le stesse regole della pagina del modello: filtri per piano, tipo, stato di
+ * ristrutturazione, struttura, materiale e «solo non computati», chiavi «guid|» (elemento) e «guid|strato».
  *
  * Il disegno (three.js, web-ifc) è in tools/lavoro/visore-bim.ts.
  */
-import { NOME_CATEGORIA, computato, statoElemento, type CategoriaBim, type ElementoBim, type ModelloBim } from './modello'
+import { NOME_CATEGORIA, SENZA_PIANO, computato, passaFiltro, statoElemento, type CategoriaBim, type ElementoBim, type FiltroBim, type ModelloBim } from './modello'
 
 /** Come si colora un pezzo: lo stato del computo, o «scelto», o «fuori» (non è nel modello letto: terreno, annotazioni…). */
 export type StatoVisore = 'scelto' | 'computato' | 'parziale' | 'da computare' | 'fuori'
 
-export interface FiltriVisore {
+export interface FiltriVisore extends FiltroBim {
   /** '' = tutti i piani. */
   piano: string
   categoria: CategoriaBim | ''
@@ -50,14 +50,15 @@ export function pezzoVisore(
 ): PezzoVisore {
   const e = rif ? el.get(rif.guid) : undefined
   // fuori dal modello: si vede solo senza filtri (fa da contesto), mai nell'isola
-  if (!e) return { stato: 'fuori', visibile: !f.piano && !f.categoria && !f.soloNonComputati && !f.isola }
+  if (!e) return { stato: 'fuori', visibile: !f.piano && !f.categoria && !f.stato && !f.nome && !f.materiale && !f.soloNonComputati && !f.isola }
   const strato = rif!.strato !== undefined && e.strati.some((s) => s.chiave === rif!.strato) ? rif!.strato : undefined
   const fatto = strato !== undefined ? mis.has(`${e.guid}|${strato}`) || mis.has(`${e.guid}|`) : computato(e, mis)
   const stato: StatoVisore = scelto(e, strato, sel) ? 'scelto'
     : strato !== undefined ? (fatto ? 'computato' : 'da computare')
     : statoElemento(e, mis)
-  const visibile = (!f.piano || (e.piano || '(senza piano)') === f.piano)
-    && (!f.categoria || e.categoria === f.categoria)
+  // con un materiale scelto, di un elemento a strati si vedono solo gli strati di quel materiale
+  const dello = strato === undefined || !f.materiale || e.strati.find((s) => s.chiave === strato)?.materiale === f.materiale
+  const visibile = passaFiltro(e, f) && dello
     && (!f.soloNonComputati || !fatto)
     && (!f.isola || stato === 'scelto')
   const chiave = modo === 'materiali' && strato !== undefined ? `${e.guid}|${strato}` : `${e.guid}|`
@@ -72,7 +73,7 @@ export function descriviPezzo(rif: RifGeometria | undefined, el: Map<string, Ele
   const voci = new Set([...(mis.get(`${e.guid}|`) ?? []), ...(s ? mis.get(`${e.guid}|${s.chiave}`) ?? [] : e.strati.flatMap((x) => [...(mis.get(`${e.guid}|${x.chiave}`) ?? [])]))])
   const righe = [
     `${NOME_CATEGORIA[e.categoria]} · ${e.nome}`,
-    e.piano || '(senza piano)',
+    [e.piano || SENZA_PIANO, e.stato].filter(Boolean).join(' · '),
     ...(s ? [`strato: ${s.materiale}`] : []),
     voci.size ? `voci: ${[...voci].join(', ')}` : 'nessuna voce',
   ]
