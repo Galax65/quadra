@@ -98,6 +98,26 @@ function datiVisore(): visore.DatiVisore | null {
 export function dopoDisegnoBim(): void {
   const d = vistaBim.d3.aperta ? datiVisore() : null
   if (d) visore.dopoDisegno(d)
+  const k = daMostrare; daMostrare = null
+  // main.ts rimette la posizione di lettura dopo questo aggancio: lo scorrimento alla riga va al fotogramma dopo
+  if (k) requestAnimationFrame(() => mostraRiga(k))
+}
+
+/** La riga cliccata nel 3D: si porta al centro della parte di tabella visibile (sotto la vista fissata) e lampeggia. */
+let daMostrare: string | null = null
+function mostraRiga(k: string): void {
+  const riga = document.querySelector<HTMLElement>(`#lv-bim-corpo tr[data-chiave="${CSS.escape(k)}"]`)
+  if (!riga) {
+    if (vistaBim.modo === 'materiali' && k.endsWith('|')) toast('Questo elemento non ha strati: nella tabella lo trovi in «Elementi»')
+    return
+  }
+  const corpo = riga.closest<HTMLElement>('.lv-body'); if (!corpo) return
+  const fisso = document.querySelector<HTMLElement>('.lv-bim-fisso')
+  const b = corpo.getBoundingClientRect()
+  const sopra = b.top + (fisso?.offsetHeight ?? 0) // quando la vista è fissata, copre la parte alta
+  const r = riga.getBoundingClientRect()
+  corpo.scrollTop += r.top - sopra - Math.max(0, (b.bottom - sopra - r.height) / 2)
+  riga.classList.remove('is-lampo'); void riga.offsetWidth; riga.classList.add('is-lampo')
 }
 
 // il clic su un elemento nel 3D: si spunta (o si toglie) come nella tabella, e il suo gruppo si apre
@@ -110,6 +130,7 @@ visore.impostaClic((k) => {
     else { const s = e.strati.find((x) => k === `${e.guid}|${x.chiave}`); if (s) vistaBim.aperti.add(`mat|${s.materiale}`) }
   }
   if (!vistaBim.sel.size) { pz.assegnaBim = undefined; vistaBim.d3.isola = false }
+  if (on) daMostrare = k
   render()
 })
 
@@ -145,6 +166,7 @@ export function lvBim3dApri(): void {
   }
   inp.click()
 }
+export function lvBim3dFissa(): void { vistaBim.d3.fissa = !vistaBim.d3.fissa; render() }
 export function lvBim3dInquadra(scelti: boolean): void { if (scelti) visore.inquadraScelti(); else visore.inquadra() }
 export function lvBim3dVista(dove: 'alto' | 'assonometria'): void { visore.vista(dove) }
 export function lvBim3dIsola(on: boolean): void { vistaBim.d3.isola = on; render(); visore.inquadra() }

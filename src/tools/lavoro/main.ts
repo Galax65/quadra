@@ -58,7 +58,7 @@ import { lvAiuto, lvFormatoAperto, lvStampa, stampaDocumento, vociPerStampa } fr
 import { lvModApplica, lvModSalva, lvStrElimina, lvStrNuova, lvStrRinomina, lvStrSposta, lvWbsCodice, lvWbsDescr, lvWbsElimina, lvWbsNuovo, modelliStruttura } from './comandi-struttura'
 import { lvCambiaArticolo, lvCerca, lvVoceDoppioClic, lvDragFine, lvDragSopra, lvDragVoce, lvDropVoce, lvDuplica, lvElimina, lvEspandiTutte, lvMenuAltro, lvMenuPagina, lvMenuVoce, lvMisAggiungi, lvMisCopia, lvMisDaVoce, lvMisDuplica, lvMisElimina, lvMisIncolla, lvMisIncollaTutte, lvMisMenu, lvMisSet, lvMisSposta, lvMisTasti, lvMisVediVoce, lvModificaVoce, lvOrdine, lvPzMenu, lvSetPrezzo, lvSetQta, lvToggleMisure, lvVoceLibera, lvVoceSposta, lvGruppo, lvGruppiTutti } from './comandi-voci'
 import { fileXpwe, importSalPossibile, lvApriDati, lvApriEsempio, lvApriLavoro, lvConfrontaXpwe, lvDato, lvImportaXpwe, lvImportaXpwePerizia, lvImportaXpweSal } from './comandi-xpwe'
-import { dopoDisegnoBim, lvBim3d, lvBim3dApri, lvBim3dColori, lvBim3dImmagine, lvBim3dInquadra, lvBim3dIsola, lvBim3dTaglio, lvBim3dVista, inAssegnazioneBim, lvBimRiprendi, lvBimSalvaIfc, lvBimScriviArchicad, lvBimVoce, lvBimMostraInArchicad, lvBimApri, lvBimArchicad, lvBimAggiorna, lvBimAssegna, lvBimAssegnaFine, lvBimCerca, lvBimIfc, lvBimModo, lvBimNessuno, lvBimPiano, lvBimCategoria, lvBimSelezioneArchicad, lvBimSoloNon, lvBimSpunta, paginaBim, vistaBim } from './comandi-bim'
+import { dopoDisegnoBim, lvBim3d, lvBim3dFissa, lvBim3dApri, lvBim3dColori, lvBim3dImmagine, lvBim3dInquadra, lvBim3dIsola, lvBim3dTaglio, lvBim3dVista, inAssegnazioneBim, lvBimRiprendi, lvBimSalvaIfc, lvBimScriviArchicad, lvBimVoce, lvBimMostraInArchicad, lvBimApri, lvBimArchicad, lvBimAggiorna, lvBimAssegna, lvBimAssegnaFine, lvBimCerca, lvBimIfc, lvBimModo, lvBimNessuno, lvBimPiano, lvBimCategoria, lvBimSelezioneArchicad, lvBimSoloNon, lvBimSpunta, paginaBim, vistaBim } from './comandi-bim'
 import { paginaContabilita } from './contabilita'
 import { paginaDati } from './dati-pagina'
 import { paginaElencoPrezzi } from './elenco-prezzi-pagina'
@@ -334,7 +334,7 @@ Object.assign(window, {
   lvEcoNuova, lvEco, lvEcoTogli, lvEcoRigaNuova, lvEcoRiga, lvEcoRigaTogli, lvEcoStampa, lvScadStampa, lvCt, lvSospNuova, lvSosp, lvSospTogli, lvProrogaNuova, lvProroga, lvProrogaTogli, lvApri: (id: string) => apri(id), lvOffDaFile, lvListaDaCompilare, lvSalQta, lvSalQuota, lvMostra, lvApriDati, lvApriLavoro, lvApriEsempio, lvDato, lvImportaXpwe, lvStampa, lvAiuto,
   lvFileXpwe: fileXpwe,
   lvBimModo, lvBimPiano, lvBimCategoria, lvBimSoloNon, lvBimCerca, lvBimApri, lvBimSpunta, lvBimNessuno, lvBimIfc, lvBimArchicad, lvBimSelezioneArchicad, lvBimAssegna, lvBimAssegnaFine, lvBimAggiorna, lvBimScriviArchicad, lvBimSalvaIfc, lvBimRiprendi, lvBimVoce, lvBimMostraInArchicad,
-  lvBim3d, lvBim3dApri, lvBim3dInquadra, lvBim3dVista, lvBim3dIsola, lvBim3dColori, lvBim3dTaglio, lvBim3dImmagine,
+  lvBim3d, lvBim3dFissa, lvBim3dApri, lvBim3dInquadra, lvBim3dVista, lvBim3dIsola, lvBim3dColori, lvBim3dTaglio, lvBim3dImmagine,
   lvPzApri, lvPzChiudi, lvPzScheda, lvPzSoloNp, lvPzCerca, lvPzScegli, lvPzVoceDaArticolo, lvPzModificaArticolo, lvPzDaPrezzario,
   lvSeleziona, lvVoceDoppioClic, lvCambiaArticolo, lvPzSostAnnulla, lvSelTutte, lvSelNessuna, lvSelStruttura, lvSelSu, lvSelGiu, lvSelSposta, lvSelTogli, lvSelCopia, lvIncolla,
   lvPzApriAltro, lvPzRevAltro, lvPzQuestoLavoro, lvPzAltroVedi, lvPzVoceDaAltro, lvPzVociDaAltro, lvPzDaAltro, lvPzImportaXpwe, lvFileAltro: fileAltro, lvFilePrezzario: filePrezzario,
