@@ -28,13 +28,16 @@ export interface VistaBim {
   sel: Set<string>
   /** I gruppi e gli elementi aperti (per vederne le righe o gli strati). */
   aperti: Set<string>
-  /** La vista 3D: aperta, colori (per stato del computo o quelli del file), isola le cose scelte, taglio orizzontale 0–100. */
-  d3: { aperta: boolean; colori: 'stato' | 'originali'; isola: boolean; taglio: number }
+  /**
+   * La vista 3D: aperta, fissata in alto (resta visibile mentre scorre la tabella), colori (per stato
+   * del computo o quelli del file), isola le cose scelte, taglio orizzontale 0–100.
+   */
+  d3: { aperta: boolean; fissa: boolean; colori: 'stato' | 'originali'; isola: boolean; taglio: number }
 }
 
 export const nuovaVistaBim = (): VistaBim => ({
   modo: 'materiali', piano: '', categoria: '', soloNonComputati: false, q: '', sel: new Set(), aperti: new Set(),
-  d3: { aperta: false, colori: 'stato', isola: false, taglio: 100 },
+  d3: { aperta: false, fissa: true, colori: 'stato', isola: false, taglio: 100 },
 })
 
 /** Com'è la geometria della vista 3D (visore-bim.ts). */
@@ -153,7 +156,7 @@ export function paginaModello(l: Lavoro, d: DatiPaginaBim): string {
   const avvisi = m.avvisi?.length ? `<p class="lv-nota lv-bim-avvisi">⚠ ${m.avvisi.map(esc).join(' · ')}</p>` : ''
   const letto = new Date(m.letto)
   return pagina('Modello BIM', `${m.fonte === 'archicad' ? 'Archicad' : 'IFC'} · ${esc(m.nome)} · ${m.elementi.length} elementi · letto il ${letto.toLocaleDateString('it-IT')} alle ${letto.toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' })}`, `
-    <section class="lv-ct">${fonti}${avvisi}${memoria}${strumenti}${tre}${azioni}${corpo}</section>`)
+    <section class="lv-ct">${fonti}${avvisi}${memoria}${strumenti}${tre && v.d3.fissa ? `<div class="lv-bim-fisso">${tre}${azioni}</div>` : tre + azioni}${corpo}</section>`)
 }
 
 /* ── La vista 3D ──────────────────────────────────────────────────────── */
@@ -183,6 +186,7 @@ function vista3d(fonte: 'ifc' | 'archicad', d: DatiPaginaBim): string {
     ? ` <span class="lv-bim-avvisi" title="Gli elementi del file si riconoscono dal GUID: è lo stesso modello letto per il computo?">⚠ solo ${s.collegati} di ${s.pezzi} pezzi sono elementi del modello letto</span>` : ''
   return `<div class="lv-bim-3d">
     <div class="lv-bim-3d-barra">
+      <button class="ehb-btn ehb-btn--sm ehb-btn--ghost${t.fissa ? ' is-on' : ''}" aria-pressed="${t.fissa}" onclick="lvBim3dFissa()" title="${t.fissa ? 'La vista resta in alto mentre scorri la tabella: clic per lasciarla scorrere con la pagina' : 'Tieni la vista in alto, sempre visibile mentre scorri la tabella'}">⤒ Fissa in alto</button>
       ${bottone('⌂ Tutto', 'lvBim3dInquadra(false)', 'Inquadra tutto quello che si vede (doppio clic su un elemento: inquadra quello)')}
       ${bottone('◎ Scelti', 'lvBim3dInquadra(true)', 'Inquadra le cose spuntate')}
       ${bottone('⬒ Pianta', "lvBim3dVista('alto')", 'Vista dall\'alto')}
@@ -193,7 +197,7 @@ function vista3d(fonte: 'ifc' | 'archicad', d: DatiPaginaBim): string {
       ${bottone('⇩ Immagine', 'lvBim3dImmagine()', 'Salva la vista com\'è adesso (PNG)')}
       ${apri}
     </div>
-    <div class="lv-bim-3d-info">${t.colori === 'stato' ? leggenda : ''}<span class="lv-bim-nulla">${esc(s.nome ?? '')} · ${s.collegati} di ${s.pezzi} pezzi collegati al modello · clic: spunta · doppio clic: inquadra</span>${pocoCollegati}</div>
+    <div class="lv-bim-3d-info">${t.colori === 'stato' ? leggenda : ''}<span class="lv-bim-nulla">${esc(s.nome ?? '')} · ${s.collegati} di ${s.pezzi} pezzi collegati al modello · clic: spunta e porta alla riga · doppio clic: inquadra</span>${pocoCollegati}</div>
     <div id="lv-bim-3d-posto" class="lv-bim-3d-posto"></div>
   </div>`
 }
@@ -243,7 +247,7 @@ function tabellaMateriali(l: Lavoro, d: DatiPaginaBim): string {
 
 function rigaStrato(e: ElementoBim, s: StratoBim, d: DatiPaginaBim): string {
   const k = `${e.guid}|${s.chiave}`
-  return `<tr class="lv-bim-riga${d.mis.has(k) ? ' is-fatto' : ''}">
+  return `<tr class="lv-bim-riga${d.mis.has(k) ? ' is-fatto' : ''}" data-chiave="${esc(k)}">
     <td>${spunta(d.vista.sel.has(k), `lvBimSpunta(${q(k)},this.checked)`, `${e.id} · ${s.materiale}`)}</td>
     <td class="lv-bim-rientro"><span class="lv-bim-cat">${esc(singolare(e))}</span> <b>${esc(e.id)}</b> <span class="lv-bim-nulla">${esc(e.nome)}</span></td>
     <td class="lv-ct-n">${s.q.spessore != null ? `${n2(s.q.spessore * 100)} cm` : ''}</td><td class="lv-ct-n">${n2(s.q.area)}</td><td class="lv-ct-n">${n2(s.q.volume)}</td>
@@ -288,7 +292,7 @@ function tabellaElementi(l: Lavoro, d: DatiPaginaBim): string {
       const k = `${e.guid}|`
       const ae = v.aperti.has(`e|${e.guid}`)
       const codE = new Set([...(d.mis.get(k) ?? []), ...e.strati.flatMap((s) => [...(d.mis.get(`${e.guid}|${s.chiave}`) ?? [])])])
-      righe.push(`<tr class="lv-bim-riga${computato(e, d.mis) ? ' is-fatto' : ''}">
+      righe.push(`<tr class="lv-bim-riga${computato(e, d.mis) ? ' is-fatto' : ''}" data-chiave="${esc(k)}">
         <td>${spunta(v.sel.has(k), `lvBimSpunta(${q(k)},this.checked)`, e.id)}</td>
         <td class="lv-bim-rientro">${e.strati.length ? freccia(ae, `lvBimApri(${q(`e|${e.guid}`)})`) : ''} ${esc(e.id)}${e.stato && e.stato !== 'Nuovo' ? ` <span class="lv-bim-cat">${esc(e.stato)}</span>` : ''}</td>
         <td>${esc(e.piano)}</td><td>${quantitaBrevi(e)}</td>
@@ -297,7 +301,7 @@ function tabellaElementi(l: Lavoro, d: DatiPaginaBim): string {
       if (ae) {
         for (const s of e.strati) {
           const ks = `${e.guid}|${s.chiave}`
-          righe.push(`<tr class="lv-bim-riga lv-bim-strato${d.mis.has(ks) ? ' is-fatto' : ''}">
+          righe.push(`<tr class="lv-bim-riga lv-bim-strato${d.mis.has(ks) ? ' is-fatto' : ''}" data-chiave="${esc(ks)}">
             <td>${spunta(v.sel.has(ks), `lvBimSpunta(${q(ks)},this.checked)`, `${e.id} · ${s.materiale}`)}</td>
             <td class="lv-bim-rientro2">${esc(s.materiale)}</td><td></td>
             <td>${[s.q.spessore != null ? `${n2(s.q.spessore * 100)} cm` : '', s.q.area != null ? `${n2(s.q.area)} m²` : '', s.q.volume != null ? `${n2(s.q.volume)} m³` : ''].filter(Boolean).join(' · ')}</td>

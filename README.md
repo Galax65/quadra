@@ -164,7 +164,8 @@ completa è dentro il programma: il pulsante **?** nella barra di Lavoro, o **F1
   in parte, da computare, scelti), con gli stessi filtri della pagina (piano, tipo, solo non
   computati). Un clic su un elemento lo spunta come nella tabella, e quello che si spunta nella
   tabella si accende nel modello; poi «solo i scelti», un piano di taglio orizzontale, i colori
-  dei materiali del file e l'immagine della vista. La geometria viene dal file IFC (anche per un
+  dei materiali del file e l'immagine della vista. La vista si può **fissare in alto**: resta visibile
+  mentre scorri la tabella, e il clic su un elemento porta alla sua riga. La geometria viene dal file IFC (anche per un
   modello letto da Archicad: si apre un IFC esportato dallo stesso progetto).
 
 ![La pagina Modello BIM: i materiali del modello dimostrativo con gli elementi a cui appartengono, area, volume, stato del computo e voci assegnate](Docs/screenshots/modello-bim.png)
@@ -305,7 +306,7 @@ CDN, niente rete.
 Le release si costruiscono da sole su GitHub Actions a ogni tag `v*`.
 
 <!-- VERSIONS:START — auto-generato da versions.js (`npm run sync:readme`). NON editare a mano. -->
-**Quadra v1.4.1**
+**Quadra v1.4.2**
 <!-- VERSIONS:END -->
 
 ---

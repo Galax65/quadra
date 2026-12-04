@@ -71,6 +71,8 @@ let sc: Scena | null = null
 const pezzi = new Map<number, Pezzo>()
 let mappa: MappaGeometria = new Map()
 let ultimi: DatiVisore | null = null
+/** L'altezza scelta trascinando l'angolo della vista: resta a ogni ridisegno della pagina. */
+let altezzaPosto = 0
 let indice: { modello: ModelloBim; el: Map<string, ElementoBim> } | null = null
 let suClic: (chiave: string, rif: RifGeometria) => void = () => undefined
 export const caricamento: StatoCaricamento = { collegati: 0, pezzi: 0, inCorso: false }
@@ -169,7 +171,11 @@ function creaScena(l: Lib): Scena {
   }
   aggiornaColoriTema(s)
   controlli.addEventListener('change', () => disegna())
-  new ResizeObserver(() => adattaDimensioni()).observe(contenitore)
+  new ResizeObserver(() => {
+    const posto = contenitore.parentElement
+    if (posto?.id === 'lv-bim-3d-posto' && posto.dataset.pronto) altezzaPosto = posto.clientHeight
+    adattaDimensioni()
+  }).observe(contenitore)
   ascoltaPuntatore(s)
   return s
 }
@@ -368,7 +374,9 @@ export function dopoDisegno(d: DatiVisore): void {
   ultimi = d
   const posto = document.getElementById('lv-bim-3d-posto')
   if (!posto || !sc || !pezzi.size) return
+  if (altezzaPosto) posto.style.height = `${altezzaPosto}px`
   if (sc.contenitore.parentElement !== posto) posto.appendChild(sc.contenitore)
+  posto.dataset.pronto = '1' // da qui in poi un cambio d'altezza è dell'utente
   aggiornaColoriTema(sc)
   if (indice?.modello !== d.modello) indice = { modello: d.modello, el: indiceElementi(d.modello) }
   caricamento.collegati = contaCollegati(d.modello)
